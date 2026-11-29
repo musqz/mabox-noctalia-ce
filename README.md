@@ -100,7 +100,7 @@ rm -rf ~/.config/mabox-noctalia-ce
 
 <table>
 <tr>
-<td><a href="docs/music-panel.png"><img alt="Music panel with the station list and a radio stream playing" src="docs/music-panel.png" width="420" /></a></td>
+<td><a href="docs/desktop-music.png"><img alt="Noctalia CE desktop with the Music panel and a radio stream playing, light theme" src="docs/desktop-music.png" width="420" /></a></td>
 <td><a href="docs/desktop-wallgen.png"><img alt="Noctalia CE desktop with the Wallgen panel open" src="docs/desktop-wallgen.png" width="420" /></a></td>
 </tr>
 </table>
