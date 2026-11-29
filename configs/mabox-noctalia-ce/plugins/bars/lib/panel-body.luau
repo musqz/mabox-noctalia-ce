@@ -22,7 +22,6 @@ local lengthDraft = {}
 local rev = 0
 local sizeOpen = {} -- bar name -> the size row is open
 local sizeNow = {} -- bar name .. key -> value pressed but not read back yet
-local shotBusy, shotAgain = {}, {}
 
 local render
 
@@ -190,27 +189,6 @@ local function pictures(b)
   return ui.row({ gap = 8, align = "center" }, imgs)
 end
 
--- A new picture a moment after the last size change, so the strip matches the bar; presses meanwhile make one more.
-local function shootLater(b)
-  if not b.enabled then
-    return
-  end
-  if shotBusy[b.name] then
-    shotAgain[b.name] = true
-    return
-  end
-  shotBusy[b.name] = true
-  noctalia.runAsync({ "sh", "-c", 'sleep 1; exec mb-bars shots "$1"', "sh", b.name }, function()
-    shotBusy[b.name] = nil
-    if shotAgain[b.name] then
-      shotAgain[b.name] = nil
-      shootLater(b)
-    else
-      load()
-    end
-  end)
-end
-
 local SIZES = {
   { key = "thickness", label = "Size", step = 2, lo = 20, hi = 80 },
   { key = "scale", label = "Icons", step = 0.1, lo = 0.5, hi = 2.0 },
@@ -240,10 +218,7 @@ local function flushSize(b)
   end
   if #cmd == 3 then
     writing[b.name] = nil
-    shootLater(b)
-    if not b.enabled then
-      load()
-    end
+    load()
     return
   end
   -- one write for everything pressed in the burst: every write reloads the config and the desktop flickers
