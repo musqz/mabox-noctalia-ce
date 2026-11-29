@@ -21,7 +21,8 @@ local open = {}
 local searchNonce = 0
 local finder = false
 local fName, fTag, fResults, fBusy, fFailed = "", "", nil, false, false
-local fGroup = 1
+local fGroup = 1 -- index in the group list; 1 is the "Select group" entry, the field for a new name wins when it has text
+local fSelKey, fInKey = 0, 0 -- a new key starts the select on "Select group" and the name field empty again
 local fNewGroup = ""
 local fFocus = false
 local fAdding = false
@@ -852,21 +853,22 @@ local function runSearch()
     return
   end
   fBusy, fFailed = true, false
-  render()
+  -- The search starts before the panel is drawn: a draw that runs out of its 25 ms must not take the search with it.
   csv.search(noctalia.string.trim(fName), noctalia.string.trim(fTag), function(list)
     fBusy = false
     fFailed = list == nil
     fResults = list or {}
     render()
   end)
+  render()
 end
 
 local function groupNames()
-  local names = {}
+  -- A select always shows one entry as chosen, so "no group yet" is an entry of its own.
+  local names = { "Select group" }
   for _, c in ipairs(radio) do
     table.insert(names, c.name)
   end
-  table.insert(names, "New group...")
   return names
 end
 
@@ -894,6 +896,7 @@ local function finderBody()
   local names = groupNames()
   if fGroup > #names then
     fGroup = 1
+    fSelKey += 1
   end
   local nameFocus = fFocus
   fFocus = false
@@ -905,8 +908,8 @@ local function finderBody()
       end
     end
   end
-  local creating = fGroup == #names
-  local target = creating and noctalia.string.trim(fNewGroup) or names[fGroup]
+  local typed = noctalia.string.trim(fNewGroup)
+  local target = typed ~= "" and typed or (fGroup > 1 and names[fGroup] or "")
   local out = {
     ui.label({ text = "Find new radio stations online", fontSize = 14 }),
     ui.label({ text = "Searches radio-browser.info. Press play to try a stream, Add puts it in your PyRadio list.", fontSize = 11, color = "on_surface_variant" }),
@@ -919,8 +922,21 @@ local function finderBody()
     }),
     ui.row({ gap = 6, align = "center" }, {
       ui.label({ text = "Add to PyRadio group", fontSize = 12, color = "on_surface_variant" }),
-      ui.select({ key = "fgroup", options = names, selectedIndex = fGroup - 1, onChange = function(idx) fGroup = tonumber(idx) + 1 render() end }),
-      creating and ui.input({ key = "fnew", value = fNewGroup, placeholder = "new group name", controlSize = "sm", flexGrow = 1, onChange = function(t) fNewGroup = t render() end }) or ui.spacer({ flexGrow = 1 }),
+      -- one of the two decides: choosing a group empties the name field, typing a name puts the select back on "Select group"
+      ui.select({ key = "fgroup" .. fSelKey, options = names, selectedIndex = fGroup - 1, onChange = function(idx)
+        fGroup = tonumber(idx) + 1
+        fNewGroup = ""
+        fInKey += 1
+        render()
+      end }),
+      ui.input({ key = "fnew" .. fInKey, value = fNewGroup, placeholder = "or a new group name", controlSize = "sm", flexGrow = 1, onChange = function(t)
+        fNewGroup = t
+        if noctalia.string.trim(t) ~= "" and fGroup ~= 1 then
+          fGroup = 1
+          fSelKey += 1
+        end
+        render()
+      end }),
     }),
   }
   if fBusy then
@@ -937,7 +953,7 @@ local function finderBody()
         ui.button({ glyph = "player-play", variant = "ghost", controlSize = "sm", tooltip = st.url, onClick = function() start({ st.url }, false, st.name) end }),
         ui.label({ text = st.name, flexGrow = 1, fontSize = 12 }),
         ui.label({ text = info, fontSize = 11, color = "on_surface_variant" }),
-        ui.button({ text = (added[st.url] or have[st.url]) and "Added" or "Add", glyph = (added[st.url] or have[st.url]) and "check" or "plus", variant = "outline", controlSize = "sm", enabled = not (added[st.url] or have[st.url]) and target ~= "", tooltip = target ~= "" and ("Add to " .. target) or "Type a group name first", onClick = function() addFound(st, target) end }),
+        ui.button({ text = (added[st.url] or have[st.url]) and "Added" or "Add", glyph = (added[st.url] or have[st.url]) and "check" or "plus", variant = "outline", controlSize = "sm", enabled = not (added[st.url] or have[st.url]) and target ~= "", tooltip = target ~= "" and ("Add to " .. target) or "Select a group or type a new group name first", onClick = function() addFound(st, target) end }),
       }))
     end
     table.insert(out, ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 2 }, rows))
@@ -1124,7 +1140,7 @@ local function sidebar()
     return ui.button({ key = key, text = label, glyph = active and "point-filled" or "point", variant = active and "outline" or "ghost", controlSize = "sm", contentAlign = "start", onClick = action })
   end
   table.insert(items, ui.button({ text = "All", variant = (sel == nil and query == "" and not finder) and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() pick(nil, nil) end }))
-  table.insert(items, ui.button({ text = "Find stations", glyph = "search", variant = finder and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() finder, sel, query, fFocus = true, nil, "", true render() end }))
+  table.insert(items, ui.button({ text = "Find stations", glyph = "search", variant = finder and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() finder, sel, query, fFocus, fGroup, fNewGroup = true, nil, "", true, 1, "" fSelKey += 1 fInKey += 1 render() end }))
   local recentActive = sel ~= nil and sel.src == "mine"
   table.insert(items, ui.button({ text = "Recent", glyph = "history", variant = recentActive and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() pick("mine", "Recent") end }))
   for _, g in ipairs({ { "Playlists", "list", lists }, { "Radio", "radio", radio }, { "Music", "music", music } }) do
