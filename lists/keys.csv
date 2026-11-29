@@ -60,6 +60,14 @@ A-grave,Windows,0,Minimize window
 W-Tab,Windows,1,Window switcher: next
 W-S-Tab,Windows,0,Window switcher: previous
 A-Space,Windows,0,Root menu
+W-A-1,Windows,0,Snap left
+W-A-2,Windows,0,Snap right
+W-A-3,Windows,0,Snap top left
+W-A-4,Windows,0,Snap top right
+W-A-5,Windows,0,Snap bottom left
+W-A-6,Windows,0,Snap bottom right
+W-A-7,Windows,0,Maximize
+W-A-8,Windows,0,Move window to the next monitor
 W-KP_7,Windows,0,Snap top left (press again: 1/3 then 2/3 width)
 W-KP_8,Windows,0,Snap top half (press again: 1/3 centred)
 W-KP_9,Windows,0,Snap top right (press again: 1/3 then 2/3 width)
