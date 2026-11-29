@@ -220,19 +220,23 @@ return function(wide, stay)
     end)
   end
 
-  -- Region of the first press of the W-KP keys as x, y, width, height in percent of the screen (the regions of rc.xml).
+  -- Region of a snap bind as x, y, width, height in percent of the screen (W-KP: the first press, the regions of rc.xml),
+  -- and the command the panel shows for it; a bind rebound to something else gets no picture.
   local SNAP = {
-    ["W-KP_7"] = { 0, 0, 50, 50 }, ["W-KP_8"] = { 0, 0, 100, 50 }, ["W-KP_9"] = { 50, 0, 50, 50 },
-    ["W-KP_4"] = { 0, 0, 50, 100 }, ["W-KP_5"] = { 0, 0, 100, 100 }, ["W-KP_6"] = { 50, 0, 50, 100 },
-    ["W-KP_1"] = { 0, 50, 50, 50 }, ["W-KP_2"] = { 0, 50, 100, 50 }, ["W-KP_3"] = { 50, 50, 50, 50 },
+    ["W-KP_7"] = { 0, 0, 50, 50, "If" }, ["W-KP_8"] = { 0, 0, 100, 50, "If" }, ["W-KP_9"] = { 50, 0, 50, 50, "If" },
+    ["W-KP_4"] = { 0, 0, 50, 100, "If" }, ["W-KP_5"] = { 0, 0, 100, 100, "If" }, ["W-KP_6"] = { 50, 0, 50, 100, "If" },
+    ["W-KP_1"] = { 0, 50, 50, 50, "If" }, ["W-KP_2"] = { 0, 50, 100, 50, "If" }, ["W-KP_3"] = { 50, 50, 50, 50, "If" },
+    ["W-A-1"] = { 0, 0, 50, 100, "SnapToEdge left" }, ["W-A-2"] = { 50, 0, 50, 100, "SnapToEdge right" },
+    ["W-A-3"] = { 0, 0, 50, 50, "SnapToEdge up-left" }, ["W-A-4"] = { 50, 0, 50, 50, "SnapToEdge up-right" },
+    ["W-A-5"] = { 0, 50, 50, 50, "SnapToEdge down-left" }, ["W-A-6"] = { 50, 50, 50, 50, "SnapToEdge down-right" },
+    ["W-A-7"] = { 0, 0, 100, 100, "Maximize" },
   }
 
   -- A small screen with the target area filled. Sizes are in pixels (the regions are halves or the whole screen).
   local SCREEN_W, SCREEN_H = 28, 16
   local function snapPreview(b, id)
     local r = SNAP[b.spec]
-    local cmd = b.command
-    if not r or cmd ~= "If" then
+    if not r or b.command ~= r[5] then
       return nil
     end
     local function parts(from, size)
