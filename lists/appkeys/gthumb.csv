@@ -1,0 +1,134 @@
+# section,keys,description  (defaults of gThumb 4.0.2, from its Keyboard Shortcuts window)
+General,Ctrl+N,New window
+General,Ctrl+W,Close window
+General,Ctrl+Q,Quit
+General,"Ctrl+,",Preferences
+General,Ctrl+F1,Keyboard shortcuts
+General,F10,Main menu
+File Manager,Ctrl+O,Open location
+File Manager,H,Home
+File Manager,Alt+Up,Parent folder
+File Manager,Ctrl+R,Reload
+File Manager,Alt+Left,Previous visited
+File Manager,Alt+Right,Next visited
+File Manager,Ctrl+Alt+N,Next folder
+File Manager,Ctrl+Alt+P,Previous folder
+File Manager,Ctrl+M,Open with file manager
+File Manager,Ctrl+T,Open in terminal
+File Manager,Ctrl+H,Hidden files
+File Manager,Ctrl+S,Sort files
+File Manager,Ctrl+Shift+S,Sort folders
+File Manager,F9,Sidebar
+File Manager,Ctrl+I,File properties
+File Manager,I,View properties
+File Manager,E,Edit image
+File Manager,Ctrl+Shift+B,Bookmarks
+File Manager,Ctrl+Shift+H,History
+File Manager,Ctrl+Shift+C,Catalogs
+File Manager,Ctrl+Shift+F,Folders
+File Manager,Ctrl+Shift+M,Filters
+File Manager,Ctrl+Shift+P,Location
+File Manager,Ctrl+B,Browser
+File Manager,Ctrl+X,Cut
+File Manager,Ctrl+C,Copy
+File Manager,Ctrl+V,Paste
+File Manager,Ctrl+F,Find files
+File Manager,F2,Rename
+File Manager,Ctrl+D,Duplicate
+File Manager,Delete,Remove
+File Manager,Shift+Delete,Delete files
+File Manager,C,Edit comment
+File Manager,Ctrl+P,Print
+File Manager,Ctrl+Shift+V,Open clipboard
+File Manager,Ctrl+Shift+X,Scripts
+File Manager,G,Open with Gimp
+File Manager,K,Open with Inkscape
+File Manager,Ctrl+A,Select all
+File Manager,Ctrl+Shift+A,Select none
+Viewer,F,Fullscreen
+Viewer,Esc,Close
+Viewer,Right,Next file
+Viewer,Left,Previous file
+Viewer,Shift+Left,First file
+Viewer,Shift+Right,Last file
+Viewer,F7,View controls
+Viewer,I,View properties
+Viewer,E,Edit image
+Viewer,F8,View thumbnails
+Viewer,Ctrl+E,Adapt window to content
+Viewer,+,Zoom in
+Viewer,-,Zoom out
+Viewer,Alt++,Zoom in fast
+Viewer,Alt+-,Zoom out fast
+Viewer,1,Zoom 100%
+Viewer,2,Zoom 200%
+Viewer,3,Zoom 300%
+Viewer,Shift+X,Zoom to fit
+Viewer,X,Zoom to fit if larger
+Viewer,W,Zoom to fit width
+Viewer,H,Zoom to fit height
+Viewer,0,Automatic zoom
+Viewer,9,Fill space
+Viewer,Alt+Left,Scroll left
+Viewer,Alt+Right,Scroll right
+Viewer,Alt+Up,Scroll up
+Viewer,Alt+Down,Scroll down
+Viewer,Alt+Shift+Left,Scroll left fast
+Viewer,Alt+Shift+Right,Scroll right fast
+Viewer,Alt+Shift+Up,Scroll up fast
+Viewer,Alt+Shift+Down,Scroll down fast
+Viewer,Alt+0,Scroll to center
+Viewer,F5,Presentation
+Edit,Ctrl+S,Save
+Edit,Ctrl+Shift+S,Save as
+Edit,F4,Revert to saved
+Edit,Ctrl+Z,Undo
+Edit,Ctrl+Shift+Z,Redo
+Edit,Alt+A,Contrast
+Edit,Alt+B,Brightness
+Edit,Alt+T,Saturation
+Edit,Alt+C,Colors
+Edit,Alt+P,Crop
+Edit,Alt+G,Grayscale
+Edit,Alt+E,Special effects
+Edit,Alt+F,Focus
+Edit,P,Color picker
+Edit,L,Vertical flip
+Edit,M,Horizontal flip
+Edit,R,Rotate right
+Edit,Shift+R,Rotate left
+Edit,Alt+S,Resize
+Edit,Alt+R,Rotate
+Presentation,Esc,Quit
+Presentation,Space,Play or pause
+Presentation,Right,Next file
+Presentation,Left,Previous file
+Audio/Video,Space,Play or pause
+Audio/Video,Alt+S,Screenshot
+Audio/Video,M,Mute
+Audio/Video,+,Play faster
+Audio/Video,-,Play slower
+Audio/Video,=,Normal speed
+Audio/Video,.,Next frame
+Audio/Video,Up,Forward 1 second
+Audio/Video,Shift+Up,Forward 5 seconds
+Audio/Video,Alt+Up,Forward 10 seconds
+Audio/Video,Ctrl+Up,Forward 1 minute
+Audio/Video,Ctrl+Shift+Up,Forward 5 minutes
+Audio/Video,Down,Back 1 second
+Audio/Video,Shift+Down,Back 5 seconds
+Audio/Video,Alt+Down,Back 10 seconds
+Audio/Video,Ctrl+Down,Back 1 minute
+Audio/Video,Ctrl+Shift+Down,Back 5 minutes
+Audio/Video,Ctrl+Shift+C,Copy frame
+Scripts,],Rotate right
+Scripts,[,Rotate left
+Selections,Alt+1,Add to selection 1
+Selections,Alt+2,Add to selection 2
+Selections,Alt+3,Add to selection 3
+Selections,Ctrl+Alt+1,Remove from selection 1
+Selections,Ctrl+Alt+2,Remove from selection 2
+Selections,Ctrl+Alt+3,Remove from selection 3
+Selections,Ctrl+1,Show selection 1
+Selections,Ctrl+2,Show selection 2
+Selections,Ctrl+3,Show selection 3
