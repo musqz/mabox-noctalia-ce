@@ -27,6 +27,9 @@ local drives = {}
 local recent = {}
 local expanded = {}
 local listing = {}
+local PAGE = 250 -- entries per page of a folder; the host drops the children of a column past 256
+local limits = {} -- folder -> entries listed
+local totals = {} -- folder -> entries it holds
 local newIn = nil
 local newTag = nil
 local newName = ""
@@ -511,7 +514,9 @@ try:
                     out.append((0 if d else 1, e.name.lower(), e.name))
 except OSError:
     pass
-for kind, _, name in sorted(out)[:300]:
+out.sort()
+print("#" + str(len(out)))
+for kind, _, name in out[:int(sys.argv[4])]:
     print("df"[kind] + name)]]
 
 -- Thumbnails come from the shared freedesktop cache (gThumb and the file managers fill it); missing ones are made with PIL.
@@ -590,13 +595,18 @@ end
 
 listDir = function(path)
   local hid, thumbs = sHidden, sThumbs
-  noctalia.runAsync({ "python3", "-I", "-c", LIST, path, hid and "1" or "0", thumbs and "1" or "0" }, function(r)
+  noctalia.runAsync({ "python3", "-I", "-c", LIST, path, hid and "1" or "0", thumbs and "1" or "0", tostring(limits[path] or PAGE) }, function(r)
     if hid ~= sHidden or thumbs ~= sThumbs then
       return
     end
     local items = {}
+    totals[path] = nil
     for l in string.gmatch(r.stdout or "", "[^\n]+") do
-      table.insert(items, { dir = string.sub(l, 1, 1) == "d", name = string.sub(l, 2) })
+      if string.sub(l, 1, 1) == "#" then
+        totals[path] = tonumber(string.sub(l, 2))
+      else
+        table.insert(items, { dir = string.sub(l, 1, 1) == "d", name = string.sub(l, 2) })
+      end
     end
     listing[path] = items
     render()
@@ -609,6 +619,9 @@ end
 local function toggleDir(path)
   autoOpened[path] = nil
   expanded[path] = (not expanded[path]) or nil
+  if not expanded[path] then
+    limits[path] = nil
+  end
   if newIn == path then
     newIn = nil
   end
@@ -727,6 +740,7 @@ local function childRows(path, depth, out, tag)
   if #items == 0 then
     table.insert(out, ui.row({ key = "e" .. tag .. path, gap = 0 }, { ui.box({ width = depth * 10 + 12, height = 0 }), ui.label({ text = "empty", color = "outline_variant" }) }))
   end
+  local rows = {}
   -- Every second row of a folder's content gets a slightly darker background. Both fills are explicit: a retained widget
   -- would keep an old one when the rows move after a fold.
   local function stripe(i)
@@ -742,7 +756,7 @@ local function childRows(path, depth, out, tag)
     for _, t in ipairs(pend) do
       table.insert(cells, ui.image({ key = "thi" .. tag .. t.full, path = thumbOf[t.full], width = THUMB_W, height = THUMB_H, fit = "contain", radius = 4, onClick = function() openFile({ path = t.full }) end }))
     end
-    table.insert(out, ui.row({ key = "tg" .. tag .. pend[1].full, gap = 4, align = "center", padding = 2, fill = stripe(pend[1].at), radius = 6 }, cells))
+    table.insert(rows, ui.row({ key = "tg" .. tag .. pend[1].full, gap = 4, align = "center", padding = 2, fill = stripe(pend[1].at), radius = 6 }, cells))
     pend = {}
   end
   for i, it in ipairs(items) do
@@ -758,9 +772,9 @@ local function childRows(path, depth, out, tag)
           table.insert(group, newFolderRow(full, depth + 1, tag))
         end
         childRows(full, depth + 1, group, tag)
-        table.insert(out, ui.column({ key = "frame" .. tag .. full, gap = 2, padding = 4, radius = 8, fill = tint(depth) .. "/0.10", border = tint(depth) .. "/0.7", borderWidth = 1 }, group))
+        table.insert(rows, ui.column({ key = "frame" .. tag .. full, gap = 2, padding = 4, radius = 8, fill = tint(depth) .. "/0.10", border = tint(depth) .. "/0.7", borderWidth = 1 }, group))
       else
-        table.insert(out, dirRow(full, it.name, "folder", depth, tag, stripe(i)))
+        table.insert(rows, dirRow(full, it.name, "folder", depth, tag, stripe(i)))
       end
     elseif sThumbs and thumbOf[full] then
       table.insert(pend, { full = full, at = i })
@@ -768,7 +782,7 @@ local function childRows(path, depth, out, tag)
         flushThumbs()
       end
     else
-      table.insert(out, ui.row({ key = "f" .. tag .. full, gap = 0, align = "center", fill = stripe(i), radius = 6 }, {
+      table.insert(rows, ui.row({ key = "f" .. tag .. full, gap = 0, align = "center", fill = stripe(i), radius = 6 }, {
         ui.box({ width = depth * 10, height = 0 }),
         ui.button({
           selected = hitKey == "f" .. tag .. full,
@@ -784,8 +798,26 @@ local function childRows(path, depth, out, tag)
         starButton("f", full, tag),
       }))
     end
+    if i % PAGE == 0 then
+      flushThumbs()
+      table.insert(out, ui.column({ key = "pg" .. tag .. path .. (i // PAGE), gap = 2 }, rows))
+      rows = {}
+    end
   end
   flushThumbs()
+  if #rows > 0 then
+    table.insert(out, ui.column({ key = "pg" .. tag .. path .. (#items // PAGE + 1), gap = 2 }, rows))
+  end
+  local total = totals[path] or #items
+  if total > #items then
+    table.insert(out, ui.row({ key = "mr" .. tag .. path, gap = 0, align = "center" }, {
+      ui.box({ width = depth * 10, height = 0 }),
+      ui.button({ key = "mb" .. tag .. path, glyph = "dots", text = (total - #items) .. " more", variant = "outline", controlSize = "sm", tooltip = "Show the next " .. PAGE .. " entries", onClick = function()
+        limits[path] = (limits[path] or PAGE) + PAGE
+        listDir(path)
+      end }),
+    }))
+  end
 end
 
 local function card(key, children, extra, whenClosed)
@@ -1464,6 +1496,7 @@ render = function()
     if next(expanded) ~= nil then
       expanded = {}
       opened = {}
+      limits = {}
       newIn = nil
       render()
       return
@@ -1563,6 +1596,7 @@ local function open()
   hitList, hitCount, hitMore = {}, 0, 0
   expanded = {}
   listing = {}
+  limits, totals = {}, {}
   loadLayout()
   loadSize()
   qDel = nil
