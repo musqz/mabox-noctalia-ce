@@ -103,6 +103,17 @@ local function done(out, r)
   render()
 end
 
+-- magick writes to a .part file and renames it: the host remembers a failed load per path for good, so a file that
+-- exists but is still being written must never show up under its final name. The name carries the pid because two
+-- widget instances can write the same thumbnail at once.
+local function viaPart(out, args)
+  local cmd = { "sh", "-c", 'out=$1; tmp=$1.$$.part; shift; "$@" "png:$tmp" && mv -f "$tmp" "$out" || { rm -f "$tmp"; exit 1; }', "sh", out }
+  for _, a in ipairs(args) do
+    table.insert(cmd, a)
+  end
+  return cmd
+end
+
 -- One thumbnail per wallpaper path, cached by thumbName. "[0]" picks the first frame of an animation and
 -- keeps a name with brackets or a colon from being read as a magick spec.
 local function makeThumb(path, out)
@@ -112,11 +123,10 @@ local function makeThumb(path, out)
   busy[out] = true
   noctalia.mkdirAll(thumbDir)
   -- square photo in an off-white frame with a deeper bottom edge; tilt and shadow come with the pile
-  noctalia.runAsync({
+  noctalia.runAsync(viaPart(out, {
     "magick", path .. "[0]", "-thumbnail", SIZE .. "x" .. SIZE .. "^", "-gravity", "center", "-extent", SIZE .. "x" .. SIZE,
     "-bordercolor", PAPER, "-border", "9", "-gravity", "south", "-background", PAPER, "-splice", "0x30",
-    out,
-  }, function(r)
+  }), function(r)
     done(out, r)
   end)
 end
@@ -157,6 +167,15 @@ local APART = 260 -- from the cluster's nearest centre to the polaroid lying apa
 local APART_DY = 50 -- how far above or below the middle the polaroid lying apart can sit
 local pileFile, pileW, pileH = nil, 0, 0
 local pileNameFile = dir .. "/pile"
+-- Replaced piles, deleted two switches later: the host may still ask for the last one after a config reload.
+-- The list lives in a file so a reloaded widget carries on with it.
+local oldFile = dir .. "/old"
+local oldPiles = {}
+for l in string.gmatch(noctalia.readFile(oldFile) or "", "[^\n]+") do
+  table.insert(oldPiles, l)
+end
+local oldSaved = noctalia.readFile(oldFile)
+local swept = false
 local stalePile = string.match(noctalia.readFile(pileNameFile) or "", "[^\n]+")
 
 local function clusterGrid(n)
@@ -225,8 +244,7 @@ local function buildPile(list, out)
       table.insert(args, a)
     end
   end
-  table.insert(args, out)
-  noctalia.runAsync(args, function(r)
+  noctalia.runAsync(viaPart(out, args), function(r)
     done(out, r)
   end)
 end
@@ -260,8 +278,27 @@ render = function()
     local pile = thumbDir .. "/pile-" .. thumbName(table.concat(thumbs, "|") .. (randomMode and ("#" .. pileSeed) or ""))
     if noctalia.fileExists(pile) then
       local old = pileFile or stalePile
+      for i = #oldPiles, 1, -1 do
+        if oldPiles[i] == pile or oldPiles[i] == old then
+          table.remove(oldPiles, i)
+        end
+      end
       if old and old ~= pile then
-        noctalia.removeFile(old)
+        table.insert(oldPiles, old)
+        while #oldPiles > 2 do
+          noctalia.removeFile(table.remove(oldPiles, 1))
+        end
+      end
+      local queue = table.concat(oldPiles, "\n") .. "\n"
+      if queue ~= oldSaved then
+        oldSaved = queue
+        noctalia.mkdirAll(dir)
+        noctalia.writeFile(oldFile, queue)
+      end
+      if not swept then
+        swept = true
+        -- half-written files of a killed build
+        noctalia.runAsync({ "find", thumbDir, "-maxdepth", "1", "-name", "*.part", "-mmin", "+60", "-delete" })
       end
       stalePile = nil
       if pileFile ~= pile then
