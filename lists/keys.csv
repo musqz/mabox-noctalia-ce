@@ -95,11 +95,6 @@ C-Insert,Capture,0,Show the last screenshot
 C-KP_1,Jump,0,Waterfox: focus or start
 C-KP_2,Jump,0,Geany: focus or start
 C-KP_3,Jump,0,Luciole: focus or start
-C-KP_4,Jump,0,Terminator: focus or start
-C-KP_5,Jump,0,Stremio: focus or start
-C-KP_6,Jump,0,Firefox: focus or start
-C-KP_8,Jump,0,Firedragon: focus or start
-C-KP_9,Jump,0,Floorp: focus or start
 C-KP_0,Jump,0,scrcpy: focus or start
 W-grave,Tabdock,0,Find a window
 C-W-A-Return,Tabdock,0,Find a window
