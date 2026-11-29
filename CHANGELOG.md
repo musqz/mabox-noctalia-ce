@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Apply *Solid panels* only while a transparent bar is on: the Launcher, Clipboard, Control Center, Wallpaper and Session panels float then and return to their placements otherwise. The switch is also at the top of the Bars panel (`mb-solid-panels` does the work).
 - Bring back the `W-A-1` to `W-A-8` binds in the default `rc.xml`, the Keys panel and the manual: snap to an edge or corner, maximize, move to the other monitor.
 - Name `mb-reset-wl -h` in the message after an upgrade; it lists the options to compare, reset and back up the default configs.
 - Search the keys of every application in the Keys panel, not only the labwc binds; the results show as *Firefox · Tabs* and so on. A button clears the search field.
