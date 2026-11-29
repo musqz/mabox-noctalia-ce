@@ -430,14 +430,14 @@ local function cleanRows(rows)
   local aurOpts = {}
   local aurDirs = { "~/.cache/paru", "~/.cache/yay", "/var/tmp/pamac-build-$USER" }
   if has("paru") then table.insert(aurOpts, { label = "Clean with paru", run = "paru -Sc --aur" }) end
-  if has("yay") then table.insert(aurOpts, { label = "Clean with yay", run = "yay -Sc --aur" }) end
+  if has("yay") then table.insert(aurOpts, { label = "Clean with yay", run = "yay -Sc --aur", dry = "echo 'After you confirm, yay asks two more questions (Enter = yes):'; echo '1. Remove all other AUR packages from cache? Packages you do not have installed.'; echo '2. Remove ALL untracked AUR files? Build leftovers of installed packages.'; echo 'n on both removes nothing. Installed packages stay either way.'; echo 'The next update of a package downloads its source again.'" }) end
   if has("pamac") then table.insert(aurOpts, { label = "Clean with pamac", run = "pamac clean -b" }) end
   if #aurOpts > 0 then
     local aur = size("~/.cache/paru") + size("~/.cache/yay") + (sizes["/var/tmp/pamac-build-" .. (noctalia.getenv("USER") or "")] or 0)
     if not dyn or aur > 0 then
       for _, o in ipairs(aurOpts) do
         o.size = "du -shc " .. table.concat(aurDirs, " ") .. " 2>/dev/null"
-        o.dry = "echo 'Installed packages stay. Only the AUR build cache is removed.'; echo 'The next update of a package downloads its source again.'"
+        o.dry = o.dry or "echo 'Installed packages stay. Only the AUR build cache is removed.'; echo 'The next update of a package downloads its source again.'"
       end
       add("aur", "AUR cache", human(aur), "Clean the AUR build cache", aurOpts)
     end
