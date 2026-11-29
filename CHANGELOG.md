@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Change the size of a bar in the Bars panel: the adjustments button on a bar opens steppers for the bar size, icons, text and all four corners, and *Reset* goes back to the shipped look. A new picture of the bar comes with its refresh button.
+- Change the size of a bar in the Bars panel: the adjustments button on a bar opens steppers for the bar size, icons, text, all four corners and the background opacity, and *Reset* goes back to the shipped look. A new picture of the bar comes with its refresh button.
 - Apply *Solid panels* only while a transparent bar is on: the Launcher, Clipboard, Control Center, Wallpaper and Session panels float then and return to their placements otherwise. The switch is also at the top of the Bars panel (`mb-solid-panels` does the work).
 - Bring back the `W-A-1` to `W-A-8` binds in the default `rc.xml`, the Keys panel and the manual: snap to an edge or corner, maximize, move to the other monitor.
 - Name `mb-reset-wl -h` in the message after an upgrade; it lists the options to compare, reset and back up the default configs.
