@@ -8,9 +8,11 @@ local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
 local lockscreen = require("./lockscreen.luau")
 local uiscale = require("./uiscale.luau")
+local solidpanels = require("./solidpanels.luau")
 local postits = require("./postits.luau")
 local widgetradius = require("./widgetradius.luau")
 local toml = require("./tomlsection.luau")
+local solid = require("./solid.luau")
 
 return function(pinned)
 -- Prints group|name|path|state for every entry whose command (or path) exists.
@@ -1336,6 +1338,31 @@ render = function()
   end
   table.insert(cards, card(scaleRows, sync))
 
+  if solidpanels.visible() then
+    local solidOpen = expanded["Solid panels"]
+    row += 1
+    stop("h-solid", 1, function() toggle("Solid panels") end)
+    local solidRows = {
+      ui.button({
+        key = "h-solid",
+        selected = kbd.sel("h-solid"),
+        text = "Solid panels",
+        glyph = solidOpen and "chevron-down" or "chevron-right",
+        variant = "outline",
+        controlSize = "sm",
+        contentAlign = "start",
+        tooltip = "Keep the panels solid when the bar is transparent",
+        onClick = function() toggle("Solid panels") end,
+      }),
+    }
+    if solidOpen then
+      for _, w in ipairs(solidpanels.rows(render)) do
+        table.insert(solidRows, w)
+      end
+    end
+    table.insert(cards, card(solidRows, sync))
+  end
+
   local postOpen = expanded["Post-its"]
   row += 1
   stop("h-post", 1, function() toggle("Post-its") end)
@@ -1573,7 +1600,7 @@ render = function()
   if pinned then
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, { title, top, reload, list }))
   else
-    panel.render(ui.column({ gap = 8, padding = 12, height = 552 }, { title, top, reload, list }))
+    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12, height = 552 }, { title, top, reload, list }))
   end
 end
 

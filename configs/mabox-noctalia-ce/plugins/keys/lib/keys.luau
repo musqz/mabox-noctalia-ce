@@ -5,6 +5,7 @@ local GROUP_ORDER = { "Panels", "Apps", "Windows", "Workspaces", "Desktop", "Cap
 local kbd = require("./kbd.luau")
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
+local solid = require("./solid.luau")
 
 return function(wide, stay)
   local KEEP = require("./keep.luau")
@@ -287,7 +288,7 @@ return function(wide, stay)
     kbd.begin()
     local searching = noctalia.string.trim(query) ~= ""
     local content = body() -- registers the stops that reveal() and the input focus check
-    panel.render(ui.column({ gap = 8, padding = 12, height = 592 }, {
+    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12, height = 592 }, {
       ui.row({ gap = 8, align = "center" }, {
         logo(),
         ui.label({ text = "Keys" }),

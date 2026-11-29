@@ -2,6 +2,7 @@
 -- Add a track to the mb-music CSV: URL from the clipboard, title from yt-dlp, category kept between uses.
 
 local csv = require("./lib/csv.luau")
+local solid = require("./lib/solid.luau")
 
 local DIR = noctalia.getenv("HOME") .. "/.config/mabox/mb-music"
 local LAST = DIR .. "/last_category"
@@ -176,7 +177,7 @@ render = function()
     ui.button({ text = "Cancel", variant = "ghost", onClick = function() panel.close() end }),
     ui.button({ text = "Add", variant = "primary", glyph = "plus", onClick = add }),
   }))
-  panel.render(ui.column({ gap = 8, padding = 12 }, body))
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, body))
 end
 
 function onOpen()

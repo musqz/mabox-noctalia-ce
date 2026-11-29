@@ -3,6 +3,7 @@ return function()
 -- Install apps: curated pacman-only list (lists/install.csv); installs with sudo pacman -S in a terminal.
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
+local solid = require("./solid.luau")
 
 local CSV = "/usr/share/mabox-noctalia-ce/install.csv"
 
@@ -117,7 +118,7 @@ render = function()
       ui.column({ key = "col-right", gap = 10, flexGrow = 1, minWidth = 300 }, right),
     })
   end
-  panel.render(ui.column({ gap = 10, padding = 12, height = 700 }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12, height = 700 }, {
     ui.row({ gap = 6, align = "center" }, {
       logo(),
       ui.label({ text = "Install apps" }),

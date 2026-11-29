@@ -47,6 +47,14 @@ Type a number from 10 to 100 in the **Length** field and press Enter. 100 is the
 
 The gear button on a bar opens Noctalia's bar settings: colors, shape and buttons. Buttons of the first bar are also in the Configs panel, see [Change a bar button](guide.md#change-a-bar-button).
 
+## Transparent bar
+
+Panels that hang on a bar follow its transparency. With a transparent bar they are transparent too.
+
+To keep the panels solid: open *Configs*, open *Solid panels* and switch it on. The card shows only while a bar is transparent. The change applies the next time a panel opens.
+
+<p align="center"><img src="img/solid-panels.png" alt="Solid panels card in the Configs panel with the switch on" width="240"></p>
+
 ## Pictures
 
 Each bar shows its left, middle and right part. Press the refresh button on a bar that is on to take a new picture. Bars on the same edge show the same picture: switch one on, take the picture, then the next.

@@ -5,6 +5,7 @@ return function()
 local store = require("./autostart.luau")
 local logo = require("./celogo.luau")
 local lapse = require("./lapse.luau")
+local solid = require("./solid.luau")
 
 local function card(key)
   return { key = key, fill = "surface_variant", radius = 10, padding = 12, gap = 10, border = "primary", borderWidth = 1 }
@@ -227,7 +228,7 @@ function render()
     }))
   end
 
-  panel.render(ui.column({ gap = 10, padding = 12, height = 620 }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12, height = 620 }, {
     ui.row({ gap = 8, align = "center" }, {
       logo(),
       ui.label({ text = "Autostart", flexGrow = 1 }),

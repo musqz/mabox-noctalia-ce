@@ -183,6 +183,10 @@ Open the Configs panel and expand *Power*: set the minutes until the screens tur
 
 The *Text size* card in the Configs panel sets the size of text and widgets for the whole shell: `<` and `>` step from 80% to 150%.
 
+The *Solid panels* card in the Configs panel shows while a bar is transparent: switch it on to keep the panels solid instead of transparent.
+
+<p align="center"><img src="img/solid-panels.png" alt="Solid panels card in the Configs panel with the switch on" width="240"></p>
+
 In *Configs* → *Widgets*, *Edit layout* opens the desktop widget editor. *Corner radius* (click to open) sets the corner radius of the Mabox desktop widgets: *All* together, or Info, Sysinfo and Todo today one by one with `<` and `>`. Each of those widgets also has *Text size* and *Corner radius* in its own settings. The background rectangle in the widget editor has its own radius.
 
 ## Music

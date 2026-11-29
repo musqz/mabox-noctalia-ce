@@ -4,6 +4,7 @@
 local rows = {}
 
 local logo = require("./lib/celogo.luau")
+local solid = require("./lib/solid.luau")
 
 local function label(name)
   return name == "today" and "Todo today" or (string.upper(string.sub(name, 1, 1)) .. string.sub(name, 2))
@@ -56,7 +57,7 @@ render = function()
       noctalia.runAsync({ "noctalia", "msg", "desktop-widgets-toggle-edit" })
     end,
   })
-  panel.render(ui.column({ gap = 8, padding = 12 }, body))
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, body))
 end
 
 function onOpen()
