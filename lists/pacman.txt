@@ -16,6 +16,7 @@ gmrun
 geany
 gtk-layer-shell
 python-pywayland
+python-pillow
 gifski
 pipewire
 wireplumber

@@ -39,6 +39,11 @@ local hitPath = nil
 local forceOpen = {}
 -- Search scope toggles: places and bookmarks, mounted drives (one of the two stays on), hidden folders.
 local sFolders, sDrives, sHidden = true, false, false
+-- Thumbnail view: open folders list subfolders and images only, images with a picture.
+local sThumbs = false
+local thumbOf = {}
+local THUMB_BATCH = 30
+local THUMB_COLS, THUMB_W, THUMB_H = 2, 110, 80
 local autoOpened = {}
 local hitCount = 0
 local indexReady = false
@@ -491,21 +496,99 @@ end
 -- Folder contents come from python: a script callback only gets 25 ms of CPU.
 local LIST = [[import os, sys
 hid = sys.argv[2] == "1"
+only = sys.argv[3] == "1"
+IMG = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".avif", ".tif", ".tiff")
 out = []
 try:
     with os.scandir(sys.argv[1]) as it:
         for e in it:
             if (hid or not e.name.startswith(".")) and "\n" not in e.name:
-                out.append((0 if e.is_dir() else 1, e.name.lower(), e.name))
+                d = e.is_dir()
+                if d or not only or e.name.lower().endswith(IMG):
+                    out.append((0 if d else 1, e.name.lower(), e.name))
 except OSError:
     pass
 for kind, _, name in sorted(out)[:300]:
     print("df"[kind] + name)]]
 
+-- Thumbnails come from the shared freedesktop cache (gThumb and the file managers fill it); missing ones are made with PIL.
+local THUMBS = [[import hashlib, os, sys
+from urllib.parse import quote
+base = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "thumbnails")
+gen = sys.argv[1] == "1"
+for p in sys.argv[2:]:
+    name = hashlib.md5(("file://" + quote(p)).encode()).hexdigest() + ".png"
+    found = ""
+    try:
+        mt = os.path.getmtime(p)
+    except OSError:
+        continue
+    for d in ("large", "normal"):
+        t = os.path.join(base, d, name)
+        if os.path.exists(t) and os.path.getmtime(t) >= mt:
+            found = t
+            break
+    if not found and gen:
+        try:
+            from PIL import Image, ImageOps, PngImagePlugin
+            im = Image.open(p)
+            im.draft("RGB", (256, 256))
+            im = ImageOps.exif_transpose(im)
+            im.thumbnail((128, 128))
+            info = PngImagePlugin.PngInfo()
+            info.add_text("Thumb::URI", "file://" + quote(p))
+            info.add_text("Thumb::MTime", str(int(mt)))
+            os.makedirs(os.path.join(base, "normal"), mode=0o700, exist_ok=True)
+            t = os.path.join(base, "normal", name)
+            im.convert("RGBA").save(t + ".tmp", format="PNG", pnginfo=info)
+            os.replace(t + ".tmp", t)
+            found = t
+        except Exception:
+            pass
+    if found:
+        print(p + "\t" + found)]]
+
+-- Thumbnails of one folder, THUMB_BATCH at a time so the first ones show early.
+local function loadThumbs(path)
+  local files = {}
+  for _, it in ipairs(listing[path] or {}) do
+    local full = (path == "/" and "" or path) .. "/" .. it.name
+    if not it.dir and not thumbOf[full] then
+      table.insert(files, full)
+    end
+  end
+  local function run(from, gen)
+    if from > #files or not sThumbs then
+      return
+    end
+    local batch = { table.unpack(files, from, math.min(from + THUMB_BATCH - 1, #files)) }
+    noctalia.runAsync({ "python3", "-I", "-c", THUMBS, gen and "1" or "0", table.unpack(batch) }, function(r)
+      if not sThumbs then
+        return
+      end
+      local n = 0
+      for l in string.gmatch(r.stdout or "", "[^\n]+") do
+        local f, t = string.match(l, "^(.-)\t(.+)$")
+        if f then
+          thumbOf[f] = t
+          n += 1
+        end
+      end
+      render()
+      if not gen and n < #batch then
+        run(from, true)
+      else
+        run(from + THUMB_BATCH, false)
+      end
+    end)
+  end
+  run(1, false)
+end
+
 listDir = function(path)
-  local hid = sHidden
-  noctalia.runAsync({ "python3", "-I", "-c", LIST, path, hid and "1" or "0" }, function(r)
-    if hid ~= sHidden then
+  local hid, thumbs = sHidden, sThumbs
+  noctalia.runAsync({ "python3", "-I", "-c", LIST, path, hid and "1" or "0", thumbs and "1" or "0" }, function(r)
+    if hid ~= sHidden or thumbs ~= sThumbs then
       return
     end
     local items = {}
@@ -514,6 +597,9 @@ listDir = function(path)
     end
     listing[path] = items
     render()
+    if thumbs then
+      loadThumbs(path)
+    end
   end)
 end
 
@@ -626,8 +712,24 @@ local function childRows(path, depth, out, tag)
   local function stripe(i)
     return tint(depth - 1) .. (i % 2 == 1 and "/0.06" or "/0.16")
   end
+  -- Thumbnail view: images only, THUMB_COLS to a row, no names.
+  local pend = {}
+  local function flushThumbs()
+    if #pend == 0 then
+      return
+    end
+    local cells = { ui.box({ width = depth * 10, height = 0 }) }
+    for _, t in ipairs(pend) do
+      table.insert(cells, ui.image({ key = "thi" .. tag .. t.full, path = thumbOf[t.full], width = THUMB_W, height = THUMB_H, fit = "contain", radius = 4, onClick = function() openFile({ path = t.full }) end }))
+    end
+    table.insert(out, ui.row({ key = "tg" .. tag .. pend[1].full, gap = 4, align = "center", padding = 2, fill = stripe(pend[1].at), radius = 6 }, cells))
+    pend = {}
+  end
   for i, it in ipairs(items) do
     local full = (path == "/" and "" or path) .. "/" .. it.name
+    if it.dir or not (sThumbs and thumbOf[full]) then
+      flushThumbs()
+    end
     if it.dir then
       if expanded[full] then
         -- An open folder at any level sits in a frame of its own with its content; the key differs from the closed row.
@@ -639,6 +741,11 @@ local function childRows(path, depth, out, tag)
         table.insert(out, ui.column({ key = "frame" .. tag .. full, gap = 2, padding = 4, radius = 8, fill = tint(depth) .. "/0.10", border = tint(depth) .. "/0.7", borderWidth = 1 }, group))
       else
         table.insert(out, dirRow(full, it.name, "folder", depth, tag, stripe(i)))
+      end
+    elseif sThumbs and thumbOf[full] then
+      table.insert(pend, { full = full, at = i })
+      if #pend == THUMB_COLS then
+        flushThumbs()
       end
     else
       table.insert(out, ui.row({ key = "f" .. tag .. full, gap = 0, align = "center", fill = stripe(i), radius = 6 }, {
@@ -658,6 +765,7 @@ local function childRows(path, depth, out, tag)
       }))
     end
   end
+  flushThumbs()
 end
 
 local function card(key, children, extra, whenClosed)
@@ -1101,11 +1209,10 @@ jump = function()
 end
 
 -- Toggle for one search scope; the callback flips it and answers false when it must stay on. A change re-reads the index.
-local function scopeButton(key, glyph, label, on, what, flip)
+local function scopeButton(key, glyph, on, what, flip)
   return ui.button({
     key = key,
     glyph = glyph,
-    text = pinned and label or nil,
     variant = on and "primary" or "ghost",
     controlSize = "sm",
     tooltip = what .. (on and ": searched (click: leave out)" or ": left out (click: search them)"),
@@ -1121,27 +1228,41 @@ end
 
 local function treeSearchRow()
   local scope = ui.row({ gap = 2, align = "center" }, {
-    scopeButton("sfold", "folder", "Folders", sFolders, "Your places and bookmarks", function()
+    scopeButton("sfold", "folder", sFolders, "Your places and bookmarks", function()
       if sFolders and not sDrives then
         return false
       end
       sFolders = not sFolders
       return true
     end),
-    scopeButton("sdrv", "server", "Drives", sDrives, "The mounted drives", function()
+    scopeButton("sdrv", "server", sDrives, "The mounted drives", function()
       if sDrives and not sFolders then
         return false
       end
       sDrives = not sDrives
       return true
     end),
-    scopeButton("shid", "eye", "Hidden", sHidden, "Hidden folders", function()
+    scopeButton("shid", "eye", sHidden, "Hidden folders", function()
       sHidden = not sHidden
       for path in pairs(expanded) do
         listDir(path)
       end
       return true
     end),
+    ui.button({
+      key = "sthumb",
+      glyph = "photo",
+      variant = sThumbs and "primary" or "ghost",
+      controlSize = "sm",
+      tooltip = sThumbs and "Thumbnails: images only, no names (click: back to the file list)" or "Show thumbnails of the images in open folders",
+      onClick = function()
+        sThumbs = not sThumbs
+        for path in pairs(expanded) do
+          listDir(path)
+        end
+        render()
+      end,
+    }),
   })
   local field = ui.row({ gap = 6, align = "center" }, {
     ui.input({
@@ -1245,10 +1366,14 @@ end
 -- The pinned window has no tooltips: edit mode lists what the header and search icons do.
 local function legend()
   local items = {
-    { "refresh", "Reload the lists" },
+    { "refresh", "Reload the lists; loads missing thumbnails" },
     { "adjustments", "Show, hide and move the cards (this screen)" },
     { "chevrons-up", "Close open folders; again folds all cards; again unfolds them" },
     { "chart-treemap", "Disk usage (QDirStat)" },
+    { "folder", "Tree search: your places and bookmarks" },
+    { "server", "Tree search: the mounted drives" },
+    { "eye", "Tree search: hidden folders" },
+    { "photo", "Thumbnails: open folders show their images as pictures, no names" },
   }
   table.insert(items, { "layout-sidebar", "Dock: keep windows clear of the panel" })
   table.insert(items, { "layout-navbar", "Open as the top panel, close this window" })
