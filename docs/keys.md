@@ -62,8 +62,6 @@ Windows:
 | `W-Tab` | skippy-wl window switcher |
 | `W-q` | close |
 | `W-b` | hide or show the window title bar and border (press again to cycle) |
-| `W-A-1` … `W-A-6` | snap to an edge or corner |
-| `W-A-7` | maximize |
 | `W-KP_1` … `W-KP_9` | snap to a 3x3 area (keypad layout); press again to step through the sizes |
 | drag to an edge | release at a screen edge: half of the screen, the top edge maximizes; at a corner: a quarter |
 | `W-drag` | move a window; keep W held on release to snap to the quarter under the pointer |
