@@ -222,19 +222,32 @@ local function sizeValue(b, key)
   return sizeNow[b.name .. key] or (b.size and b.size[key]) or 0
 end
 
--- Presses are written one after the other per bar, latest value per key, so a slow write cannot overwrite a newer one.
-local writing, queued = {}, {}
+-- Presses are written together per bar, latest value per key, and one write after the other, so a slow write cannot overwrite a newer one.
+local writing, queued, settle = {}, {}, {}
 
 local function flushSize(b)
   local q = queued[b.name]
-  local key, value = next(q or {})
-  if not key then
+  local cmd = { "mb-bars", "bar-size", b.name }
+  if q and q.reset then
+    -- presses made after the reset stay queued and are written next
+    table.insert(cmd, "reset")
+    q.reset = nil
+  else
+    for key, value in pairs(q or {}) do
+      table.insert(cmd, key .. "=" .. tostring(value))
+    end
+    queued[b.name] = {}
+  end
+  if #cmd == 3 then
     writing[b.name] = nil
     shootLater(b)
+    if not b.enabled then
+      load()
+    end
     return
   end
-  q[key] = nil
-  noctalia.runAsync({ "mb-bars", "bar-size", b.name, key, tostring(value) }, function(r)
+  -- one write for everything pressed in the burst: every write reloads the config and the desktop flickers
+  noctalia.runAsync(cmd, function(r)
     if r.exitCode ~= 0 then
       err = "Could not change the size"
       queued[b.name] = {}
@@ -251,18 +264,27 @@ local function setSize(b, key, value)
   queued[b.name] = queued[b.name] or {}
   queued[b.name][key] = value
   render()
+  -- Every write lays the bar out again and the desktop moves with it: write once the presses have stopped.
+  settle[b.name] = (settle[b.name] or 0) + 1
+  local gen = settle[b.name]
+  noctalia.runAsync({ "sleep", "0.6" }, function()
+    if settle[b.name] == gen and not writing[b.name] then
+      writing[b.name] = true
+      flushSize(b)
+    end
+  end)
+end
+
+-- Reset goes through the same queue, so it comes after a write that is running and wins over presses before it.
+local function resetSize(b)
+  sizeNow = {}
+  err = nil
+  settle[b.name] = (settle[b.name] or 0) + 1
+  queued[b.name] = { reset = true }
   if not writing[b.name] then
     writing[b.name] = true
     flushSize(b)
   end
-end
-
-local function resetSize(b)
-  sizeNow = {}
-  noctalia.runAsync({ "mb-bars", "bar-size", b.name, "reset" }, function()
-    load()
-    shootLater(b)
-  end)
 end
 
 local function stepper(b, spec)
