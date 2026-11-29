@@ -10,6 +10,7 @@
 - Open the Music panel from the launcher: the first row of `/music` and `/mb music`.
 - Show the images of open folders as thumbnails in Places with the photo button above the jump field; press reload to load missing ones (`python-pillow` makes thumbnails the file managers have not).
 - Jump to the folder you opened last that is still open with the arrow icon at the right end of the Places toggle row; the folder lands at the top of the list.
+- List long folders in Places 250 entries at a time; the *N more* button at the end shows the next 250 (a folder showed at most 300 entries before, fewer in the plain list).
 - Say in the AUR cache clean dialog of the Status panel that installed packages stay and only the build cache is removed.
 
 ## 0.11.1
