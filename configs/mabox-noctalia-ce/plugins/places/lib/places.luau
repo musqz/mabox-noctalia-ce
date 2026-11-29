@@ -35,6 +35,9 @@ local query = ""
 local treeQuery = ""
 local treeIdx = 1
 local hitKey = nil
+-- Folder opened last by a click, and the row the list scrolls to for the jump button.
+local lastTag, lastPath, revealTo = nil, nil, nil
+local scrollNonce = 0
 local hitPath = nil
 local forceOpen = {}
 -- Search scope toggles: places and bookmarks, mounted drives (one of the two stays on), hidden folders.
@@ -676,7 +679,14 @@ local function dirRow(path, name, glyph, depth, tag, fill, extra)
     contentAlign = "start",
     flexGrow = 1,
     tooltip = path .. "\nClick: show or hide the content, right click: open in the file manager",
-    onClick = function() toggleDir(path) end,
+    onClick = function()
+      if not expanded[path] then
+        lastTag, lastPath = tag, path
+      elseif lastPath and (lastPath == path or string.sub(lastPath, 1, #path + 1) == path .. "/") then
+        lastPath = nil
+      end
+      toggleDir(path)
+    end,
     onRightClick = function() openFolder({ open = path }) end,
   })
   table.insert(row, title)
@@ -1148,7 +1158,7 @@ end
 
 -- Finds the matches for the typed text, opens the folders above the chosen one and marks its row.
 jump = function()
-  hitKey, hitCount = nil, 0
+  hitKey, hitCount, revealTo = nil, 0, nil
   hitList = {}
   forceOpen = {}
   for path in pairs(autoOpened) do
@@ -1263,6 +1273,21 @@ local function treeSearchRow()
         render()
       end,
     }),
+    ui.spacer({ flexGrow = 1 }),
+    ui.button({
+      key = "sjump",
+      glyph = "arrow-bar-to-up",
+      variant = "ghost",
+      controlSize = "sm",
+      enabled = lastPath ~= nil and expanded[lastPath] == true,
+      tooltip = "Jump to the folder you opened last",
+      onClick = function()
+        -- A new scroll node takes the reveal again, also when the key is the same as last time.
+        scrollNonce += 1
+        revealTo = "r" .. lastTag .. lastPath
+        render()
+      end,
+    }),
   })
   local field = ui.row({ gap = 6, align = "center" }, {
     ui.input({
@@ -1373,6 +1398,7 @@ local function legend()
     { "folder", "Tree search: your places and bookmarks" },
     { "server", "Tree search: the mounted drives" },
     { "eye", "Tree search: hidden folders" },
+    { "arrow-bar-to-up", "Jump to the folder you opened last" },
     { "photo", "Thumbnails: open folders show their images as pictures, no names" },
   }
   table.insert(items, { "layout-sidebar", "Dock: keep windows clear of the panel" })
@@ -1488,7 +1514,7 @@ render = function()
   if editing and pinned then
     table.insert(cards, legend())
   end
-  table.insert(head, ui.scroll({ gap = 8, flexGrow = 1, key = "list", revealKey = hitKey }, cards))
+  table.insert(head, ui.scroll({ gap = 8, flexGrow = 1, key = "list" .. scrollNonce, revealKey = revealTo or hitKey }, cards))
   pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1, height = (not pinned) and 712 or nil }, head))
 end
 
@@ -1497,6 +1523,7 @@ local function open()
   editing = false
   qSort = false
   treeQuery, treeIdx, hitKey, hitPath, indexReady, forceOpen, autoOpened = "", 1, nil, nil, false, {}, {}
+  lastTag, lastPath, revealTo = nil, nil, nil
   hitList, hitCount, hitMore = {}, 0, 0
   expanded = {}
   listing = {}
