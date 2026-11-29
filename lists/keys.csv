@@ -58,6 +58,8 @@ W-b,Windows,0,Toggle window decorations
 A-grave,Windows,0,Minimize window
 W-Tab,Windows,1,Window switcher: next
 W-S-Tab,Windows,0,Window switcher: previous
+A-Tab,Windows,0,Window switcher: next (labwc)
+A-S-Tab,Windows,0,Window switcher: previous (labwc)
 A-Space,Windows,0,Root menu
 W-A-1,Windows,0,Snap left
 W-A-2,Windows,0,Snap right
