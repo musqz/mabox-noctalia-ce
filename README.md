@@ -2,7 +2,9 @@
 
 <h1 align="center"><a href="https://musqz.github.io/mabox-noctalia-ce/intro.html">mabox-noctalia-ce</a></h1>
 
-<h3 align="center">Noctalia session on labwc for Mabox Linux Community Edition. Available from Mabox repo.</h3>
+<h3 align="center">Noctalia session on labwc for Mabox Linux Community Edition.</h3>
+
+<h3 align="center">Available from Mabox repo.</h3>
 
 <h4 align="center">Work in progress: features, keys and docs change. Expect bugs.</h4>
 
