@@ -20,6 +20,9 @@ local renaming, renameText = nil, ""
 local addName, addPos, addGen = "", "bottom", 0
 local lengthDraft = {}
 local rev = 0
+local sizeOpen = {} -- bar name -> the size row is open
+local sizeNow = {} -- bar name .. key -> value pressed but not read back yet
+local shotBusy, shotAgain = {}, {}
 
 local render
 
@@ -29,6 +32,7 @@ local function load()
       local ok, d = pcall(noctalia.json.decode, r.stdout or "")
       if ok and type(d) == "table" then
         bars = d.bars
+        sizeNow = {}
       end
     else
       err = "mb-bars not found or failed"
@@ -186,6 +190,111 @@ local function pictures(b)
   return ui.row({ gap = 8, align = "center" }, imgs)
 end
 
+-- A new picture a moment after the last size change, so the strip matches the bar; presses meanwhile make one more.
+local function shootLater(b)
+  if not b.enabled then
+    return
+  end
+  if shotBusy[b.name] then
+    shotAgain[b.name] = true
+    return
+  end
+  shotBusy[b.name] = true
+  noctalia.runAsync({ "sh", "-c", 'sleep 1; exec mb-bars shots "$1"', "sh", b.name }, function()
+    shotBusy[b.name] = nil
+    if shotAgain[b.name] then
+      shotAgain[b.name] = nil
+      shootLater(b)
+    else
+      load()
+    end
+  end)
+end
+
+local SIZES = {
+  { key = "thickness", label = "Size", step = 2, lo = 20, hi = 80 },
+  { key = "scale", label = "Icons", step = 0.1, lo = 0.5, hi = 2.0 },
+  { key = "font_scale", label = "Text", step = 0.05, lo = 0.5, hi = 2.0 },
+  { key = "radius", label = "Corners", step = 2, lo = 0, hi = 40 },
+}
+
+local function sizeValue(b, key)
+  return sizeNow[b.name .. key] or (b.size and b.size[key]) or 0
+end
+
+-- Presses are written one after the other per bar, latest value per key, so a slow write cannot overwrite a newer one.
+local writing, queued = {}, {}
+
+local function flushSize(b)
+  local q = queued[b.name]
+  local key, value = next(q or {})
+  if not key then
+    writing[b.name] = nil
+    shootLater(b)
+    return
+  end
+  q[key] = nil
+  noctalia.runAsync({ "mb-bars", "bar-size", b.name, key, tostring(value) }, function(r)
+    if r.exitCode ~= 0 then
+      err = "Could not change the size"
+      queued[b.name] = {}
+      sizeNow = {}
+      load()
+    end
+    flushSize(b)
+  end)
+end
+
+local function setSize(b, key, value)
+  err = nil
+  sizeNow[b.name .. key] = value
+  queued[b.name] = queued[b.name] or {}
+  queued[b.name][key] = value
+  render()
+  if not writing[b.name] then
+    writing[b.name] = true
+    flushSize(b)
+  end
+end
+
+local function resetSize(b)
+  sizeNow = {}
+  noctalia.runAsync({ "mb-bars", "bar-size", b.name, "reset" }, function()
+    load()
+    shootLater(b)
+  end)
+end
+
+local function stepper(b, spec)
+  local v = sizeValue(b, spec.key)
+  local text = (spec.key == "thickness" or spec.key == "radius") and (string.format("%d", math.floor(v + 0.5)) .. " px") or string.format("%.2f", v)
+  local function step(d)
+    local n = math.floor((v + d * spec.step) * 100 + 0.5) / 100
+    n = math.max(spec.lo, math.min(spec.hi, n))
+    if n ~= v then
+      setSize(b, spec.key, n)
+    end
+  end
+  return ui.row({ key = "sz" .. b.name .. spec.key, gap = 4, align = "center" }, {
+    ui.label({ text = spec.label, color = "on_surface_variant", fontSize = 12 }),
+    ui.button({ key = "szl" .. b.name .. spec.key, glyph = "chevron-left", variant = "ghost", controlSize = "sm", onClick = function() step(-1) end }),
+    ui.column({ width = 52, align = "center" }, { ui.label({ text = text, fontWeight = "bold", color = "primary" }) }),
+    ui.button({ key = "szr" .. b.name .. spec.key, glyph = "chevron-right", variant = "ghost", controlSize = "sm", onClick = function() step(1) end }),
+  })
+end
+
+local function sizeRow(b)
+  local items = {}
+  for _, spec in ipairs(SIZES) do
+    table.insert(items, stepper(b, spec))
+  end
+  table.insert(items, ui.button({ key = "szz" .. b.name, glyph = "arrow-back-up", text = "Reset", variant = "ghost", controlSize = "sm", tooltip = "Back to the shipped look of this bar", onClick = function() resetSize(b) end }))
+  if err then
+    table.insert(items, ui.label({ text = err, color = "error", fontSize = 12 }))
+  end
+  return ui.row({ key = "szrow" .. b.name, gap = 14, align = "center" }, items)
+end
+
 local function barCard(b)
   local isArmed = armedBar == b.name and lapse.armed(confirm, "rmbar")
   local isRenaming = renaming == b.name
@@ -203,6 +312,10 @@ local function barCard(b)
       isRenaming and ui.button({ key = "rs" .. b.name, glyph = "check", text = "Save", variant = "primary", controlSize = "sm", onClick = function() renameBar(b) end }) or ui.box({ width = 0 }),
       isRenaming and ui.button({ key = "rc" .. b.name, text = "Cancel", variant = "ghost", controlSize = "sm", onClick = function() renaming = nil render() end })
         or (b.shipped and ui.box({ width = 0 }) or ui.button({ key = "re" .. b.name, glyph = "pencil", variant = "ghost", controlSize = "sm", tooltip = "Rename", onClick = function() renaming, renameText = b.name, b.name render() end })),
+      ui.button({ key = "sb" .. b.name, glyph = "adjustments", variant = sizeOpen[b.name] and "primary" or "ghost", controlSize = "sm", tooltip = "Size of the bar, icons and text", onClick = function()
+        sizeOpen[b.name] = not sizeOpen[b.name] or nil
+        render()
+      end }),
       b.enabled and ui.button({ key = "rf" .. b.name, glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "New picture of this bar", onClick = function() run({ "shots", b.name }, "Picture of " .. b.title .. " taken") end }) or ui.box({ width = 0 }),
       ui.button({ key = "st" .. b.name, glyph = "settings", variant = "ghost", controlSize = "sm", tooltip = "Noctalia's bar settings", onClick = function() noctalia.runAsync({ "noctalia", "msg", "settings-open", "bar" }) panel.close() end }),
       ui.button({ key = "cp" .. b.name, glyph = "copy", variant = "ghost", controlSize = "sm", tooltip = "Copy this bar", onClick = function() copyBar(b) end }),
@@ -210,6 +323,7 @@ local function barCard(b)
       b.shipped and ui.box({ width = 0 }) or ui.button({ key = "dl" .. b.name .. (isArmed and "a" or ""), glyph = "trash", text = isArmed and "Click again" or nil, variant = isArmed and "destructive" or "ghost", controlSize = "sm", tooltip = "Delete this bar", onClick = function() removeBar(b) end }),
     }),
     (isRenaming and err) and ui.label({ text = err, color = "error", fontSize = 12 }) or ui.box({ height = 0 }),
+    sizeOpen[b.name] and sizeRow(b) or ui.box({ height = 0 }),
     pictures(b),
   })
 end
