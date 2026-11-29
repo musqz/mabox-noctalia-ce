@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Bring back the `W-A-1` to `W-A-8` binds in the default `rc.xml`, the Keys panel and the manual: snap to an edge or corner, maximize, move to the other monitor.
+- Name `mb-reset-wl -h` in the message after an upgrade; it lists the options to compare, reset and back up the default configs.
 
 ## 0.12.0
 - Keep the Polaroids pile from turning black or showing another picture: the widget writes its pictures under a temporary name and keeps a replaced pile for two more switches.
