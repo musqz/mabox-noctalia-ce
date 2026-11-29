@@ -108,5 +108,6 @@ rm -rf ~/.config/mabox-noctalia-ce
 <table>
 <tr>
 <td><a href="docs/desktop-wallpaper.png"><img alt="Noctalia CE desktop with the Wallpaper folders panel open next to Places" src="docs/desktop-wallpaper.png" width="420" /></a></td>
+<td><a href="docs/desktop-autostart.png"><img alt="Noctalia CE desktop with the Autostart panel open" src="docs/desktop-autostart.png" width="420" /></a></td>
 </tr>
 </table>
