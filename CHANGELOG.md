@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+
+## 0.12.0
+- Keep the Polaroids pile from turning black or showing another picture: the widget writes its pictures under a temporary name and keeps a replaced pile for two more switches.
+- Comment out the personal jump keys `C-KP_4` to `C-KP_9` in the default `rc.xml`; `C-KP_1` to `C-KP_3` (browser, editor, file manager) stay.
+- Take ArtCraft out of the Install panel; its packages come from ArtCraft's own repository.
 - Let the panels follow the bar transparency again: on a transparent bar the Mabox panels are transparent like the Noctalia ones. Switch on *Solid panels* in the Configs panel to keep the panels solid; the card shows while a bar is transparent.
 - Convert SVG files to PNG, JPG, WebP and AVIF with the Converter; the right-click menu of Luciole gets a `convert` script that offers the conversions for the selected file (`mb-migrate` links it).
 - Make Luciole follow the Noctalia colours again: the builtin `luciole` template replaces the old user template (`mb-migrate` updates your config).
