@@ -47,7 +47,7 @@ Click the card title to fold it. In edit mode every card has a switch to hide it
 - Click a folder to show its content in place. Click again to close it.
 - Right click a folder to open it in the file manager.
 - Folder buttons: new folder, open in terminal.
-- The arrow icon at the right end of the row with the folder, drive, eye and photo icons scrolls back to the folder you opened last. It is dim when that folder is closed.
+- The arrow icon at the right end of the row with the folder, drive, eye and photo icons scrolls back to the folder you opened last that is still open. It is dim when no folder is open.
 - **Thumbnails:** the photo icon above the jump field shows open folders as pictures: images only, two to a row, no names. Click a picture to open it. Press the reload icon to load missing thumbnails.
 - Trash shows the number of items. Its trash icon empties every trash: press it, then press **Empty** within 5 seconds.
 - **Network** appears below Trash when Luciole has *Show Network* on (`show_network = true` in `~/.config/luciole/settings.toml`). Press the refresh icon after you change it.

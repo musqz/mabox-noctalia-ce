@@ -35,9 +35,9 @@ local query = ""
 local treeQuery = ""
 local treeIdx = 1
 local hitKey = nil
--- Folder opened last by a click, and the row the list scrolls to for the jump button.
-local lastTag, lastPath, revealTo = nil, nil, nil
-local scrollNonce = 0
+-- Folders opened by a click, oldest first: the jump button goes to the newest one still open.
+local opened, revealTo = {}, nil
+local jumpFlip = false
 local hitPath = nil
 local forceOpen = {}
 -- Search scope toggles: places and bookmarks, mounted drives (one of the two stays on), hidden folders.
@@ -680,10 +680,15 @@ local function dirRow(path, name, glyph, depth, tag, fill, extra)
     flexGrow = 1,
     tooltip = path .. "\nClick: show or hide the content, right click: open in the file manager",
     onClick = function()
+      -- A closed folder takes everything inside it off the list.
+      for i = #opened, 1, -1 do
+        local q = opened[i].path
+        if q == path or (expanded[path] and string.sub(q, 1, #path + 1) == path .. "/") then
+          table.remove(opened, i)
+        end
+      end
       if not expanded[path] then
-        lastTag, lastPath = tag, path
-      elseif lastPath and (lastPath == path or string.sub(lastPath, 1, #path + 1) == path .. "/") then
-        lastPath = nil
+        table.insert(opened, { tag = tag, path = path, depth = depth })
       end
       toggleDir(path)
     end,
@@ -706,6 +711,11 @@ local function dirRow(path, name, glyph, depth, tag, fill, extra)
   -- An open folder's own row is dark, so it reads as the head of its frame.
   fill = open and "surface" or fill
   return ui.row({ key = "r" .. tag .. path, gap = 2, align = "center", fill = fill, radius = fill and 6 or nil }, row)
+end
+
+-- Invisible node above an open folder's head row: the jump reveals it, so the folder lands at the top of the list.
+local function topMark(tag, path)
+  return ui.box({ key = "top" .. tag .. path, width = 1, height = 1 })
 end
 
 -- Rows under an expanded folder, subfolders first; recurses into expanded subfolders.
@@ -743,7 +753,7 @@ local function childRows(path, depth, out, tag)
     if it.dir then
       if expanded[full] then
         -- An open folder at any level sits in a frame of its own with its content; the key differs from the closed row.
-        local group = { dirRow(full, it.name, "folder", depth, tag, stripe(i)) }
+        local group = { topMark(tag, full), dirRow(full, it.name, "folder", depth, tag, stripe(i)) }
         if newIn == full and newTag == tag then
           table.insert(group, newFolderRow(full, depth + 1, tag))
         end
@@ -816,7 +826,7 @@ local function placeRows()
       local head = dirRow(p.path, p.name, p.glyph, 0, tag)
       if expanded[p.path] then
         -- The frame is its own node with its own key: retained widgets would keep the border after a fold.
-        local group = { head }
+        local group = { topMark(tag, p.path), head }
         if newIn == p.path and newTag == tag then
           table.insert(group, newFolderRow(p.path, 1, tag))
         end
@@ -962,7 +972,7 @@ local function quickCard()
     if q.kind == "d" then
       local head = dirRow(q.path, name, "folder", 0, tag, nil, quickArrows(i, q.path))
       if expanded[q.path] then
-        local group = { head }
+        local group = { topMark(tag, q.path), head }
         if newIn == q.path and newTag == tag then
           table.insert(group, newFolderRow(q.path, 1, tag))
         end
@@ -1236,6 +1246,30 @@ local function scopeButton(key, glyph, on, what, flip)
   })
 end
 
+-- The row is on screen only while the folder and every folder above it (down from its card's root) are open.
+local function shown(e)
+  local a = e.path
+  if not expanded[a] then
+    return false
+  end
+  for _ = 1, e.depth do
+    a = string.match(a, "^(.*)/[^/]+$") or ""
+    if not expanded[a == "" and "/" or a] then
+      return false
+    end
+  end
+  return true
+end
+
+local function jumpTarget()
+  for i = #opened, 1, -1 do
+    if shown(opened[i]) then
+      return opened[i]
+    end
+  end
+  return nil
+end
+
 local function treeSearchRow()
   local scope = ui.row({ gap = 2, align = "center" }, {
     scopeButton("sfold", "folder", sFolders, "Your places and bookmarks", function()
@@ -1279,12 +1313,13 @@ local function treeSearchRow()
       glyph = "arrow-bar-to-up",
       variant = "ghost",
       controlSize = "sm",
-      enabled = lastPath ~= nil and expanded[lastPath] == true,
-      tooltip = "Jump to the folder you opened last",
+      enabled = jumpTarget() ~= nil,
+      tooltip = "Jump to the folder you opened last that is still open",
       onClick = function()
-        -- A new scroll node takes the reveal again, also when the key is the same as last time.
-        scrollNonce += 1
-        revealTo = "r" .. lastTag .. lastPath
+        -- The list scrolls only when the key changes: alternate between two nodes at the same spot.
+        jumpFlip = not jumpFlip
+        local t = jumpTarget()
+        revealTo = t and ((jumpFlip and "top" or "r") .. t.tag .. t.path) or nil
         render()
       end,
     }),
@@ -1398,7 +1433,7 @@ local function legend()
     { "folder", "Tree search: your places and bookmarks" },
     { "server", "Tree search: the mounted drives" },
     { "eye", "Tree search: hidden folders" },
-    { "arrow-bar-to-up", "Jump to the folder you opened last" },
+    { "arrow-bar-to-up", "Jump to the folder you opened last that is still open" },
     { "photo", "Thumbnails: open folders show their images as pictures, no names" },
   }
   table.insert(items, { "layout-sidebar", "Dock: keep windows clear of the panel" })
@@ -1428,6 +1463,7 @@ render = function()
   local collapseButton = ui.button({ key = "collapse", glyph = "chevrons-up", variant = "ghost", controlSize = "sm", tooltip = "Close open folders, then fold all cards, then unfold them", onClick = function()
     if next(expanded) ~= nil then
       expanded = {}
+      opened = {}
       newIn = nil
       render()
       return
@@ -1514,7 +1550,7 @@ render = function()
   if editing and pinned then
     table.insert(cards, legend())
   end
-  table.insert(head, ui.scroll({ gap = 8, flexGrow = 1, key = "list" .. scrollNonce, revealKey = revealTo or hitKey }, cards))
+  table.insert(head, ui.scroll({ gap = 8, flexGrow = 1, key = "list", revealKey = revealTo or hitKey }, cards))
   pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1, height = (not pinned) and 712 or nil }, head))
 end
 
@@ -1523,7 +1559,7 @@ local function open()
   editing = false
   qSort = false
   treeQuery, treeIdx, hitKey, hitPath, indexReady, forceOpen, autoOpened = "", 1, nil, nil, false, {}, {}
-  lastTag, lastPath, revealTo = nil, nil, nil
+  opened, revealTo = {}, nil
   hitList, hitCount, hitMore = {}, 0, 0
   expanded = {}
   listing = {}
