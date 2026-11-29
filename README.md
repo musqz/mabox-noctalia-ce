@@ -1,8 +1,8 @@
-<img alt="Mabox Noctalia CE logo" src="docs/mabox-logo.png" width="128" /> <img alt="Mabox Noctalia CE logo" src="docs/logo.png" width="128" />
+<p align="center"><img alt="Mabox Noctalia CE logo" src="docs/mabox-logo.png" width="128" /> <img alt="Mabox Noctalia CE logo" src="docs/logo.png" width="128" /></p>
 
-# [mabox-noctalia-ce](https://musqz.github.io/mabox-noctalia-ce/intro.html)
+<h1 align="center"><a href="https://musqz.github.io/mabox-noctalia-ce/intro.html">mabox-noctalia-ce</a></h1>
 
-### Noctalia session on labwc for Mabox Linux Community Edition. Available from Mabox repo.
+<h3 align="center">Noctalia session on labwc for Mabox Linux Community Edition. Available from Mabox repo.</h3>
 
 _Work in progress: features, keys and docs change. Expect bugs._
 
