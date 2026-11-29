@@ -3,6 +3,7 @@
 ## Unreleased
 - Bring back the `W-A-1` to `W-A-8` binds in the default `rc.xml`, the Keys panel and the manual: snap to an edge or corner, maximize, move to the other monitor.
 - Name `mb-reset-wl -h` in the message after an upgrade; it lists the options to compare, reset and back up the default configs.
+- Search the keys of every application in the Keys panel, not only the labwc binds; the results show as *Firefox · Tabs* and so on. A button clears the search field.
 
 ## 0.12.0
 - Keep the Polaroids pile from turning black or showing another picture: the widget writes its pictures under a temporary name and keeps a replaced pile for two more switches.
