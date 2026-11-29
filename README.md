@@ -87,7 +87,7 @@ rm -rf ~/.config/mabox-noctalia-ce
 <table>
 <tr>
 <td><a href="docs/desktop-2.png"><img alt="Noctalia CE desktop, second view" src="docs/desktop-2.png" width="420" /></a></td>
-<td><a href="docs/desktop-recolor.png"><img alt="Noctalia CE desktop with the Colors window, the Recolor panel and the Configs window" src="docs/desktop-recolor.png" width="420" /></a></td>
+<td><a href="docs/desktop-recolor-2.png"><img alt="Noctalia CE desktop with the Colors window and the Recolor panel" src="docs/desktop-recolor-2.png" width="420" /></a></td>
 </tr>
 </table>
 
