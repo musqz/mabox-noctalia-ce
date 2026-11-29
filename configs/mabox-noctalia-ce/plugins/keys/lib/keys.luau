@@ -174,7 +174,43 @@ return function(wide, stay)
     end)
   end
 
-  local function chips(b)
+  -- Region of the first press of the W-KP keys as x, y, width, height in percent of the screen (the regions of rc.xml).
+  local SNAP = {
+    ["W-KP_7"] = { 0, 0, 50, 50 }, ["W-KP_8"] = { 0, 0, 100, 50 }, ["W-KP_9"] = { 50, 0, 50, 50 },
+    ["W-KP_4"] = { 0, 0, 50, 100 }, ["W-KP_5"] = { 0, 0, 100, 100 }, ["W-KP_6"] = { 50, 0, 50, 100 },
+    ["W-KP_1"] = { 0, 50, 50, 50 }, ["W-KP_2"] = { 0, 50, 100, 50 }, ["W-KP_3"] = { 50, 50, 50, 50 },
+  }
+
+  -- A small screen with the target area filled. Sizes are in pixels (the regions are halves or the whole screen).
+  local SCREEN_W, SCREEN_H = 28, 16
+  local function snapPreview(b, id)
+    local r = SNAP[b.spec]
+    local cmd = b.command
+    if not r or cmd ~= "If" then
+      return nil
+    end
+    local function parts(from, size)
+      return { from, size, 100 - from - size }
+    end
+    local cols, rows = parts(r[1], r[3]), parts(r[2], r[4])
+    local lines = {}
+    for ri, rh in ipairs(rows) do
+      if rh > 0 then
+        local h = math.floor(SCREEN_H * rh / 100 + 0.5)
+        local cells = {}
+        for ci, cw in ipairs(cols) do
+          if cw > 0 then
+            local w = math.floor(SCREEN_W * cw / 100 + 0.5)
+            table.insert(cells, ui.box({ key = id .. "s" .. ri .. ci, width = w, height = h, fill = (ri == 2 and ci == 2) and "primary" or nil }))
+          end
+        end
+        table.insert(lines, ui.row({ key = id .. "r" .. ri, gap = 0 }, cells))
+      end
+    end
+    return ui.column({ key = id .. "snap", gap = 0, radius = 3, fill = "surface_variant", border = "outline", borderWidth = 1 }, lines)
+  end
+
+  local function chips(b, id)
     local items = {}
     local parts = {}
     for _, m in ipairs(b.mods) do
@@ -183,6 +219,11 @@ return function(wide, stay)
     table.insert(parts, b.key)
     for _, p in ipairs(parts) do
       table.insert(items, ui.row({ fill = "surface_variant", radius = 4, padding = 3 }, { ui.label({ text = p, fontSize = 11 }) }))
+    end
+    local preview = snapPreview(b, id)
+    if preview then
+      table.insert(items, ui.box({ flexGrow = 1 }))
+      table.insert(items, preview)
     end
     return ui.row({ gap = 3, align = "center", width = keyWidth }, items)
   end
@@ -201,7 +242,7 @@ return function(wide, stay)
       }) }
     end
     return ui.row({ key = id, gap = 8, align = "center", padding = 3, radius = 8, border = "primary", borderWidth = kbd.sel(id) and 3 or 0 }, {
-      chips(b),
+      chips(b, id),
       line[1],
       b.command ~= "" and ui.button({ glyph = "copy", variant = "ghost", controlSize = "sm", tooltip = "Copy command", onClick = function() copyCommand(b) end }) or ui.spacer({ width = 32 }),
       b.run and ui.button({ glyph = "player-play", variant = "ghost", controlSize = "sm", tooltip = b.command, onClick = function() run(b) end }) or ui.spacer({ width = 32 }),
