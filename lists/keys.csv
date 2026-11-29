@@ -81,19 +81,8 @@ W-1,Workspaces,1,Previous workspace
 W-2,Workspaces,1,Next workspace
 W-S-1,Workspaces,0,Send window to the previous workspace
 W-S-2,Workspaces,0,Send window to the next workspace
-W-grave,Workspaces,0,Find a window (tabdock)
-C-W-A-Return,Workspaces,0,Find a window (tabdock)
-C-W-A-Right,Workspaces,0,Tabdock: next workspace
-C-W-A-Left,Workspaces,0,Tabdock: previous workspace
 C-A-Right,Workspaces,0,Send window to the next workspace
 C-A-Left,Workspaces,0,Send window to the previous workspace
-C-W-A-Down,Workspaces,0,Tabdock: next window
-C-W-A-Up,Workspaces,0,Tabdock: previous window
-C-W-A-z,Workspaces,0,Tabdock: show all windows
-C-W-A-n,Workspaces,0,Tabdock: new workspace
-C-W-F1,Workspaces,0,Tabdock: wider
-C-W-F2,Workspaces,0,Tabdock: narrower
-S-C-p,Workspaces,0,Tabdock: pin
 C-A-a,Desktop,0,Random wallpaper
 W-A-a,Desktop,0,Wallpaper slideshow on/off
 W-l,Desktop,1,Lock screen
@@ -112,3 +101,14 @@ C-KP_6,Jump,0,Firefox: focus or start
 C-KP_8,Jump,0,Firedragon: focus or start
 C-KP_9,Jump,0,Floorp: focus or start
 C-KP_0,Jump,0,scrcpy: focus or start
+W-grave,Tabdock,0,Find a window
+C-W-A-Return,Tabdock,0,Find a window
+C-W-A-Right,Tabdock,0,Next workspace
+C-W-A-Left,Tabdock,0,Previous workspace
+C-W-A-Down,Tabdock,0,Next window
+C-W-A-Up,Tabdock,0,Previous window
+C-W-A-z,Tabdock,0,Show all windows
+C-W-A-n,Tabdock,0,New workspace
+C-W-F1,Tabdock,0,Panel wider
+C-W-F2,Tabdock,0,Panel narrower
+S-C-p,Tabdock,0,Pin or unpin the panel

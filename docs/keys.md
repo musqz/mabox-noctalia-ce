@@ -70,7 +70,6 @@ Windows:
 | `W-drag` | move a window; keep W held on release to snap to the quarter under the pointer |
 | `W-1`, `W-2` | previous, next workspace |
 | `W-S-1`, `W-S-2` | send window to previous, next workspace |
-| `W-grave` | tabdock find |
 | `W-A-r` | capture |
 
 <p align="center"><img src="img/snap-keys.png" alt="The nine W-KP snap keys and their sizes" width="420"></p>
