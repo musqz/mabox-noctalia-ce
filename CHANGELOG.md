@@ -7,6 +7,7 @@
 - Open the launcher as a floating panel so it stays solid on a transparent bar; a placement saved in the Noctalia settings stays.
 - Use gThumb as the image viewer: it is in the Install panel and the ISO list, has a Thumbnails entry in the root menu and opens on `C-Insert`; `mb-migrate` updates your menu and key.
 - Add a Set as wallpaper script to gThumb (Tools, Scripts); `mb-migrate` adds it to your scripts.
+- Add a Set this dir as wallpaper dir script to gThumb (Scripts); `mb-migrate` adds it to your scripts.
 - Open the Music panel from the launcher: the first row of `/music` and `/mb music`.
 - Show the images of open folders as thumbnails in Places with the photo button above the jump field; press reload to load missing ones (`python-pillow` makes thumbnails the file managers have not).
 - Jump to the folder you opened last that is still open with the arrow icon at the right end of the Places toggle row; the folder lands at the top of the list.
