@@ -4,6 +4,7 @@
   mb-keys list [--tsv] [--rc FILE]
   mb-keys profiles --tsv
   mb-keys app NAME --tsv
+  mb-keys apps --tsv            the keys of every listed application, grouped as "App · section"
   mb-keys focused
 
 Descriptions: keys.csv (key,group,basic,description), else the comment above
@@ -340,12 +341,21 @@ def main(argv):
                 print(name)
                 return 0
         return 0
-    if len(argv) >= 2 and argv[0] == "app":
-        for section, keys, desc in app_binds(argv[1]):
-            parts = keys.split("+")
-            if keys.endswith("+"):
-                parts = keys[:-1].split("+")[:-1] + ["+"] if keys != "+" else ["+"]
-            print("\t".join([keys, "+".join(parts[:-1]), parts[-1], section, "1", desc, "", "0"]))
+    if (len(argv) >= 2 and argv[0] == "app") or (argv and argv[0] == "apps"):
+        if argv[0] == "app":
+            todo = [("", argv[1])]
+        else:
+            todo = [(r[0] + " · ", r[2]) for r in profiles() if r[1] == "app"]
+        for prefix, source in todo:
+            try:
+                rows = app_binds(source)
+            except Exception:  # one broken application config must not hide the others
+                continue
+            for section, keys, desc in rows:
+                parts = keys.split("+")
+                if keys.endswith("+"):
+                    parts = keys[:-1].split("+")[:-1] + ["+"] if keys != "+" else ["+"]
+                print("\t".join([keys, "+".join(parts[:-1]), parts[-1], prefix + section, "1", desc, "", "0"]))
         return 0
     if not argv or argv[0] != "list":
         print(__doc__.strip(), file=sys.stderr)

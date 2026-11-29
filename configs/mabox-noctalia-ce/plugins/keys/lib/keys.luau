@@ -16,6 +16,9 @@ return function(wide, stay)
   local profiles = {}
   local profile = ""
   local appBinds = {}
+  local appLines = nil -- every application key as { raw, lower } lines, read when a search starts
+  local appLoading = false
+  local appGen = 0
   local query = ""
   local failed = false
   local searchNonce = 0
@@ -91,6 +94,32 @@ return function(wide, stay)
     end)
   end
 
+  -- A search outside an application profile looks through every application too.
+  local function loadAllApps()
+    if appLines or appLoading then
+      return
+    end
+    appLoading = true
+    local gen = appGen
+    noctalia.runAsync({ "mb-keys", "apps", "--tsv" }, function(result)
+      appLoading = false
+      if gen ~= appGen or result.exitCode ~= 0 then
+        return
+      end
+      -- hay holds the fields the search matches, like matches() does for the rc.xml binds
+      local raw, hay = {}, {}
+      for l in string.gmatch(result.stdout or "", "[^\n]+") do
+        local spec, mods, key, group, desc = string.match(l, "^([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t[^\t]*\t([^\t]*)")
+        if spec then
+          table.insert(raw, l)
+          table.insert(hay, string.lower(spec .. " " .. string.gsub(mods, "%+", " ") .. " " .. key .. " " .. group .. " " .. desc))
+        end
+      end
+      appLines = { raw = raw, hay = hay }
+      render()
+    end)
+  end
+
   parseLines = function(text)
     local list = {}
     for line in string.gmatch(text, "[^\n]+") do
@@ -126,6 +155,23 @@ return function(wide, stay)
     local p = activeProfile()
     if p and p.app then
       source = appBinds[p.app] or {}
+    elseif q ~= "" and appLines then
+      local found = {}
+      for i, h in ipairs(appLines.hay) do
+        if string.find(h, q, 1, true) then
+          table.insert(found, appLines.raw[i])
+          if #found >= 300 then
+            break
+          end
+        end
+      end
+      source = {}
+      for _, b in ipairs(binds) do
+        table.insert(source, b)
+      end
+      for _, b in ipairs(parseLines(table.concat(found, "\n"))) do
+        table.insert(source, b)
+      end
     end
     for _, b in ipairs(source) do
       local show
@@ -345,9 +391,18 @@ return function(wide, stay)
           flexGrow = 1,
           onChange = function(text)
             query = text
+            local p = activeProfile()
+            if noctalia.string.trim(text) ~= "" and not (p and p.app) then
+              loadAllApps()
+            end
             render()
           end,
         }),
+        ui.button({ key = "sclear", glyph = "backspace", variant = "ghost", controlSize = "sm", enabled = query ~= "", tooltip = "Clear the search", onClick = function()
+          query = ""
+          searchNonce += 1
+          render()
+        end }),
         ui.button({ text = "Basics", variant = (not searching and mode == "basics") and "primary" or "ghost", controlSize = "sm", onClick = function() query = "" setMode("basics") end }),
         ui.button({ text = "All", variant = (not searching and mode == "all") and "primary" or "ghost", controlSize = "sm", onClick = function() query = "" setMode("all") end }),
         KEEP("keys", "keys-wide", "keys-wide-keep", stay),
@@ -384,6 +439,8 @@ return function(wide, stay)
     failed = false
     binds = {}
     appBinds = {}
+    appLines = nil
+    appGen += 1
     render()
     noctalia.runAsync({ "mb-keys", "profiles", "--tsv" }, function(result)
       if result.exitCode == 0 then
