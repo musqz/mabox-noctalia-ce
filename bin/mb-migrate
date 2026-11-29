@@ -537,6 +537,30 @@ tree.write(dst, encoding="UTF-8", xml_declaration=True)
 PY
 }
 
+# gThumb: Scripts > Set this dir as wallpaper dir (mb-wallpaper-dir). Same rules as migrate_45.
+migrate_46() {
+    local src=${MB_SHARE:-/usr/share/mabox-noctalia-ce}/gthumb/scripts.xml
+    local dst=${XDG_CONFIG_HOME:-$HOME/.config}/gthumb/scripts.xml
+    [[ -f $src && -f $dst ]] || return 0
+    python3 - "$src" "$dst" <<'PY' || echo "mb-migrate: the gThumb wallpaper dir script was not added" >&2
+import sys
+import xml.etree.ElementTree as ET
+src, dst = sys.argv[1:3]
+try:
+    tree = ET.parse(dst)
+except ET.ParseError:
+    sys.exit(0)
+root = tree.getroot()
+if any("mb-wallpaper-dir" in s.get("command", "") for s in root.iter("script")):
+    sys.exit(0)
+for s in ET.parse(src).getroot().iter("script"):
+    if "mb-wallpaper-dir" in s.get("command", ""):
+        root.append(s)
+ET.indent(tree)
+tree.write(dst, encoding="UTF-8", xml_declaration=True)
+PY
+}
+
 applied=$(cat "$stamp" 2>/dev/null || echo 0)
 last=$(compgen -A function migrate_ | wc -l)
 for ((n = applied + 1; n <= last; n++)); do "migrate_$n"; done
