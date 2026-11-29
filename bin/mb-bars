@@ -9,7 +9,7 @@
   mb-bars bar-delete NAME     (the last bar stays)
   mb-bars anchor              panels that hang on a bar: keep Anchor Bar on a bar that is on
   mb-bars bar-length NAME PERCENT   length of the bar as a share of its screen edge (10 to 100)
-  mb-bars bar-size NAME KEY VALUE   thickness, scale (icons), font_scale (text) or radius (all four corners) of the bar
+  mb-bars bar-size NAME KEY=VALUE...   thickness, scale (icons), font_scale (text) or radius (all four corners) of the bar, one write
   mb-bars bar-size NAME reset       back to the shipped look, else the Noctalia defaults
 
 The shipped bars (names starting mb-) cannot be renamed or deleted; their keys come
@@ -322,32 +322,66 @@ SIZE_KEYS = {"thickness": (20, 80, 34), "scale": (0.5, 2.0, 1.0), "font_scale": 
 CORNERS = ("radius_top_left", "radius_top_right", "radius_bottom_left", "radius_bottom_right")
 
 
-def cmd_bar_size(name, key, value=None):
+def set_bar_keys(name, keys):
+    """Set keys in the table of one bar in one write. Every config-set makes Noctalia load the config and all plugins again, and the desktop flickers each time; one write is one reload."""
+    blocks = bar_blocks(current_bar_text())
+    block = next((b for b in blocks if b[0] == "bar." + name), None)
+    if block is None:
+        die("no such bar: " + name)
+    lines = block[1]
+    for k, v in keys.items():
+        for i, line in enumerate(lines):
+            m = re.match(r"(\s*)" + k + r"(\s*=\s*)([^#\n]*?)(\s*#.*)?$", line.rstrip("\n"))
+            if m:
+                lines[i] = f"{m.group(1)}{k}{m.group(2)}{v}{m.group(4) or ''}\n"
+                break
+        else:
+            indent = re.match(r"\s*", lines[1]).group(0) if len(lines) > 1 else "    "
+            lines.insert(1, f"{indent}{k} = {v}\n")
+    apply_text(join_blocks(blocks))
+    # config-reload answers before Noctalia has the new values; a write in that gap would be saved over
+    key, value = next(iter(keys.items()))
+    for _ in range(30):
+        r = subprocess.run(["noctalia", "msg", "config-get", f"bar.{name}.{key}"], capture_output=True, text=True)
+        try:
+            if r.returncode != 0 or float(r.stdout.strip().strip("'")) == float(value):
+                return
+        except ValueError:
+            return
+        time.sleep(0.1)
+
+
+def cmd_bar_size(name, *args):
     bar = parse_bar(current_bar_text())
     if name not in bar.get("order", []):
         die("no such bar: " + name)
-    if key == "reset":
+    if args == ("reset",):
         look = (next((lk for n, lk, _ in shipped_looks() if n == name), None) or {}).get("bar", {})
         todo = {k: look.get(k, d) for k, (_, _, d) in SIZE_KEYS.items() if k != "radius"}
         todo["radius"] = look.get("radius_top_left", look.get("radius", SIZE_KEYS["radius"][2]))
-    elif key in SIZE_KEYS:
-        lo, hi, _ = SIZE_KEYS[key]
-        try:
-            v = float(value)
-        except (TypeError, ValueError):
-            die(f"{key}: a number from {lo} to {hi}")
-        if not lo <= v <= hi:
-            die(f"{key}: a number from {lo} to {hi}")
-        todo = {key: v}
     else:
-        die("size: thickness, scale, font_scale, radius or reset")
+        pairs = [a.split("=", 1) for a in args if "=" in a]
+        if not args or len(pairs) != len(args):
+            die("size: NAME reset or NAME KEY=VALUE... (thickness, scale, font_scale, radius)")
+        todo = {}
+        for key, value in pairs:
+            if key not in SIZE_KEYS:
+                die("size: thickness, scale, font_scale, radius or reset")
+            lo, hi, _ = SIZE_KEYS[key]
+            try:
+                v = float(value)
+            except ValueError:
+                die(f"{key}: a number from {lo} to {hi}")
+            if not lo <= v <= hi:
+                die(f"{key}: a number from {lo} to {hi}")
+            todo[key] = v
+    out = {}
     for k, v in todo.items():
         v = int(round(v)) if k in ("thickness", "radius") else round(float(v), 2)
-        # radius is the fallback of the four corners; a corner that is set wins, so all five change together
+        # radius is the fallback of the four corners, and a corner that is set wins: all five change together
         for path in ((k,) + CORNERS if k == "radius" else (k,)):
-            r = subprocess.run(["noctalia", "msg", "config-set", f"bar.{name}.{path}", str(v)], capture_output=True, text=True)
-            if r.returncode != 0:
-                die("could not set " + path)
+            out[path] = v
+    set_bar_keys(name, out)
 
 
 def cmd_anchor():
@@ -533,7 +567,7 @@ def main(argv):
         cmd_anchor()
     elif cmd == "seed":
         cmd_seed()
-    elif cmd == "bar-size" and len(args) in (2, 3):
+    elif cmd == "bar-size" and len(args) >= 2:
         cmd_bar_size(*args)
     elif cmd == "shots" and len(args) == 1:
         cmd_shots(args[0])
