@@ -437,6 +437,7 @@ local function cleanRows(rows)
     if not dyn or aur > 0 then
       for _, o in ipairs(aurOpts) do
         o.size = "du -shc " .. table.concat(aurDirs, " ") .. " 2>/dev/null"
+        o.dry = "echo 'Installed packages stay. Only the AUR build cache is removed.'; echo 'The next update of a package downloads its source again.'"
       end
       add("aur", "AUR cache", human(aur), "Clean the AUR build cache", aurOpts)
     end
