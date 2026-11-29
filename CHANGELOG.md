@@ -7,6 +7,7 @@
 - Use gThumb as the image viewer: it is in the Install panel and the ISO list, has a Thumbnails entry in the root menu and opens on `C-Insert`; `mb-migrate` updates your menu and key.
 - Add a Set as wallpaper script to gThumb (Tools, Scripts); `mb-migrate` adds it to your scripts.
 - Open the Music panel from the launcher: the first row of `/music` and `/mb music`.
+- Show the images of open folders as thumbnails in Places with the photo button above the jump field; press reload to load missing ones (`python-pillow` makes thumbnails the file managers have not).
 - Say in the AUR cache clean dialog of the Status panel that installed packages stay and only the build cache is removed.
 
 ## 0.11.1
