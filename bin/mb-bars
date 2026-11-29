@@ -9,7 +9,7 @@
   mb-bars bar-delete NAME     (the last bar stays)
   mb-bars anchor              panels that hang on a bar: keep Anchor Bar on a bar that is on
   mb-bars bar-length NAME PERCENT   length of the bar as a share of its screen edge (10 to 100)
-  mb-bars bar-size NAME KEY=VALUE...   thickness, scale (icons), font_scale (text) or radius (all four corners) of the bar, one write
+  mb-bars bar-size NAME KEY=VALUE...   thickness, scale (icons), font_scale (text), radius (all four corners) or background_opacity of the bar, one write
   mb-bars bar-size NAME reset       back to the shipped look, else the Noctalia defaults
 
 The shipped bars (names starting mb-) cannot be renamed or deleted; their keys come
@@ -318,7 +318,7 @@ def cmd_bar_length(name, percent):
 
 
 # key: (lowest, highest, Noctalia default)
-SIZE_KEYS = {"thickness": (20, 80, 34), "scale": (0.5, 2.0, 1.0), "font_scale": (0.5, 2.0, 1.0), "radius": (0, 40, 12)}
+SIZE_KEYS = {"thickness": (20, 80, 34), "scale": (0.5, 2.0, 1.0), "font_scale": (0.5, 2.0, 1.0), "radius": (0, 40, 12), "background_opacity": (0.0, 1.0, 1.0)}
 CORNERS = ("radius_top_left", "radius_top_right", "radius_bottom_left", "radius_bottom_right")
 
 
@@ -357,16 +357,19 @@ def cmd_bar_size(name, *args):
         die("no such bar: " + name)
     if args == ("reset",):
         look = (next((lk for n, lk, _ in shipped_looks() if n == name), None) or {}).get("bar", {})
-        todo = {k: look.get(k, d) for k, (_, _, d) in SIZE_KEYS.items() if k != "radius"}
+        # the opacity of a bar of the user stays unless the shipped look has one
+        todo = {k: look.get(k, d) for k, (_, _, d) in SIZE_KEYS.items() if k not in ("radius", "background_opacity")}
+        if "background_opacity" in look:
+            todo["background_opacity"] = look["background_opacity"]
         todo["radius"] = look.get("radius_top_left", look.get("radius", SIZE_KEYS["radius"][2]))
     else:
         pairs = [a.split("=", 1) for a in args if "=" in a]
         if not args or len(pairs) != len(args):
-            die("size: NAME reset or NAME KEY=VALUE... (thickness, scale, font_scale, radius)")
+            die("size: NAME reset or NAME KEY=VALUE... (thickness, scale, font_scale, radius, background_opacity)")
         todo = {}
         for key, value in pairs:
             if key not in SIZE_KEYS:
-                die("size: thickness, scale, font_scale, radius or reset")
+                die("size: " + ", ".join(SIZE_KEYS) + " or reset")
             lo, hi, _ = SIZE_KEYS[key]
             try:
                 v = float(value)

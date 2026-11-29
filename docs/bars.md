@@ -57,7 +57,7 @@ To keep the panels solid: switch *Solid panels* on, at the top of the Bars panel
 
 ## Size of a bar
 
-The adjustments button on a bar (tooltip *Size of the bar, icons and text*) opens four steppers: *Size* (thickness of the bar in pixels), *Icons* (icons, spacing and base text), *Text* (text only) and *Corners* (the radius of all four corners together). `<` and `>` change a value at once; a bar that is on shows the change. The picture of the bar stays as it was: press its refresh button for a new one. *Reset* goes back to the shipped look of the bar.
+The adjustments button on a bar (tooltip *Size of the bar, icons and text*) opens five steppers: *Size* (thickness of the bar in pixels), *Icons* (icons, spacing and base text), *Text* (text only), *Corners* (the radius of all four corners together) and *Opacity* (the background of the bar: 100% solid, 0% transparent). `<` and `>` change a value at once; a bar that is on shows the change. The picture of the bar stays as it was: press its refresh button for a new one. *Reset* goes back to the shipped look of the bar.
 
 ## Pictures
 
