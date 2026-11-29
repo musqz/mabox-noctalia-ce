@@ -245,6 +245,15 @@
     <keybind key="C-A-Right"><action name="SendToDesktop" to="right" wrap="yes"/></keybind>
     <keybind key="C-A-Left"><action name="SendToDesktop" to="left" wrap="yes"/></keybind>
 
+    <keybind key="W-A-1"><action name="SnapToEdge" direction="left"/></keybind>
+    <keybind key="W-A-2"><action name="SnapToEdge" direction="right"/></keybind>
+    <keybind key="W-A-3"><action name="SnapToEdge" direction="up-left"/></keybind>
+    <keybind key="W-A-4"><action name="SnapToEdge" direction="up-right"/></keybind>
+    <keybind key="W-A-5"><action name="SnapToEdge" direction="down-left"/></keybind>
+    <keybind key="W-A-6"><action name="SnapToEdge" direction="down-right"/></keybind>
+    <keybind key="W-A-7"><action name="Maximize"/></keybind>
+    <keybind key="W-A-8"><action name="MoveToOutput" direction="right" wrap="yes"/></keybind>
+
     <keybind key="W-KP_7"><action name="If"><query tiled_region="tl"/><then><action name="SnapToRegion" region="tl3"/></then><else><action name="If"><query tiled_region="tl3"/><then><action name="SnapToRegion" region="tl23"/></then><else><action name="If"><query tiled_region="tl23"/><then><action name="SnapToRegion" region="tl"/></then><else><action name="SnapToRegion" region="tl"/></else></action></else></action></else></action></keybind>
     <keybind key="W-KP_8"><action name="If"><query tiled_region="t"/><then><action name="SnapToRegion" region="t3"/></then><else><action name="If"><query tiled_region="t3"/><then><action name="SnapToRegion" region="t"/></then><else><action name="SnapToRegion" region="t"/></else></action></else></action></keybind>
     <keybind key="W-KP_9"><action name="If"><query tiled_region="tr"/><then><action name="SnapToRegion" region="tr3"/></then><else><action name="If"><query tiled_region="tr3"/><then><action name="SnapToRegion" region="tr23"/></then><else><action name="If"><query tiled_region="tr23"/><then><action name="SnapToRegion" region="tr"/></then><else><action name="SnapToRegion" region="tr"/></else></action></else></action></else></action></keybind>
