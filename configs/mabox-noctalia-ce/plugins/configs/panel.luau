@@ -1,7 +1,11 @@
 --!nonstrict
-local open, handleKey = require("./lib/configs.luau")(false)
+local open, handleKey, tick = require("./lib/configs.luau")(false)
 function onOpen()
   open()
+  panel.setWantsSecondTicks(true)
+end
+function update()
+  tick()
 end
 function onKey(chord, pressed)
   if pressed then

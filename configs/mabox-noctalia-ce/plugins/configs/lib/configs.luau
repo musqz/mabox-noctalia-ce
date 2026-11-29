@@ -1623,7 +1623,15 @@ local function start()
   loadLogo()
   loadIdle()
   lockscreen.load(render)
+  solidpanels.sync(render)
 end
 
-return start, handleKey
+-- An open window follows a bar switch: the Solid panels card comes and goes with the transparent bar.
+local function tick()
+  if solidpanels.changed() then
+    render()
+  end
+end
+
+return start, handleKey, tick
 end
