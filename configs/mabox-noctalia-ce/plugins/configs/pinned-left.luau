@@ -1,3 +1,6 @@
 --!nonstrict
-local open = require("./lib/configs.luau")("left")
+local open, _, tick = require("./lib/configs.luau")("left")
 open()
+function update()
+  tick()
+end

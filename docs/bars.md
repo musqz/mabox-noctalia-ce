@@ -51,7 +51,7 @@ The gear button on a bar opens Noctalia's bar settings: colors, shape and button
 
 Panels that hang on a bar follow its transparency. With a transparent bar they are transparent too.
 
-To keep the panels solid: open *Configs*, open *Solid panels* and switch it on. The card shows only while a bar is transparent. The change applies the next time a panel opens.
+To keep the panels solid: switch *Solid panels* on, at the top of the Bars panel or in the *Solid panels* card of *Configs*. It covers the Launcher, Clipboard, Control Center, Wallpaper and Session panels and the Mabox panels. The card shows only while a bar is transparent. The change applies the next time a panel opens. With a solid bar the setting rests and the panels are as before; it works again as soon as a transparent bar is on.
 
 <p align="center"><img src="img/solid-panels.png" alt="Solid panels card in the Configs panel with the switch on" width="240"></p>
 

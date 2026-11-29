@@ -71,6 +71,7 @@ local function toggleBar(b)
     if r.exitCode ~= 0 then
       err = "Could not switch " .. b.name
     end
+    noctalia.runAsync({ "mb-solid-panels", "sync" })
     anchor()
     load()
   end)
@@ -213,7 +214,23 @@ local function barCard(b)
   })
 end
 
+-- The Solid panels wish (Configs card): panels that hang on a transparent bar stay solid. mb-solid-panels applies it.
+local function solidWish()
+  local base = noctalia.getenv("XDG_STATE_HOME")
+  if not base or base == "" then
+    base = noctalia.getenv("HOME") .. "/.local/state"
+  end
+  return noctalia.readFile(base .. "/mabox-noctalia-ce/solid-panels") ~= nil
+end
+
+local function setSolidWish(on)
+  noctalia.runAsync({ "mb-solid-panels", on and "on" or "off" }, function()
+    render()
+  end)
+end
+
 function render()
+  local solidOn = solidWish()
   local posButtons = {}
   for _, pos in ipairs({ "top", "bottom", "left", "right" }) do
     table.insert(posButtons, ui.button({ key = "ap" .. pos, text = pos, variant = addPos == pos and "primary" or "ghost", controlSize = "sm", onClick = function() addPos = pos render() end }))
@@ -228,6 +245,10 @@ function render()
     ui.row({ gap = 8, align = "center" }, {
       logo(),
       ui.label({ text = "Bars", flexGrow = 1 }),
+      ui.row({ gap = 6, align = "center", tooltip = "Keep the panels solid on a transparent bar" }, {
+        ui.toggle({ key = "sp" .. (solidOn and "1" or "0"), checked = solidOn, onChange = function() setSolidWish(not solidOn) end }),
+        ui.label({ text = "Solid panels", color = solidOn and "primary" or "on_surface" }),
+      }),
       ui.button({ key = "set", glyph = "settings", text = "Bar settings", variant = "ghost", controlSize = "sm", tooltip = "Noctalia's own bar settings", onClick = function() noctalia.runAsync({ "noctalia", "msg", "settings-open", "bar" }) panel.close() end }),
     }),
     (err and not renaming) and ui.label({ text = err, color = "error" }) or ui.label({ text = busy and "Working..." or note or "Switch bars on and off, as many as you like", color = note and "primary" or "on_surface_variant", fontSize = 12 }),
