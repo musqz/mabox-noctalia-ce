@@ -104,3 +104,9 @@ rm -rf ~/.config/mabox-noctalia-ce
 <td><a href="docs/desktop-wallgen.png"><img alt="Noctalia CE desktop with the Wallgen panel open" src="docs/desktop-wallgen.png" width="420" /></a></td>
 </tr>
 </table>
+
+<table>
+<tr>
+<td><a href="docs/desktop-wallpaper.png"><img alt="Noctalia CE desktop with the Wallpaper folders panel open next to Places" src="docs/desktop-wallpaper.png" width="420" /></a></td>
+</tr>
+</table>
