@@ -194,10 +194,11 @@ local SIZES = {
   { key = "scale", label = "Icons", step = 0.1, lo = 0.5, hi = 2.0 },
   { key = "font_scale", label = "Text", step = 0.05, lo = 0.5, hi = 2.0 },
   { key = "radius", label = "Corners", step = 2, lo = 0, hi = 40 },
+  { key = "background_opacity", label = "Opacity", step = 0.05, lo = 0, hi = 1 },
 }
 
 local function sizeValue(b, key)
-  return sizeNow[b.name .. key] or (b.size and b.size[key]) or 0
+  return sizeNow[b.name .. key] or (b.size and b.size[key]) or (key == "background_opacity" and 1 or 0)
 end
 
 -- Presses are written together per bar, latest value per key, and one write after the other, so a slow write cannot overwrite a newer one.
@@ -206,13 +207,16 @@ local writing, queued, settle = {}, {}, {}
 local function flushSize(b)
   local q = queued[b.name]
   local cmd = { "mb-bars", "bar-size", b.name }
+  local opacity = false -- a bar may turn transparent or solid: the Solid panels follow it
   if q and q.reset then
     -- presses made after the reset stay queued and are written next
     table.insert(cmd, "reset")
     q.reset = nil
+    opacity = true
   else
     for key, value in pairs(q or {}) do
       table.insert(cmd, key .. "=" .. tostring(value))
+      opacity = opacity or key == "background_opacity"
     end
     queued[b.name] = {}
   end
@@ -229,7 +233,14 @@ local function flushSize(b)
       sizeNow = {}
       load()
     end
-    flushSize(b)
+    if r.exitCode == 0 and opacity then
+      -- the sync moves the panels; the next write waits for it so the two do not overlap
+      noctalia.runAsync({ "mb-solid-panels", "sync" }, function()
+        flushSize(b)
+      end)
+    else
+      flushSize(b)
+    end
   end)
 end
 
@@ -264,7 +275,14 @@ end
 
 local function stepper(b, spec)
   local v = sizeValue(b, spec.key)
-  local text = (spec.key == "thickness" or spec.key == "radius") and (string.format("%d", math.floor(v + 0.5)) .. " px") or string.format("%.2f", v)
+  local text
+  if spec.key == "thickness" or spec.key == "radius" then
+    text = string.format("%d", math.floor(v + 0.5)) .. " px"
+  elseif spec.key == "background_opacity" then
+    text = string.format("%d", math.floor(v * 100 + 0.5)) .. "%"
+  else
+    text = string.format("%.2f", v)
+  end
   local function step(d)
     local n = math.floor((v + d * spec.step) * 100 + 0.5) / 100
     n = math.max(spec.lo, math.min(spec.hi, n))
