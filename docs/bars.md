@@ -55,6 +55,10 @@ To keep the panels solid: switch *Solid panels* on, at the top of the Bars panel
 
 <p align="center"><img src="img/solid-panels.png" alt="Solid panels card in the Configs panel with the switch on" width="240"></p>
 
+## Size of a bar
+
+The adjustments button on a bar (tooltip *Size of the bar, icons and text*) opens four steppers: *Size* (thickness of the bar in pixels), *Icons* (icons, spacing and base text), *Text* (text only) and *Corners* (the radius of all four corners together). `<` and `>` change a value at once; a bar that is on shows the change, and its picture is taken again about a second after the last press. *Reset* goes back to the shipped look of the bar.
+
 ## Pictures
 
 Each bar shows its left, middle and right part. Press the refresh button on a bar that is on to take a new picture. Bars on the same edge show the same picture: switch one on, take the picture, then the next.

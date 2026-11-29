@@ -9,6 +9,8 @@
   mb-bars bar-delete NAME     (the last bar stays)
   mb-bars anchor              panels that hang on a bar: keep Anchor Bar on a bar that is on
   mb-bars bar-length NAME PERCENT   length of the bar as a share of its screen edge (10 to 100)
+  mb-bars bar-size NAME KEY VALUE   thickness, scale (icons), font_scale (text) or radius (all four corners) of the bar
+  mb-bars bar-size NAME reset       back to the shipped look, else the Noctalia defaults
 
 The shipped bars (names starting mb-) cannot be renamed or deleted; their keys come
 from lists/bars/*.toml once, and the user tunes them afterwards. The pictures live in
@@ -315,6 +317,39 @@ def cmd_bar_length(name, percent):
         die("could not set the length")
 
 
+# key: (lowest, highest, Noctalia default)
+SIZE_KEYS = {"thickness": (20, 80, 34), "scale": (0.5, 2.0, 1.0), "font_scale": (0.5, 2.0, 1.0), "radius": (0, 40, 12)}
+CORNERS = ("radius_top_left", "radius_top_right", "radius_bottom_left", "radius_bottom_right")
+
+
+def cmd_bar_size(name, key, value=None):
+    bar = parse_bar(current_bar_text())
+    if name not in bar.get("order", []):
+        die("no such bar: " + name)
+    if key == "reset":
+        look = (next((lk for n, lk, _ in shipped_looks() if n == name), None) or {}).get("bar", {})
+        todo = {k: look.get(k, d) for k, (_, _, d) in SIZE_KEYS.items() if k != "radius"}
+        todo["radius"] = look.get("radius_top_left", look.get("radius", SIZE_KEYS["radius"][2]))
+    elif key in SIZE_KEYS:
+        lo, hi, _ = SIZE_KEYS[key]
+        try:
+            v = float(value)
+        except (TypeError, ValueError):
+            die(f"{key}: a number from {lo} to {hi}")
+        if not lo <= v <= hi:
+            die(f"{key}: a number from {lo} to {hi}")
+        todo = {key: v}
+    else:
+        die("size: thickness, scale, font_scale, radius or reset")
+    for k, v in todo.items():
+        v = int(round(v)) if k in ("thickness", "radius") else round(float(v), 2)
+        # radius is the fallback of the four corners; a corner that is set wins, so all five change together
+        for path in ((k,) + CORNERS if k == "radius" else (k,)):
+            r = subprocess.run(["noctalia", "msg", "config-set", f"bar.{name}.{path}", str(v)], capture_output=True, text=True)
+            if r.returncode != 0:
+                die("could not set " + path)
+
+
 def cmd_anchor():
     """Anchor Bar names the bar that attached panels hang on. When that bar is off or gone, move it to the first bar that is on."""
     bar = parse_bar("".join(split_bars(read_settings())[1]))
@@ -399,7 +434,9 @@ def cmd_list():
             length = max(10, min(100, round(100 - 200 * eff.get("margin_ends", 0) / span)))
         except SystemExit:
             length = 100
-        bars.append(dict(b, length=length, shots=pictures(n), shipped=n.startswith(SHIPPED), title=look.get("title", n) if look else n, picture=pic))
+        size = {k: round(eff.get(k, d), 2) for k, (_, _, d) in SIZE_KEYS.items()}
+        size["radius"] = round(eff.get("radius_top_left", eff.get("radius", SIZE_KEYS["radius"][2])), 2)
+        bars.append(dict(b, length=length, size=size, shots=pictures(n), shipped=n.startswith(SHIPPED), title=look.get("title", n) if look else n, picture=pic))
     print(json.dumps({"bars": bars}))
 
 
@@ -496,6 +533,8 @@ def main(argv):
         cmd_anchor()
     elif cmd == "seed":
         cmd_seed()
+    elif cmd == "bar-size" and len(args) in (2, 3):
+        cmd_bar_size(*args)
     elif cmd == "shots" and len(args) == 1:
         cmd_shots(args[0])
     else:
