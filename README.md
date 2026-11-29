@@ -4,7 +4,8 @@
 
 <h3 align="center">Noctalia session on labwc for Mabox Linux Community Edition. Available from Mabox repo.</h3>
 
-_Work in progress: features, keys and docs change. Expect bugs._
+<h4 align="center">Work in progress: features, keys and docs change. Expect bugs.</h4>
+
 
 ## Install
 
