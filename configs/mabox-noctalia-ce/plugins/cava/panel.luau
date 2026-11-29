@@ -2,6 +2,7 @@
 -- Cava: front end for cavactl (colors, bars, framerate) and the transparent cava window (mb-cava).
 local logo = require("./lib/celogo.luau")
 local hotkey = require("./lib/hotkey.luau")
+local solid = require("./lib/solid.luau")
 
 local function card(key)
   return { key = key, fill = "surface_variant", radius = 10, padding = 12, gap = 10, border = "primary", borderWidth = 1 }
@@ -573,7 +574,7 @@ render = function()
       configRow(),
     }
   end
-  panel.render(ui.column({ gap = 10, padding = 12 }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12 }, {
     ui.row({ gap = 6, align = "center" }, {
       logo(),
       ui.label({ text = "Cava" }),

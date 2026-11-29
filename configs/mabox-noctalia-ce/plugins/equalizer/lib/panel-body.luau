@@ -4,6 +4,7 @@ return function()
 local eq = require("./eq.luau")
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
+local solid = require("./solid.luau")
 
 local function card(key)
   return { key = key, fill = "surface_variant", radius = 10, padding = 12, gap = 8, border = "primary", borderWidth = 1 }
@@ -198,7 +199,7 @@ render = function()
       }),
     })
   end
-  panel.render(ui.column({ gap = 10, padding = 12 }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12 }, {
     ui.row({ gap = 8, align = "center" }, {
       logo(),
       ui.label({ text = "Equalizer" }),

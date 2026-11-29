@@ -8,6 +8,7 @@ local note = nil
 local render
 local kbd = require("./lib/kbd.luau")
 local logo = require("./lib/celogo.luau")
+local solid = require("./lib/solid.luau")
 
 -- Keyboard cursor: button with a stop and a thick frame; border props are always sent (retained widgets).
 local function kbtn(id, row, col, props)
@@ -121,7 +122,7 @@ render = function()
     end
     body = ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 4 }, rows)
   end
-  panel.render(ui.column({ gap = 8, padding = 12 }, { top, body }))
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, { top, body }))
 end
 
 function onOpen()

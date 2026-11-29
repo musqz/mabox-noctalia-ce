@@ -5,6 +5,7 @@ local pinSide = require("./side.luau")
 local kbd = require("./kbd.luau")
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
+local solid = require("./solid.luau")
 
 return function(pinned)
 local HOME = noctalia.getenv("HOME")
@@ -596,7 +597,7 @@ render = function()
     return
   end
 
-  panel.render(ui.column({ gap = 10, padding = 12, height = 592 }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12, height = 592 }, {
     ui.row({ gap = 8, align = "center" }, {
       logo(),
       ui.label({ text = "Colors" }),

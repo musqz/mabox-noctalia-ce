@@ -3,6 +3,7 @@
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
 local switch = require("./switch.luau")
+local solid = require("./solid.luau")
 
 return function()
 local function card(key)
@@ -927,7 +928,7 @@ function render()
     ui.label({ text = "Favours dark (left) or light (right) palette colors.", color = "on_surface_variant", fontSize = 11 }),
   })
 
-  panel.render(ui.column({ gap = 10, padding = 12 }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12 }, {
     ui.row({ gap = 8, align = "center" }, {
       logo(),
       ui.label({ text = "Recolor" }),

@@ -1,6 +1,7 @@
 --!nonstrict
 -- Pinned windows: the side (left or right) per plugin, one "plugin=side" line each in
 -- ~/.config/mabox-noctalia-ce/pinned-side. Keep this file identical in every plugin's lib/.
+local solid = require("./solid.luau")
 local M = {}
 
 -- Width of a pinned window in px, also the space a docked one reserves.
@@ -135,7 +136,7 @@ function M.render(pinned, tree)
     -- A layer has no background of its own.
     layer.render(ui.column({ fill = "surface", flexGrow = 1 }, { tree }))
   else
-    panel.render(tree)
+    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), flexGrow = 1 }, { tree }))
   end
 end
 

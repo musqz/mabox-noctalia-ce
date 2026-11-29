@@ -4,6 +4,7 @@ return function()
 -- for new sessions. Data and launching come from mb-agent-sessions.
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
+local solid = require("./solid.luau")
 
 local LABEL = { claude = "Claude", codex = "Codex", agy = "Agy" }
 
@@ -269,7 +270,7 @@ function render()
   for _, a in ipairs(agents) do
     table.insert(chips, chip(LABEL[a] or a, agent == a, function() agent = a render() end))
   end
-  panel.render(ui.column({ gap = 8, padding = 12 }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, {
     ui.row({ gap = 8, align = "center" }, {
       logo(),
       ui.label({ text = "AI agents" }),

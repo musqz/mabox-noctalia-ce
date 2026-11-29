@@ -5,6 +5,7 @@
 local pinSide = require("./side.luau")
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
+local solid = require("./solid.luau")
 
 return function(pinned)
 local COLORS = {
@@ -868,7 +869,7 @@ render = function()
     table.insert(right, ui.scroll({ gap = 0, flexGrow = 1, key = "list", revealKey = cursorId and ("n" .. cursorId) or nil }, noteRows()))
   end
 
-  panel.render(ui.column({ gap = 10, padding = 12, height = 552 }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12, height = 552 }, {
     ui.row({ gap = 8, align = "center" }, {
       logo(),
       ui.label({ text = "Notes" }),

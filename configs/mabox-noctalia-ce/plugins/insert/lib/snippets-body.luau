@@ -5,6 +5,7 @@ local KEEP = require("./keep.luau")
 -- written as JSON (valid YAML) so it can be read back. Other match files are never touched.
 
 local kbd = require("./kbd.luau")
+local solid = require("./solid.luau")
 
 local FILE = noctalia.getenv("HOME") .. "/.config/espanso/match/mabox.yml"
 
@@ -157,12 +158,12 @@ end
 function render()
   kbd.begin()
   if editing then
-    panel.render(editor())
+    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius() }, { editor() }))
     return
   end
   kbd.stop("new", 0, 1, function() startEdit(nil) end)
   local list = rows() -- registers the stops that reveal() and the search focus check
-  panel.render(ui.column({ gap = 8, padding = 12 }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, {
     ui.row({ gap = 6, align = "center" }, {
       ui.input({ key = "q", focus = kbd.reveal() == nil, value = query, placeholder = "Search snippets", flexGrow = 1, onChange = function(t)
         query = t

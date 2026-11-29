@@ -4,6 +4,7 @@
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
 local lapse = require("./lapse.luau")
+local solid = require("./solid.luau")
 
 return function()
 local HOME = noctalia.getenv("HOME")
@@ -208,7 +209,7 @@ function S.card()
 end
 
 render = function()
-  panel.render(ui.column({ gap = 8, padding = 10, flexGrow = 1 }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 10, flexGrow = 1 }, {
     ui.row({ gap = 8, align = "center" }, {
       logo(),
       ui.label({ text = "Sessions" }),

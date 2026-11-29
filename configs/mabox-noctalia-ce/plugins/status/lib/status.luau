@@ -6,6 +6,7 @@ local pinSide = require("./side.luau")
 local kbd = require("./kbd.luau")
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
+local solid = require("./solid.luau")
 
 return function(pinned)
 local REFRESH = 30
@@ -698,7 +699,7 @@ render = function()
   if pinned then
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, { title, top, body }))
   else
-    panel.render(ui.column({ gap = 8, padding = 12, height = 592 }, { title, top, body }))
+    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12, height = 592 }, { title, top, body }))
   end
 end
 

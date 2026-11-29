@@ -4,6 +4,7 @@
 return function()
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
+local solid = require("./solid.luau")
 local DIR = noctalia.getenv("HOME") .. "/.todo"
 
 local lists = {}
@@ -1576,7 +1577,7 @@ render = function()
     filterText = v
     render()
   end })
-  panel.render(ui.column({ gap = 8, padding = 12 }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, {
     ui.row({ gap = 8, align = "center" }, {
       logo(),
       ui.label({ text = "Todo" }),

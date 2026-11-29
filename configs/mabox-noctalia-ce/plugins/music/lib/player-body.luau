@@ -9,6 +9,7 @@ local hotkey = require("./hotkey.luau")
 local mine = require("./mine.luau")
 local lapse = require("./lapse.luau")
 local playlists = require("./playlists.luau")
+local solid = require("./solid.luau")
 
 local MAX_SEARCH_ROWS = 60
 
@@ -1203,7 +1204,7 @@ end
 
 render = function()
   local content = body()
-  panel.render(ui.column({ gap = 8, padding = 12, height = 592 }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12, height = 592 }, {
     ui.row({ gap = 8, align = "center" }, {
       logo(),
       ui.label({ text = "Music" }),
