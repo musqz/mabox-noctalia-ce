@@ -94,6 +94,7 @@ rm -rf ~/.config/mabox-noctalia-ce
 <table>
 <tr>
 <td><a href="docs/desktop-bars.png"><img alt="Noctalia CE desktop with the Bars panel open" src="docs/desktop-bars.png" width="420" /></a></td>
+<td><a href="docs/desktop-places.png"><img alt="Noctalia CE desktop with the Places panel showing image thumbnails next to gThumb" src="docs/desktop-places.png" width="420" /></a></td>
 </tr>
 </table>
 
