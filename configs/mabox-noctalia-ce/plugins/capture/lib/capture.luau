@@ -537,16 +537,18 @@ end
 render = function()
   kbd.begin()
   kr = 1
+  local swapBtn = pinned and kbtn("swap", 1, 1, { glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("capture", pinned) end }) or ui.spacer({ width = 0 })
+  local gearBtn = kbtn("gear", 1, 2, { glyph = showSettings and "arrow-left" or "settings", variant = showSettings and "primary" or "ghost", controlSize = "sm", tooltip = showSettings and "Back to the buttons" or "Settings: output folders", onClick = function()
+      showSettings = not showSettings
+      kbd.clear()
+      render()
+    end })
   local top = ui.row({ gap = 6, align = "center" }, {
     ui.spacer({ flexGrow = 1 }),
     pinned and pinSide.dockButton("capture", pinned, render) or ui.spacer({ width = 0 }),
     pinned and pinSide.panelButton("capture", "main") or ui.spacer({ width = 0 }),
-    pinned and kbtn("swap", 1, 1, { glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("capture", pinned) end }) or ui.spacer({ width = 0 }),
-    kbtn("gear", 1, 2, { glyph = showSettings and "arrow-left" or "settings", variant = showSettings and "primary" or "ghost", controlSize = "sm", tooltip = showSettings and "Back to the buttons" or "Settings: output folders", onClick = function()
-      showSettings = not showSettings
-      kbd.clear()
-      render()
-    end }),
+    swapBtn,
+    gearBtn,
   })
   local pinBtn = kbtn("pin", 1, 3, { glyph = pinned and "x" or "pin", variant = "ghost", controlSize = "sm", tooltip = pinned and "Close" or "Pin window", onClick = function()
     pinSide.close("capture", pinned)
@@ -559,8 +561,11 @@ render = function()
     ui.label({ text = showSettings and "Capture settings" or (recording and "Capture  (recording)" or "Capture") }),
     ui.label({ text = hotkey(pinned and "mb-pinned capture" or "mabox/capture:main"), color = "outline_variant" }),
     ui.spacer({ flexGrow = 1 }),
-    pinBtn,
   }
+  if not pinned then
+    table.insert(titleItems, gearBtn)
+  end
+  table.insert(titleItems, pinBtn)
   if not pinned then
     table.insert(titleItems, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
   end
@@ -580,7 +585,7 @@ render = function()
     if not showSettings then
       content = ui.row({ gap = 8, align = "start" }, { ui.column({ gap = 8, flexGrow = 1 }, { shot, interval, rec }), ui.column({ width = 340 }, { recentCard }) })
     end
-    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, { title, top, content }))
+    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, { title, content }))
   end
 end
 
