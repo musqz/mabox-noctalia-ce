@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Show the Capture panel in two columns: the *Recent* list (7 files) sits on the right with a preview below it; the Wallpaper folders panel also has two columns with one preview and its cards no longer fold.
 - Add a close button (X) to the Autostart, Bars, Todo, Wallpaper folders and Snippets panels; the pinned Notes window shows its X in the title row.
 - Hide the Fitts icon in the Configs panel when `fittsmon-wl` is not installed.
 - Start Find stations in the Music panel on *Select group* with an empty field for a new group name: choosing a group empties the field, typing a name resets the dropdown; *New group...* is no longer in the dropdown. A search starts even when the panel is slow to draw.
