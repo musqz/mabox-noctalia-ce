@@ -308,6 +308,7 @@ local function heading(text)
 end
 
 local function systemRows(rows)
+  zebraN = 0
   local l = lines(data.sys)
   if #l < 4 then
     return
@@ -323,6 +324,7 @@ local function systemRows(rows)
 end
 
 local function bigRows(rows)
+  zebraN = 0
   local l = lines(data.big)
   if #l == 0 or tonumber(S.big_pkgs) == 0 then
     return
@@ -337,6 +339,7 @@ local function bigRows(rows)
 end
 
 local function discRows(rows)
+  zebraN = 0
   local limit = tonumber(S.disk_limit)
   local l = lines(data.disc)
   if limit == 0 or #l == 0 then
@@ -352,6 +355,7 @@ local function discRows(rows)
 end
 
 local function cleanRows(rows)
+  zebraN = 0
   if S.dir_size_monitor ~= "y" then
     return
   end
