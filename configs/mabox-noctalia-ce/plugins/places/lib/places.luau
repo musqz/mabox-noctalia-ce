@@ -1330,7 +1330,7 @@ local function treeSearchRow()
       glyph = "photo",
       variant = sThumbs and "primary" or "ghost",
       controlSize = "sm",
-      tooltip = sThumbs and "Thumbnails: images only, no names (click: back to the file list)" or "Show thumbnails of the images in open folders",
+      tooltip = "Show thumbnails",
       onClick = function()
         sThumbs = not sThumbs
         for path in pairs(expanded) do
