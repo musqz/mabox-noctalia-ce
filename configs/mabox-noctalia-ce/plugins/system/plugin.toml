@@ -12,7 +12,7 @@ tags = ["utility", "system"]
 [[panel]]
 id = "system"
 entry = "panel.luau"
-width = 1000
+width = 940
 height = "content"
 max_height = 620
 placement = "floating"
@@ -23,7 +23,7 @@ capture_keys = ["alt+up", "alt+down", "alt+left", "alt+right", "alt+shift+up", "
 [[panel]]
 id = "system-keep"
 entry = "panel-keep.luau"
-width = 1000
+width = 940
 height = 620
 placement = "floating"
 position = "top_center"
