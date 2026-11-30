@@ -20,12 +20,9 @@ usage() { echo "usage: mb-wallgen [-t TYPE] [-p PALETTE] [-g GROUP] [-x COLORS] 
           echo "       mb-wallgen --types" >&2; exit 2; }
 [[ ${1:-} == --types ]] && { echo "$TYPES" | tr ' ' '\n'; exit 0; }
 
-# open the Wallgen panel, the compact layout when the narrowest output is under 1900 px wide
+# open the Wallgen panel
 if [[ ${1:-} == --panel ]]; then
-    w=$(wlr-randr 2>/dev/null | awk '/current/ { split($1, a, "x"); if (min == "" || a[1] + 0 < min) min = a[1] + 0 } END { print min }')
-    t=wallgen
-    [[ ${w:-9999} -lt 1900 ]] && t=wallgen-compact
-    exec noctalia msg panel-toggle "mabox/recolor:$t"
+    exec noctalia msg panel-toggle "mabox/recolor:wallgen"
 fi
 
 if [[ ${1:-} == --extract ]]; then

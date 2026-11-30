@@ -5,7 +5,7 @@ local hotkey = require("./hotkey.luau")
 local switch = require("./switch.luau")
 local solid = require("./solid.luau")
 
-return function(compact)
+return function()
 
 local TYPES = { "blend", "bilinear", "mesh", "voronoi", "plasma", "contour", "waves", "twisted", "linear", "radial", "dither", "solid" }
 local SIZES = { { "", "Auto" }, { "1920x1080", "1920x1080" }, { "2560x1440", "2560x1440" }, { "3840x2160", "3840x2160" } }
@@ -82,7 +82,7 @@ end
 
 local function saveState()
   noctalia.mkdirAll(noctalia.pluginDataDir())
-  noctalia.writeFile(dataFile("wg-state"), string.format("palette=%s\ngroup=%s\nkind=%s\nlook=%s\nsize=%s\nout=%s\nwork=%s\ndis=%s\nedited=%d\nsel=%s\nsolid=%s\nopen=%d\nblur=%d\npat=%s\nang=%s\nbal=%d\n", palette, group, kind, look, size, out, table.concat(work, ","), disList(), edited and 1 or 0, sel and tostring(sel) or "", solidHex or "", customOpen and 1 or 0, blur, pat and tostring(pat) or "", ang and tostring(ang) or "", bal))
+  noctalia.writeFile(dataFile("wg-state"), string.format("palette=%s\ngroup=%s\nkind=%s\nlook=%s\nsize=%s\nout=%s\nwork=%s\ndis=%s\nedited=%d\nsel=%s\nsolid=%s\nopen=%d\nblur=%d\npat=%s\nang=%s\nbal=%d\n\ntab=%s", palette, group, kind, look, size, out, table.concat(work, ","), disList(), edited and 1 or 0, sel and tostring(sel) or "", solidHex or "", customOpen and 1 or 0, blur, pat and tostring(pat) or "", ang and tostring(ang) or "", bal, tab))
 end
 
 local function loadState()
@@ -97,6 +97,7 @@ local function loadState()
     elseif k == "pat" then pat = tonumber(v)
     elseif k == "ang" then ang = tonumber(v)
     elseif k == "bal" then bal = tonumber(v) or 50
+    elseif k == "tab" and (v == "colors" or v == "types" or v == "output") then tab = v
     elseif k == "work" then
       work = {}
       for c in string.gmatch(v, "#%x+") do table.insert(work, c) end
@@ -321,7 +322,7 @@ local function pickColor(source, mode)
   noctalia.writeFile(dataFile("wg-pickmode"), mode == "solid" and "solid" or ((replace and sel) and "replace" or "add"))
   local start = (replace and sel and work[sel]) or (mode == "solid" and solidHex) or "#88C0D0"
   saveState()
-  noctalia.runAsync({ "setsid", "-f", "sh", "-c", (string.gsub(PICK, "PANELID", compact and "wallgen-compact" or "wallgen")), "sh", dataFile("wg-pick"), "", source, start })
+  noctalia.runAsync({ "setsid", "-f", "sh", "-c", (string.gsub(PICK, "PANELID", "wallgen")), "sh", dataFile("wg-pick"), "", source, start })
 end
 
 local function applyPick()
@@ -527,7 +528,7 @@ noctalia msg panel-close; noctalia msg panel-open mabox/recolor:PANELID]]
 
 local function browse()
   noctalia.mkdirAll(noctalia.pluginDataDir())
-  noctalia.runAsync({ "setsid", "-f", "sh", "-c", (string.gsub(BROWSE, "PANELID", compact and "wallgen-compact" or "wallgen")), "sh", noctalia.getenv("HOME") .. "/Pictures", dataFile("wg-out") })
+  noctalia.runAsync({ "setsid", "-f", "sh", "-c", (string.gsub(BROWSE, "PANELID", "wallgen")), "sh", noctalia.getenv("HOME") .. "/Pictures", dataFile("wg-out") })
 end
 
 local function chip(key, text, on, onClick)
@@ -589,7 +590,7 @@ function render()
     table.insert(swatchBoxes, ui.box({ key = "sw0", height = 40 }))
   end
   local swatchRows = {}
-  local per = compact and 12 or 8
+  local per = 12
   for i = 1, #swatchBoxes, per do
     table.insert(swatchRows, ui.row({ key = "swr" .. i, gap = 6 }, { table.unpack(swatchBoxes, i, math.min(i + per - 1, #swatchBoxes)) }))
   end
@@ -628,8 +629,8 @@ function render()
   for _, t in ipairs(TYPES) do
     local on = t == kind
     local pick = function() kind = t; note = nil; saveState(); render() end
-    local thumb = previews[t] and ui.image({ key = "tv" .. t .. pvGen, path = previews[t], width = 200, height = 113, radius = 6, fit = "cover", border = on and "primary" or "on_surface_variant", borderWidth = on and 3 or 1, onClick = pick })
-      or ui.box({ key = "tb" .. t, fill = "surface", width = 200, height = 113, radius = 6, border = on and "primary" or "on_surface_variant", borderWidth = on and 3 or 1, onClick = pick })
+    local thumb = previews[t] and ui.image({ key = "tv" .. t .. pvGen, path = previews[t], width = 136, height = 77, radius = 6, fit = "cover", border = on and "primary" or "on_surface_variant", borderWidth = on and 3 or 1, onClick = pick })
+      or ui.box({ key = "tb" .. t, fill = "surface", width = 136, height = 77, radius = 6, border = on and "primary" or "on_surface_variant", borderWidth = on and 3 or 1, onClick = pick })
     table.insert(tiles, ui.column({ key = "tile" .. t, gap = 4, align = "center" }, { thumb, chip("tc" .. t, t, on, pick) }))
   end
   local tileRows = {}
@@ -643,14 +644,14 @@ function render()
   end
   local palCard = ui.column(card("pal"), {
     ui.label({ text = "Palette", fontWeight = "bold" }),
-    ui.column({ gap = 6 }, chunk(pal, "pr", compact and 5 or 3)),
+    ui.column({ gap = 6 }, chunk(pal, "pr", 5)),
     myCount > 0 and ui.button({ key = "myhead", glyph = customOpen and "chevron-down" or "chevron-right", text = "My palettes (" .. myCount .. ")", variant = "outline", controlSize = "sm", contentAlign = "start",
       tooltip = "Palettes you saved with Save as; they are also in Recolor", onClick = function() customOpen = not customOpen; armedDel = nil; saveState(); render() end }) or ui.box({ height = 0 }),
     (myCount > 0 and customOpen) and ui.column({ key = "mypals", gap = 4 }, {
       ui.column({ gap = 4 }, mine),
       ui.label({ text = "Saved in ~/.local/share/mabox-noctalia-ce/palettes/", color = "on_surface_variant", fontSize = 11, maxLines = 2 }),
     }) or ((myCount > 0 and not customOpen and mineBy[palette]) and ui.column({ key = "mysel", gap = 4 }, { mineBy[palette] }) or ui.box({ height = 0 })),
-    ui.column({ gap = 6 }, chunk(grp, "gr", compact and 6 or 4)),
+    ui.column({ gap = 6 }, chunk(grp, "gr", 6)),
     ui.row({ gap = 8, align = "center" }, {
       ui.label({ text = edited and "Colors (changed copy)" or "Colors", fontWeight = "bold", flexGrow = 1 }),
       ui.button({ key = "reset", glyph = "refresh", text = "Reset", variant = "ghost", controlSize = "sm", tooltip = "Back to the colors of the palette", onClick = resetColors }),
@@ -683,7 +684,7 @@ function render()
   })
   local function slider(label, key, min, max, step, value, valueText, onChange, onEnd)
     return ui.row({ key = "adj-" .. key, gap = 8, align = "center" }, {
-      ui.label({ text = label, color = "on_surface_variant", width = 90 }),
+      ui.label({ text = label, color = "on_surface_variant", width = 64 }),
       ui.slider({ key = "sl-" .. key, min = min, max = max, step = step, value = value, controlSize = "sm", flexGrow = 1, onChange = onChange, onDragEnd = onEnd }),
       ui.label({ text = valueText, width = 48 }),
     })
@@ -735,11 +736,6 @@ function render()
     ui.label({ text = "Soft blends the palette colors; Flat keeps only the palette colors.", color = "on_surface_variant", fontSize = 11 }),
   })
 
-  local other = compact and "wallgen" or "wallgen-compact"
-  local layoutButton = ui.button({ key = "layout", glyph = compact and "arrows-maximize" or "arrows-minimize", text = compact and "Wide" or "Compact", variant = "ghost", controlSize = "sm",
-    tooltip = compact and "The wide layout with three columns" or "A narrower layout in tabs, for small screens",
-    onClick = function() noctalia.runAsync({ "setsid", "-f", "sh", "-c", "noctalia msg panel-close; sleep 0.2; noctalia msg panel-open mabox/recolor:" .. other }) end })
-
   local actionRow = ui.row({ gap = 8, align = "center" }, {
       ui.button({ key = "gen" .. (busy and "1" or "0"), glyph = busy and "player-stop" or "sparkles", text = busy and "Stop" or "Generate", variant = busy and "destructive" or "primary", onClick = function() if busy then stopJob() else generate(false) end end }),
       ui.button({ key = "genset", glyph = "photo", text = "Generate and set as wallpaper", variant = "outline", enabled = not busy, onClick = function() generate(true) end }),
@@ -754,47 +750,35 @@ function render()
     })
 
   local body
-  if compact then
-    local tabs = {}
-    for _, t in ipairs({ { "colors", "Colors" }, { "types", "Types and settings" }, { "output", "Size and output" } }) do
-      table.insert(tabs, chip("tab" .. t[1], t[2], tab == t[1], function() tab = t[1]; render() end))
-    end
-    local page
-    if tab == "colors" then
-      page = ui.row({ key = "page-colors", gap = 10, align = "start" }, { ui.column({ gap = 10, width = 640 }, { palCard }) })
-    elseif tab == "types" then
-      page = ui.row({ key = "page-types", gap = 10, align = "start" }, {
-        ui.column({ gap = 10, width = 866 }, { typeCard }),
-        ui.column({ gap = 10, flexGrow = 1, minWidth = 300 }, { adjustCard }),
-      })
-    else
-      page = ui.row({ key = "page-output", gap = 10, align = "start" }, {
-        ui.column({ gap = 10, width = 460 }, { sizeCard }),
-        ui.column({ gap = 10, flexGrow = 1, minWidth = 360 }, { outCard }),
-      })
-    end
-    table.insert(tabs, ui.box({ flexGrow = 1, height = 1 }))
-    table.insert(tabs, actionRow)
-    body = ui.column({ key = "compact-body", gap = 10 }, { ui.row({ key = "tabs", gap = 6, align = "center" }, tabs), page })
+  local tabs = {}
+  for _, t in ipairs({ { "colors", "Colors" }, { "types", "Types and settings" }, { "output", "Size and output" } }) do
+    table.insert(tabs, chip("tab" .. t[1], t[2], tab == t[1], function() tab = t[1]; saveState(); render() end))
+  end
+  local page
+  if tab == "colors" then
+    page = ui.row({ key = "page-colors", gap = 10, align = "start" }, { ui.column({ gap = 10, width = 640 }, { palCard }) })
+  elseif tab == "types" then
+    page = ui.row({ key = "page-types", gap = 10, align = "start" }, {
+      ui.column({ gap = 10, width = 600 }, { typeCard }),
+      ui.column({ gap = 10, flexGrow = 1, minWidth = 260 }, { adjustCard }),
+    })
   else
-    body = ui.row({ key = "columns", gap = 10, align = "start" }, {
-      ui.column({ key = "col-left", gap = 10, width = 450 }, { palCard }),
-      ui.column({ key = "col-mid", gap = 10, width = 890 }, { typeCard }),
-      ui.column({ key = "col-right", gap = 10, flexGrow = 1, minWidth = 340 }, { adjustCard, sizeCard, outCard }),
+    page = ui.row({ key = "page-output", gap = 10, align = "start" }, {
+      ui.column({ gap = 10, width = 460 }, { sizeCard }),
+      ui.column({ gap = 10, flexGrow = 1, minWidth = 360 }, { outCard }),
     })
   end
+  body = ui.column({ key = "body", gap = 10 }, { ui.row({ key = "tabs", gap = 6, align = "center" }, tabs), page, actionRow })
 
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12 }, {
     ui.row({ gap = 8, align = "center" }, {
       logo(),
       ui.label({ text = "Wallgen" }),
-      ui.label({ text = hotkey("mabox/recolor:" .. (compact and "wallgen-compact" or "wallgen")), color = "outline_variant", flexGrow = 1 }),
-      layoutButton,
-      switch(compact and "wallgen-compact" or "wallgen"),
+      ui.label({ text = hotkey("mabox/recolor:wallgen"), color = "outline_variant", flexGrow = 1 }),
+      switch("wallgen"),
       ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     body,
-    compact and ui.box({ height = 0 }) or actionRow,
     err and ui.label({ text = err, color = "error" }) or note and ui.label({ text = note, color = "primary", maxLines = 2 }) or ui.box({ height = 0 }),
   }))
 end
