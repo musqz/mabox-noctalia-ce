@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Show the Keys list in one column and make the panel 820 px wide.
 - Make the Autostart panel smaller (800 px wide).
 - Make the AI agents panel smaller (940 px wide).
 - Show the Music lists in one column and make the panel 860 px wide.
