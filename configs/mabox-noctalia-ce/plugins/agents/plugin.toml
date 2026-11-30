@@ -19,7 +19,7 @@ include_in_global_search = false
 [[panel]]
 id = "main"
 entry = "panel.luau"
-width = 1200
+width = 940
 height = "content"
 max_height = 620
 placement = "floating"

@@ -99,7 +99,7 @@ local function sessionRow(s)
     ui.label({ text = os.date("%x %H:%M", s.ts), fontSize = 11, color = "on_surface_variant", width = 120 }),
     ui.label({ text = LABEL[s.agent] or s.agent, fontSize = 11, color = "primary", width = 56 }),
     ui.label({ text = s.title, fontSize = 12, maxLines = 1, flexGrow = 1 }),
-    ui.label({ text = s.dir, fontSize = 11, color = "on_surface_variant", maxLines = 1, width = 230 }),
+    ui.label({ text = s.dir, fontSize = 11, color = "on_surface_variant", maxLines = 1, width = 170 }),
     ui.button({ glyph = "player-play", variant = "ghost", controlSize = "sm", tooltip = "Resume", onClick = function() resume(s) end }),
   })
 end
@@ -116,7 +116,7 @@ end
 
 local function detail(s)
   if not s then
-    return ui.column({ width = 380, fill = "surface_variant", radius = 8, padding = 10 }, {
+    return ui.column({ width = 300, fill = "surface_variant", radius = 8, padding = 10 }, {
       ui.label({ text = "Select a session", color = "on_surface_variant" }),
     })
   end
@@ -124,7 +124,7 @@ local function detail(s)
   if (s.n or 0) > 0 then
     meta = meta .. "  ·  " .. s.n .. (s.n == 1 and " prompt" or " prompts")
   end
-  return ui.column({ width = 380, fill = "surface_variant", radius = 8, padding = 10, gap = 8 }, {
+  return ui.column({ width = 300, fill = "surface_variant", radius = 8, padding = 10, gap = 8 }, {
     ui.label({ text = s.title, maxLines = 2 }),
     ui.label({ text = meta .. "  ·  " .. os.date("%x %H:%M", s.ts), fontSize = 11, color = "on_surface_variant" }),
     field("Folder", s.dir),
