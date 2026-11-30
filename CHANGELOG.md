@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+
+## 0.13.0
+- Show Alt Tab and Alt Shift Tab in the Windows keys of the Keys panel.
+- Give the Tabdock keys their own group in the Keys panel.
 - Alternate the row background in the lists of Autostart, Sessions, Capture, Wallpaper folders, the exclude list, Snippets, Keys, Install, Status and the Music tracks.
 - Keep the Recolor panel at one size: open *Folders* to show the source and output folders, fold them to show the palette; *Folders* starts folded.
 - Put the settings button of the Capture panel in its title row.
