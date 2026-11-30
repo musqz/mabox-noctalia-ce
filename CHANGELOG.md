@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Make the AI agents panel smaller (940 px wide).
 - Show the Music lists in one column and make the panel 860 px wide.
 - Make the Bars panel smaller (940 px wide): smaller bar pictures, and the size steppers of a bar sit on two rows.
 - Make the Todo panel smaller (940 px wide) with scrolling columns; the Lists card in it folds.
