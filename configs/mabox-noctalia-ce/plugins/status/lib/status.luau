@@ -664,21 +664,27 @@ render = function()
   end
   stop("t-pin", 1, 4, pinOrClose)
   local pinBtn = ring("t-pin", ui.button({ glyph = pinned and "x" or "pin", variant = "ghost", controlSize = "sm", tooltip = pinned and "Close" or "Pin window", onClick = pinOrClose }))
+  local viewBtn = ring("t-view", ui.button({ glyph = settingsView and "arrow-left" or "settings", variant = "ghost", controlSize = "sm", tooltip = settingsView and "Back" or "Settings", onClick = switchView }))
+  local refreshBtn = ring("t-refresh", ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Refresh", onClick = doRefresh }))
   local titleItems = {
     logo(),
     ui.label({ text = settingsView and "Status settings" or (running and "Status  (updating)" or "Status") }),
     ui.label({ text = hotkey(pinned and "mb-pinned status" or "mabox/status:main"), color = "outline_variant" }),
     ui.spacer({ flexGrow = 1 }),
-    pinBtn,
   }
+  if not pinned then
+    table.insert(titleItems, viewBtn)
+    table.insert(titleItems, refreshBtn)
+  end
+  table.insert(titleItems, pinBtn)
   if not pinned then
     table.insert(titleItems, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
   end
   local title = ui.row({ gap = 6, align = "center" }, titleItems)
   local top = ui.row({ gap = 6, align = "center" }, {
     ui.spacer({ flexGrow = 1 }),
-    ring("t-view", ui.button({ glyph = settingsView and "arrow-left" or "settings", variant = "ghost", controlSize = "sm", tooltip = settingsView and "Back" or "Settings", onClick = switchView })),
-    ring("t-refresh", ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Refresh", onClick = doRefresh })),
+    viewBtn,
+    refreshBtn,
     pinned and pinSide.dockButton("status", pinned, render) or ui.spacer({ width = 0 }),
     pinned and pinSide.panelButton("status", "main") or ui.spacer({ width = 0 }),
     pinned and ring("t-swap", ui.button({ glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("status", pinned) end })) or ui.spacer({ width = 0 }),
@@ -705,7 +711,7 @@ render = function()
   if pinned then
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, { title, top, body }))
   else
-    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12, height = 592 }, { title, top, body }))
+    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12, height = 592 }, { title, body }))
   end
 end
 
