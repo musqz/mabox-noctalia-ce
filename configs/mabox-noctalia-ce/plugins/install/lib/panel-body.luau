@@ -65,7 +65,7 @@ local function install(app)
   panel.close()
 end
 
-local function row(app)
+local function row(app, n)
   local right
   if installed[app.pkg] then
     right = ui.label({ text = "installed", color = "primary" })
@@ -74,7 +74,7 @@ local function row(app)
       install(app)
     end })
   end
-  return ui.column({ key = app.pkg, gap = 0 }, {
+  return ui.column({ key = app.pkg, gap = 0, padding = 4, radius = 6, fill = n % 2 == 0 and "on_surface/0.08" or "on_surface/0" }, {
     ui.row({ gap = 6, align = "center" }, {
       ui.label({ text = app.name, flexGrow = 1 }),
       right,
@@ -98,7 +98,7 @@ render = function()
         have = have + 1
       end
       if matches(app) then
-        table.insert(rows, row(app))
+        table.insert(rows, row(app, #rows + 1))
       end
     end
     if #rows > 0 then
