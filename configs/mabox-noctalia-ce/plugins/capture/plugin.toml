@@ -12,7 +12,7 @@ tags = ["utility", "screenshot", "recording"]
 [[panel]]
 id = "main"
 entry = "panel.luau"
-width = 420
+width = 780
 height = "content"
 max_height = 1100
 placement = "attached"

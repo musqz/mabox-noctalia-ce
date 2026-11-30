@@ -19,7 +19,7 @@ include_in_global_search = false
 [[panel]]
 id = "dirs"
 entry = "panel.luau"
-width = 460
+width = 800
 height = "content"
 max_height = 900
 placement = "attached"
