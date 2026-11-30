@@ -429,6 +429,7 @@ function render()
       ui.button({ key = "recolor", glyph = "wand", variant = "ghost", controlSize = "sm", tooltip = "Recolor or generate wallpapers",
         onClick = function() noctalia.runAsync({ "setsid", "-f", "sh", "-c", "noctalia msg panel-close; sleep 0.2; noctalia msg panel-open mabox/recolor:main" }) end }),
       ui.button({ key = "add", glyph = "folder-open", text = "Add folder", variant = "ghost", controlSize = "sm", selected = kbd.sel("add"), onClick = addFolder }),
+      ui.button({ key = "close", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.column(card("inuse"), closed.inuse and {
       foldHeadFor("inuse", "Folder in use: " .. (current == "" and "unknown" or dirs.name(current))),
