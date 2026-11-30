@@ -16,8 +16,9 @@ local DIRS = {
   ["My palettes"] = MY,
   ["Built-in"] = "/usr/share/colormenu/palettes",
   Wallpaper = HOME .. "/.config/colormenu/palettes/wallp",
+  Noctalia = HOME .. "/.config/noctalia/palettes",
 }
-local PROFILES = { "Recent", "My palettes", "Built-in", "Wallpaper", "Settings" }
+local PROFILES = { "Recent", "My palettes", "Built-in", "Wallpaper", "Noctalia", "Settings" }
 local FORMATS = { "hex", "rgb", "rgba" }
 local COLUMNS = pinned and 4 or 8
 local MAX_RECENT = 50
@@ -79,11 +80,31 @@ local function saveChoice(name, value)
   end
 end
 
+-- A Noctalia palette is JSON: the dark colors in file order, each hex once.
+local function parseJson(raw)
+  local out, seen = {}, {}
+  local light = string.find(raw, '"light"', 1, true)
+  if light then
+    raw = string.sub(raw, 1, light - 1)
+  end
+  for hex in string.gmatch(raw, "#%x%x%x%x%x%x") do
+    hex = string.upper(hex)
+    if not seen[hex] then
+      seen[hex] = true
+      table.insert(out, hex)
+    end
+  end
+  return out
+end
+
 local function parseClr(path)
   local out = {}
   local raw = noctalia.readFile(path)
   if not raw then
     return out
+  end
+  if string.sub(path, 1, #DIRS.Noctalia) == DIRS.Noctalia and string.match(path, "%.json$") then
+    return parseJson(raw)
   end
   for line in string.gmatch(raw, "[^\r\n]+") do
     local hex = string.match(line, "^%s*(#%x%x%x%x%x%x)")
@@ -94,12 +115,12 @@ local function parseClr(path)
   return out
 end
 
-local function listFiles(dir)
+local function listFiles(dir, ext)
   local names = {}
   local entries = noctalia.listDir(dir)
   if entries then
     for _, name in entries do
-      if string.match(name, "%.clr$") then
+      if string.match(name, ext == "json" and "%.json$" or "%.clr$") then
         table.insert(names, name)
       end
     end
@@ -109,6 +130,9 @@ local function listFiles(dir)
 end
 
 local function cleanName(name)
+  if string.match(name, "%.json$") then
+    return (string.gsub(name, "%.json$", ""))
+  end
   local base = string.gsub(name, "%.clr$", "")
   return (string.gsub(base, "%.%w+$", ""))
 end
@@ -204,16 +228,26 @@ local function copy(hex)
 end
 
 -- Reads every palette of the profile in one awk run: parsing 150 files in Luau would exceed the callback budget.
+local OVERVIEW_JSON = [[cd "$1" 2>/dev/null && for f in *.json; do
+  [ -f "$f" ] || continue
+  printf '\n%s\t' "$f"
+  tr -d '\n' < "$f" | sed 's/"light".*//' | grep -o '#[0-9A-Fa-f]\{6\}' | awk '!s[toupper($0)]++' | tr '\n' ' '
+done; echo]]
+
 local function loadOverview()
   local dir = DIRS[profile]
-  noctalia.runAsync({ "sh", "-c", 'cd "$1" 2>/dev/null && awk \'FNR == 1 { printf "\\n%s\\t", FILENAME } { printf " %s", $1 } END { print "" }\' *.clr', "sh", dir }, function(r)
+  local cmd = 'cd "$1" 2>/dev/null && awk \'FNR == 1 { printf "\\n%s\\t", FILENAME } { printf " %s", $1 } END { print "" }\' *.clr'
+  if profile == "Noctalia" then
+    cmd = OVERVIEW_JSON
+  end
+  noctalia.runAsync({ "sh", "-c", cmd, "sh", dir }, function(r)
     if dir ~= DIRS[profile] then
       return
     end
     wpRows = {}
     for line in string.gmatch(r.stdout or "", "[^\n]+") do
-      local file, rest = string.match(line, "^([^\t]+%.clr)\t(.*)$")
-      if file then
+      local file, rest = string.match(line, "^([^\t]+)\t(.*)$")
+      if file and (string.match(file, "%.clr$") or string.match(file, "%.json$")) then
         local colors = {}
         for c in string.gmatch(rest, "#%x+") do
           table.insert(colors, c)
@@ -229,7 +263,7 @@ local function setProfile(name, select)
   kbd.clear()
   profile = name
   fileIndex = 1
-  files = DIRS[name] and listFiles(DIRS[name]) or {}
+  files = DIRS[name] and listFiles(DIRS[name], name == "Noctalia" and "json" or "clr") or {}
   if DIRS[name] then
     wpRows = {}
     wpList = select == nil
