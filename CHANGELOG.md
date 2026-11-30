@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Add a close button (X) to the Autostart, Bars, Todo, Wallpaper folders and Snippets panels; the pinned Notes window shows its X in the title row.
+- Hide the Fitts icon in the Configs panel when `fittsmon-wl` is not installed.
 - Start Find stations in the Music panel on *Select group* with an empty field for a new group name: choosing a group empties the field, typing a name resets the dropdown; *New group...* is no longer in the dropdown. A search starts even when the panel is slow to draw.
 - Change the size of a bar in the Bars panel: the adjustments button on a bar opens steppers for the bar size, icons, text, all four corners and the background opacity, and *Reset* goes back to the shipped look. A new picture of the bar comes with its refresh button.
 - Apply *Solid panels* only while a transparent bar is on: the Launcher, Clipboard, Control Center, Wallpaper and Session panels float then and return to their placements otherwise. The switch is also at the top of the Bars panel (`mb-solid-panels` does the work).
