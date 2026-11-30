@@ -93,9 +93,9 @@ local function chip(text, active, action)
   return ui.button({ text = text, variant = active and "primary" or "ghost", controlSize = "sm", onClick = action })
 end
 
-local function sessionRow(s)
+local function sessionRow(s, zebra)
   local on = selected == s.key
-  return ui.column({ key = "r" .. s.key, gap = 0, width = 568, padding = 4, radius = 8, border = "primary", borderWidth = on and 3 or 0 }, {
+  return ui.column({ key = "r" .. s.key, gap = 0, width = 568, padding = 4, radius = 8, fill = zebra and "surface_variant" or "surface/0", border = "primary", borderWidth = on and 3 or 0 }, {
     ui.row({ gap = 8, align = "center" }, {
       ui.label({ text = os.date("%x %H:%M", s.ts), fontSize = 11, color = "on_surface_variant", width = 120 }),
       ui.label({ text = LABEL[s.agent] or s.agent, fontSize = 11, color = "primary", width = 56 }),
@@ -152,11 +152,11 @@ local function sessionsView()
   end
   local current
   local rows = {}
-  for _, s in ipairs(list) do
+  for i, s in ipairs(list) do
     if s.key == selected then
       current = s
     end
-    table.insert(rows, ui.row({ key = "c" .. s.key, onClick = function() selected = s.key render() end }, { sessionRow(s) }))
+    table.insert(rows, ui.row({ key = "c" .. s.key, onClick = function() selected = s.key render() end }, { sessionRow(s, i % 2 == 0) }))
   end
   current = current or list[1]
   selected = current.key
