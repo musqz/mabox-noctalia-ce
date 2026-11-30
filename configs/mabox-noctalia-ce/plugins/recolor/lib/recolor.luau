@@ -13,7 +13,7 @@ end
 local palettes = {}
 local mineNames = {} -- palettes saved by the user, shown in a fold of their own
 local mineOpen = false
-local pathsOpen = true
+local pathsOpen = false
 local palette = "nord"
 local group = "all"
 local mode = "clut"
@@ -696,7 +696,7 @@ function render()
   end
   local pathsText = (src == "" and "no source" or leaf(src)) .. "  ->  " .. (out == "" and "default folder" or leaf(out)) .. (resume and "  (resume)" or "")
   local pathsHead = ui.button({ key = "pathshead", glyph = pathsOpen and "chevron-down" or "chevron-right", text = pathsOpen and "Folders" or ("Folders: " .. pathsText), variant = "outline", controlSize = "sm", contentAlign = "start",
-    tooltip = "Fold the source and output folders away", onClick = function() pathsOpen = not pathsOpen; saveState(); render() end })
+    tooltip = pathsOpen and "Fold the folders away and show the palette" or "Show the source and output folders", onClick = function() pathsOpen = not pathsOpen; delAsk = nil; saveState(); render() end })
   local srcCard = ui.column(card("src"), {
     ui.label({ text = "Image or folder", fontWeight = "bold" }),
     ui.input({ key = "src" .. gen, value = src, placeholder = "/path/to/image or folder", frameVisible = true, onChange = idle(function(t) src = t; pvFile = nil; saveState() end), onSubmit = idle(function() loadPreviews() end) }),
@@ -783,8 +783,11 @@ function render()
       ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ key = "columns", gap = 10, align = "start" }, {
-      ui.column({ key = "col-left", gap = 10, flexGrow = 1, minWidth = 380 }, { pathsHead, palCard }),
-      ui.column({ key = "col-right", gap = 10, flexGrow = 1, minWidth = 380 }, pathsOpen and { srcCard, outCard, lookCard } or { lookCard }),
+      ui.column({ key = "col-left", gap = 10, flexGrow = 1, minWidth = 380, height = 600 }, pathsOpen and { pathsHead, srcCard, outCard } or {
+        pathsHead,
+        ui.scroll({ key = "pal-scroll", flexGrow = 1 }, { ui.column({ gap = 10 }, { palCard }) }),
+      }),
+      ui.column({ key = "col-right", gap = 10, flexGrow = 1, minWidth = 380 }, { lookCard }),
     }),
     ui.row({ gap = 8, align = "center" }, {
       ui.button({ key = "run", glyph = running and "player-stop" or "wand", text = running and "Stop" or "Recolor", variant = running and "destructive" or "primary", onClick = run }),
