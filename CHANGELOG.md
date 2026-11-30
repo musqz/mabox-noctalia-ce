@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Open the AI agents panel on New session; Sessions is one click away.
 - List the custom palettes of Noctalia (`~/.config/noctalia/palettes`) in a Noctalia profile of the Colors panel.
 
 ## 0.13.0
