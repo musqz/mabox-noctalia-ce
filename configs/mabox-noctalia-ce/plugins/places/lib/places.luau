@@ -1451,7 +1451,7 @@ local function searchRow()
       searchNonce += 1
       render()
     end }),
-    ui.button({ glyph = "search", variant = "ghost", controlSize = "sm", tooltip = "Open FSearch (Enter: search for the typed text)", onClick = function() fsearch(query) end }),
+    ui.button({ glyph = "search", variant = "ghost", controlSize = "sm", tooltip = "Open FSearch", onClick = function() fsearch(query) end }),
   })
 end
 
