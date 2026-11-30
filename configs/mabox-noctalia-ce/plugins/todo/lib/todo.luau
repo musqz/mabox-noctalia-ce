@@ -870,22 +870,23 @@ local function taskRow(t, key, overdue, copy, zebra, hideGroup)
       onClick = function() cyclePriority(t) end,
     })
   end
-  table.insert(children, cell(90, pri))
-  table.insert(children, ui.label({
-    text = t.done and strike(t.text) or t.text,
-    color = t.done and "on_surface_variant" or "on_surface",
-    flexGrow = 1,
-    maxLines = 1,
-    tooltip = t.text,
-  }))
-  table.insert(children, cell(125, (t.due and not t.done) and colorChip(DUE_HEX[dueKind(t.due)], ui.label({ text = fmtDate(t.due), color = "on_surface" })) or nil))
+  table.insert(children, cell(66, pri))
   local shown = {}
   for _, tag in ipairs(t.tags) do
     if not (hideGroup and string.sub(tag, 1, 1) == "+" and string.sub(tag, 2) == groupOf(t)) then
       table.insert(shown, tag)
     end
   end
-  table.insert(children, cell(150, #shown > 0 and ui.label({ text = table.concat(shown, " "), color = "on_surface_variant", maxLines = 1, tooltip = table.concat(t.tags, " ") }) or nil))
+  table.insert(children, ui.column({ flexGrow = 1, gap = 0 }, {
+    ui.label({
+      text = t.done and strike(t.text) or t.text,
+      color = t.done and "on_surface_variant" or "on_surface",
+      maxLines = 1,
+      tooltip = t.text,
+    }),
+    #shown > 0 and ui.label({ text = table.concat(shown, " "), color = "on_surface_variant", fontSize = 11, maxLines = 1, tooltip = table.concat(t.tags, " ") }) or ui.box({ height = 0 }),
+  }))
+  table.insert(children, cell(105, (t.due and not t.done) and colorChip(DUE_HEX[dueKind(t.due)], ui.label({ text = fmtDate(t.due), color = "on_surface" })) or nil))
   table.insert(children, t.note and iconButton(noteOpen[t.raw] and "chevron-up" or "chevron-down", noteOpen[t.raw] and "Hide the explanation" or "Show the explanation", function()
     noteOpen[t.raw] = not noteOpen[t.raw] or nil
     render()
@@ -1421,7 +1422,7 @@ local function addCard()
   table.insert(due, ui.button({ key = "acal", glyph = "calendar", text = "Pick date", variant = calFor == "add" and "primary" or "ghost", controlSize = "sm", tooltip = "Choose a day in a calendar", onClick = function() openCalendar("add", addDue) end }))
   table.insert(due, ui.input({ key = "adue" .. (addDue or ""), value = shownDate(addDue), placeholder = datePlaceholder(), controlSize = "sm", width = 130, onChange = function(v) addDue = v ~= "" and v or nil end, onSubmit = submit }))
   local note, bad = dueNote(addDue)
-  table.insert(due, ui.label({ text = note or "no due date", color = bad and "error" or "on_surface_variant" }))
+  local dueNoteLabel = ui.label({ text = note or "no due date", color = bad and "error" or "on_surface_variant", fontSize = 11 })
   local grp = { ui.label({ text = "Group:", color = "on_surface_variant" }) }
   for _, g in ipairs(projectNames()) do
     table.insert(grp, chip("ag" .. g, g, addGroup == g, "Add to group " .. g .. "; click again to clear", function()
@@ -1429,11 +1430,11 @@ local function addCard()
       render()
     end))
   end
-  table.insert(grp, ui.input({ key = "agnew" .. nonce .. addGroup, value = addGroup, placeholder = "new group, e.g. work", controlSize = "sm", width = 170, onChange = function(v) addGroup = v end, onSubmit = function()
+  local newGroup = ui.input({ key = "agnew" .. nonce .. addGroup, value = addGroup, placeholder = "new group, e.g. work", controlSize = "sm", width = 170, onChange = function(v) addGroup = v end, onSubmit = function()
     addGroup = createGroup(addGroup)
     nonce = nonce + 1
     reload()
-  end }))
+  end })
   return ui.column({ key = "addcard", fill = "surface_variant", radius = 10, padding = 10, gap = 6, border = "primary", borderWidth = 1 }, {
     ui.row({ gap = 4, align = "center" }, {
       ui.input({ key = "add" .. nonce, focus = not editing and not naming, value = addText, placeholder = "New task, e.g. call Anna +home @phone", flexGrow = 1, onChange = function(s) addText = s end, onSubmit = submit }),
@@ -1448,7 +1449,9 @@ local function addCard()
     ui.input({ key = "addnote" .. nonce, value = addNote, placeholder = "More explanation (optional)", controlSize = "sm", onChange = function(s) addNote = s end, onSubmit = submit }),
     ui.row({ gap = 4, align = "center" }, pri),
     ui.row({ gap = 4, align = "center" }, due),
+    dueNoteLabel,
     ui.row({ gap = 4, align = "center" }, grp),
+    newGroup,
     calFor == "add" and calendarGrid(addDue, function(d)
       addDue = d
       calFor = nil
@@ -1530,7 +1533,7 @@ render = function()
     table.insert(side, card("donecard", doneItems))
   end
   table.insert(body, ui.spacer({ height = 16 }))
-  local content = ui.column({ flexGrow = 1 }, { ui.scroll({ flexGrow = 1, key = "list" }, { ui.column({ gap = 8, padding = 4 }, body) }) })
+  local content = ui.column({ gap = 8 }, body)
   local banner = ui.spacer({ height = 0, flexGrow = 0 })
   if filterTag or noctalia.string.trim(filterText) ~= "" then
     local what = {}
@@ -1584,9 +1587,9 @@ render = function()
       ui.label({ text = hotkey("mabox/todo:main"), color = "outline_variant", flexGrow = 1 }),
       ui.button({ key = "close", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
-    ui.row({ gap = 12, align = "stretch", height = 770 }, {
-      ui.column({ width = 240, height = 770 }, { ui.scroll({ flexGrow = 1, key = "side" }, { ui.column({ gap = 8, padding = 4 }, side) }) }),
-      ui.column({ gap = 8, flexGrow = 1 }, { addCard(), search, banner, notesBar, content }),
+    ui.row({ gap = 12, align = "stretch", height = 560 }, {
+      ui.column({ width = 240, height = 560 }, { ui.scroll({ flexGrow = 1, key = "side" }, { ui.column({ gap = 8, padding = 4 }, side) }) }),
+      ui.scroll({ flexGrow = 1, key = "main" }, { ui.column({ gap = 8, padding = 4 }, { addCard(), search, banner, notesBar, content }) }),
     }),
   }))
 end
