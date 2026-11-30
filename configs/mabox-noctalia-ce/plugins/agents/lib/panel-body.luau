@@ -95,12 +95,17 @@ end
 
 local function sessionRow(s)
   local on = selected == s.key
-  return ui.row({ key = "r" .. s.key, gap = 8, align = "center", padding = 4, radius = 8, border = "primary", borderWidth = on and 3 or 0 }, {
-    ui.label({ text = os.date("%x %H:%M", s.ts), fontSize = 11, color = "on_surface_variant", width = 120 }),
-    ui.label({ text = LABEL[s.agent] or s.agent, fontSize = 11, color = "primary", width = 56 }),
-    ui.label({ text = s.title, fontSize = 12, maxLines = 1, flexGrow = 1 }),
-    ui.label({ text = s.dir, fontSize = 11, color = "on_surface_variant", maxLines = 1, width = 170 }),
-    ui.button({ glyph = "player-play", variant = "ghost", controlSize = "sm", tooltip = "Resume", onClick = function() resume(s) end }),
+  return ui.column({ key = "r" .. s.key, gap = 0, width = 568, padding = 4, radius = 8, border = "primary", borderWidth = on and 3 or 0 }, {
+    ui.row({ gap = 8, align = "center" }, {
+      ui.label({ text = os.date("%x %H:%M", s.ts), fontSize = 11, color = "on_surface_variant", width = 120 }),
+      ui.label({ text = LABEL[s.agent] or s.agent, fontSize = 11, color = "primary", width = 56 }),
+      ui.label({ text = s.title, fontSize = 12, maxLines = 1, flexGrow = 1 }),
+      ui.button({ glyph = "player-play", variant = "ghost", controlSize = "sm", tooltip = "Resume", onClick = function() resume(s) end }),
+    }),
+    ui.row({ gap = 8 }, {
+      ui.box({ width = 116 }),
+      ui.label({ text = s.dir, fontSize = 11, color = "on_surface_variant", maxLines = 1, flexGrow = 1, tooltip = s.dir }),
+    }),
   })
 end
 
