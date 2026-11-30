@@ -90,7 +90,7 @@ Source: `configs/mabox-noctalia-ce/plugins/`. The package installs them; `autost
 | `mabox/capture` | `main` dropdown, pinned window |  | `mb-screenshot`, `screenrec-toggle`, `mb-shots-interval`, `mb-gifmaker`, `gifski`, `wl-screenrec` |
 | `mabox/colors` | `picker` dropdown, pinned window | <span class="nw">`W-c`</span> | `~/.config/colormenu/`, `mb-colorpick`, `grim`, `slurp`, `wtype` |
 | `mabox/tools` | `/mb` launcher, also in global search |  | opens the other Mabox plugins; pinned entries need `mb-pinned` |
-| `mabox/keys` | `keys` hands over to `keys-wide` (full width), `/keys` launcher | <span class="nw">`W-k`</span> | `mb-keys`, `keys.csv`, `keys-profiles.csv`, `appkeys/` in `/usr/share/mabox-noctalia-ce/` |
+| `mabox/keys` | `keys` hands over to `keys-wide`, `/keys` launcher | <span class="nw">`W-k`</span> | `mb-keys`, `keys.csv`, `keys-profiles.csv`, `appkeys/` in `/usr/share/mabox-noctalia-ce/` |
 | `mabox/system` | `system` dropdown: Overview, Hardware, Logs, Report, Services, Fixes, Settings | <span class="nw">`W-A-i`</span> | `mb-sysreport`; `inxi`, `fastfetch`, `btop` optional; upload address in `…/data/mabox/system/settings` |
 | `mabox/insert` | `/hist` and `/es` launcher providers | <span class="nw">`W-A-h`<br>`W-A-e`</span> | `~/.bash_history`, `espanso match list`, `wtype` |
 | `mabox/wallpaper-dirs` | `dirs` dropdown, bar button, root menu, `/wp` launcher (`list`, `add`) | <span class="nw">`W-A-w`</span> | list of folders in the plugin data folder; `mb-wallpaper-dir` |

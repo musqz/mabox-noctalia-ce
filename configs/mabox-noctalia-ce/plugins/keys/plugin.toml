@@ -22,7 +22,7 @@ capture_keys = ["alt+up", "alt+down", "alt+left", "alt+right", "alt+shift+up", "
 [[panel]]
 id = "keys-wide"
 entry = "wide.luau"
-width = 1200
+width = 820
 height = "content"
 max_height = 620
 placement = "floating"
@@ -33,7 +33,7 @@ capture_keys = ["alt+up", "alt+down", "alt+left", "alt+right", "alt+shift+up", "
 [[panel]]
 id = "keys-wide-keep"
 entry = "wide-keep.luau"
-width = 1200
+width = 820
 height = 620
 placement = "floating"
 position = "top_center"
