@@ -1063,19 +1063,7 @@ local function body()
   if #cards == 0 then
     return { ui.label({ text = "Nothing matches", color = "on_surface_variant" }) }
   end
-  local columns = (sel ~= nil and q == "") and 1 or 2
-  local cols = {}
-  for i = 1, columns do
-    cols[i] = {}
-  end
-  for n, node in ipairs(cards) do
-    table.insert(cols[(n - 1) % columns + 1], node)
-  end
-  local out = {}
-  for i = 1, columns do
-    table.insert(out, ui.column({ gap = 8, flexGrow = 1, flexBasis = 0 }, cols[i]))
-  end
-  local result = { ui.row({ gap = 8, align = "start" }, out) }
+  local result = { ui.column({ gap = 8 }, cards) }
   if q ~= "" then
     table.insert(result, 1, ui.label({ text = totalHits > MAX_SEARCH_ROWS and ("Showing " .. MAX_SEARCH_ROWS .. " of " .. totalHits .. " matches, add a word to narrow it") or (totalHits .. " matches"), fontSize = 11, color = "on_surface_variant" }))
   end

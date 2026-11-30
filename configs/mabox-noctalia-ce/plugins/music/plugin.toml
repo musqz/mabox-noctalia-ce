@@ -28,7 +28,7 @@ open_near_click = true
 [[panel]]
 id = "player"
 entry = "player.luau"
-width = 940
+width = 860
 height = "content"
 max_height = 620
 placement = "floating"
