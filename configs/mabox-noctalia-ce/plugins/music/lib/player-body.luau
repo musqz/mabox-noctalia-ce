@@ -3,6 +3,7 @@ return function()
 -- Music panel: PyRadio stations and the mb-music list in cards, search over both, transport through MPRIS.
 
 local csv = require("./csv.luau")
+local addtrack = require("./addtrack.luau")
 local player = require("./play.luau")
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
@@ -20,6 +21,7 @@ local query = ""
 local open = {}
 local searchNonce = 0
 local finder = false
+local adding = false -- the Add track view replaces the list, like finder
 local fName, fTag, fResults, fBusy, fFailed = "", "", nil, false, false
 local fGroup = 1 -- index in the group list; 1 is the "Select group" entry, the field for a new name wins when it has text
 local fSelKey, fInKey = 0, 0 -- a new key starts the select on "Select group" and the name field empty again
@@ -186,10 +188,12 @@ local function sleepRow()
   end
   local function manual()
     local m = tonumber(sleepDraft)
-    if m and m >= 1 and m <= 1440 then
+    if m and m >= 1 and m <= 999 then
       startSleep(math.floor(m))
       sleepDraft = ""
       sleepNonce += 1
+    elseif sleepDraft ~= "" then
+      noctalia.notify("Music", "Sleep timer: 1 to 999 minutes")
     end
   end
   local shut = sleepShut
@@ -198,7 +202,7 @@ local function sleepRow()
     ui.row({ gap = 4 }, chips),
     ui.input({ key = "sleepmin" .. sleepNonce, value = sleepDraft, placeholder = "min", width = 60, controlSize = "sm", frameVisible = true,
       onChange = function(t) sleepDraft = t end, onSubmit = manual }),
-    ui.button({ key = "sleepset", text = "Set", variant = "outline", controlSize = "sm", tooltip = "Start the timer with the minutes typed (1 to 1440)", onClick = manual }),
+    ui.button({ key = "sleepset", text = "Set", variant = "outline", controlSize = "sm", tooltip = "Start the timer with the minutes typed (1 to 999)", onClick = manual }),
     ui.spacer({ flexGrow = 1 }),
     ui.toggle({ key = "sleepoff" .. (shut and "1" or "0"), checked = shut, onChange = function(v)
       local on = v == true or v == "true"
@@ -228,9 +232,13 @@ local function isRadio(path)
   return false
 end
 
-local function storeMeta(path, rawTitle, artist)
+local function storeMeta(path, rawTitle, artist, duration)
   if path ~= "" and not isRadio(path) then
     mine.setMetas({ [path] = { t = rawTitle, a = artist } })
+    -- mpv knows the length of what plays, so yt-dlp is not needed for it
+    if type(duration) == "number" and duration > 0 and mine.length(path) == nil then
+      mine.setLengths({ [path] = math.floor(duration) })
+    end
   end
 end
 
@@ -271,7 +279,7 @@ local function showPlaying()
     end
   end
   local function go(g, c, i)
-    finder, query = false, ""
+    finder, adding, query = false, false, ""
     sel = { src = g[1], name = c.name }
     folded[g[3]] = false
     revealRow = g[1] .. ":" .. c.name .. ":" .. i
@@ -315,7 +323,7 @@ local function showPlaying()
   end
   for i, st in ipairs(fResults or {}) do
     if st.url == playingUrl then
-      finder, sel, query = true, nil, ""
+      finder, adding, sel, query = true, false, nil, ""
       revealRow = "f" .. i
       render()
       return
@@ -382,7 +390,7 @@ local pollGen = 0
 local deadPolls = 0
 
 local function pollTitle(gen, delay)
-  player.verify(delay, function(alive, title, path, playing, rawTitle, artist)
+  player.verify(delay, function(alive, title, path, playing, rawTitle, artist, duration)
     if gen ~= pollGen then
       return
     end
@@ -409,7 +417,7 @@ local function pollTitle(gen, delay)
       nowPlaying = title
       changed = true
     end
-    storeMeta(path, rawTitle, artist)
+    storeMeta(path, rawTitle, artist, duration)
     -- The list moved on to the next track by itself: that one belongs in Recent too. The first answer after opening only sets the baseline.
     if alive and playing and path ~= "" then
       if lastRemembered == nil then
@@ -417,6 +425,11 @@ local function pollTitle(gen, delay)
       elseif path ~= lastRemembered then
         rememberPlaying(path)
       end
+    end
+    local left, _, off = mine.sleepLeft()
+    if left ~= sleepLeft then
+      sleepLeft, sleepOff = left, off
+      changed = true
     end
     if changed then
       render()
@@ -457,7 +470,7 @@ local function start(urls, shuffle, label, from)
   -- The old mpv is replaced at the start, so one check can land in the gap with no mpv; two in a row mean it really failed.
   local gone = 0
   local function check(delays, n)
-    player.verify(delays[n], function(alive, title, path, playing, rawTitle, artist)
+    player.verify(delays[n], function(alive, title, path, playing, rawTitle, artist, duration)
       if seq ~= playSeq then
         return
       end
@@ -479,7 +492,7 @@ local function start(urls, shuffle, label, from)
         if title ~= "" then
           nowPlaying = title
         end
-        storeMeta(path, rawTitle, artist)
+        storeMeta(path, rawTitle, artist, duration)
         rememberPlaying(path)
         render()
       elseif delays[n + 1] then
@@ -494,7 +507,7 @@ end
 local function syncNow()
   refreshEq()
   refreshPlayers()
-  player.verify(0, function(alive, title, path, playing, rawTitle, artist)
+  player.verify(0, function(alive, title, path, playing, rawTitle, artist, duration)
     if alive and path ~= "" then
       playingUrl = path
     elseif not alive then
@@ -505,7 +518,7 @@ local function syncNow()
     end
     if alive and playing then
       if path ~= "" then
-        storeMeta(path, rawTitle, artist)
+        storeMeta(path, rawTitle, artist, duration)
       end
       rememberPlaying(path)
     end
@@ -544,7 +557,6 @@ local function checkGroup(c, key)
     return
   end
   checking[key] = true
-  render()
   csv.check(c.playlist, function(list, why)
     checking[key] = nil
     for _, u in ipairs(list or {}) do
@@ -555,6 +567,8 @@ local function checkGroup(c, key)
     end
     render()
   end)
+  -- after csv.check: a redraw over the 25 ms budget kills the callback, and the check would never start
+  render()
 end
 
 local function removeDead(c, key, urls)
@@ -615,6 +629,15 @@ local function inList(name, url)
     end
   end
   return false
+end
+
+local function urlSet(name)
+  local set = {}
+  local l = findList(name)
+  for _, t in ipairs(l and l.tracks or {}) do
+    set[t.url] = true
+  end
+  return set
 end
 
 local function playlistOptions()
@@ -752,11 +775,29 @@ local function fetchLengths(c, key)
         mine.setLengths(secs)
         mine.setMetas(metas)
       end
+      -- an unanswered url (429, timeout) may work on the next click
+      for _, u in ipairs(part) do
+        if not (found and found[u]) then
+          triedMeta[u] = nil
+        end
+      end
       render()
       step(from + CHUNK)
     end)
   end
   step(1)
+end
+
+local function copyLink(url)
+  -- wl-copy sets the live selection; copyToClipboard only reaches the history.
+  noctalia.runAsync({ "wl-copy", "--", url }, function(r)
+    if r.exitCode == 0 then
+      noctalia.notify("Music", "Link copied")
+    else
+      noctalia.copyToClipboard(url, "text/plain")
+      noctalia.notify("Music", "Link added to clipboard history")
+    end
+  end)
 end
 
 local function card(c, key, forceOpen, filter, src)
@@ -820,6 +861,8 @@ local function card(c, key, forceOpen, filter, src)
     }))
   end
   local shown = 0
+  -- One pass over the playlists per card instead of a scan per row: a long card went over the 25 ms budget.
+  local favSet, targetSet = urlSet("Favourites"), target ~= nil and urlSet(target) or {}
   if isOpen then
     for i, t in ipairs(c.tracks) do
       if not filter or filter(t) then
@@ -835,8 +878,8 @@ local function card(c, key, forceOpen, filter, src)
           table.insert(cells, ui.button({ glyph = "arrows-exchange", variant = "ghost", controlSize = "sm", enabled = target ~= nil and target ~= c.name, tooltip = target ~= nil and target ~= c.name and ("Move to " .. target) or "Pick another playlist above to move it", onClick = function() addToTarget(t, c.name) end }))
           table.insert(cells, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Remove from " .. c.name, onClick = function() removeFrom(c.name, t.url) end }))
         else
-          table.insert(cells, ui.button({ glyph = "playlist-add", variant = "ghost", controlSize = "sm", enabled = target ~= nil and not inList(target, t.url), tooltip = target ~= nil and ("Add to " .. target) or "Type a playlist name above", onClick = function() addToTarget(t) end }))
-          table.insert(cells, ui.button({ glyph = inList("Favourites", t.url) and "star-filled" or "star", variant = "ghost", controlSize = "sm", tooltip = inList("Favourites", t.url) and "Remove from Favourites" or "Add to Favourites", onClick = function() toggleFav(t) end }))
+          table.insert(cells, ui.button({ glyph = "playlist-add", variant = "ghost", controlSize = "sm", enabled = target ~= nil and not targetSet[t.url], tooltip = target ~= nil and ("Add to " .. target) or "Type a playlist name above", onClick = function() addToTarget(t) end }))
+          table.insert(cells, ui.button({ glyph = favSet[t.url] and "star-filled" or "star", variant = "ghost", controlSize = "sm", tooltip = favSet[t.url] and "Remove from Favourites" or "Add to Favourites", onClick = function() toggleFav(t) end }))
         end
         table.insert(rows, ui.row({ key = key .. ":" .. i, gap = 4, align = "center", radius = 6, fill = shown % 2 == 0 and "on_surface/0.08" or "on_surface/0" }, cells))
       end
@@ -865,7 +908,7 @@ end
 
 local function groupNames()
   -- A select always shows one entry as chosen, so "no group yet" is an entry of its own.
-  local names = { "Select group" }
+  local names = { "Add to PyRadio group" }
   for _, c in ipairs(radio) do
     table.insert(names, c.name)
   end
@@ -912,7 +955,6 @@ local function finderBody()
   local target = typed ~= "" and typed or (fGroup > 1 and names[fGroup] or "")
   local out = {
     ui.label({ text = "Find new radio stations online", fontSize = 14 }),
-    ui.label({ text = "Searches radio-browser.info. Press play to try a stream, Add puts it in your PyRadio list.", fontSize = 11, color = "on_surface_variant" }),
     ui.row({ gap = 6, align = "center" }, {
       ui.input({ key = "fname", value = fName, placeholder = "search online: station name", controlSize = "sm", flexGrow = 1, focus = nameFocus, submitOnEnter = true,
         onChange = function(t) fName = t end, onSubmit = function(t) fName = t runSearch() end }),
@@ -920,10 +962,10 @@ local function finderBody()
         onChange = function(t) fTag = t end, onSubmit = function(t) fTag = t runSearch() end }),
       ui.button({ text = "Search", glyph = "search", variant = "primary", controlSize = "sm", enabled = not fBusy, onClick = runSearch }),
     }),
-    ui.row({ gap = 6, align = "center" }, {
-      ui.label({ text = "Add to PyRadio group", fontSize = 12, color = "on_surface_variant" }),
+    ui.box({ height = 6 }),
+    ui.row({ gap = 6, align = "start" }, {
       -- one of the two decides: choosing a group empties the name field, typing a name puts the select back on "Select group"
-      ui.select({ key = "fgroup" .. fSelKey, options = names, selectedIndex = fGroup - 1, onChange = function(idx)
+      ui.select({ key = "fgroup" .. fSelKey, width = 180, options = names, selectedIndex = fGroup - 1, onChange = function(idx)
         fGroup = tonumber(idx) + 1
         fNewGroup = ""
         fInKey += 1
@@ -990,6 +1032,9 @@ local function trackMatches(t, toks, cname)
 end
 
 local function body()
+  if adding then
+    return addtrack.view(function() adding = false render() end)
+  end
   if finder then
     return finderBody()
   end
@@ -1095,7 +1140,7 @@ end
 local function sidebar()
   local items = {}
   local function pick(src, name)
-    finder = false
+    finder, adding = false, false
     sel = name and { src = src, name = name } or nil
     query = ""
     render()
@@ -1127,8 +1172,21 @@ local function sidebar()
   local function entry(label, active, action, key)
     return ui.button({ key = key, text = label, glyph = active and "point-filled" or "point", variant = active and "outline" or "ghost", controlSize = "sm", contentAlign = "start", onClick = action })
   end
-  table.insert(items, ui.button({ text = "All", variant = (sel == nil and query == "" and not finder) and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() pick(nil, nil) end }))
-  table.insert(items, ui.button({ text = "Find stations", glyph = "search", variant = finder and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() finder, sel, query, fFocus, fGroup, fNewGroup = true, nil, "", true, 1, "" fSelKey += 1 fInKey += 1 render() end }))
+  table.insert(items, ui.button({ text = "All", variant = (sel == nil and query == "" and not finder and not adding) and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() pick(nil, nil) end }))
+  table.insert(items, ui.button({ text = "Find stations", glyph = "search", variant = finder and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() finder, adding, sel, query, fFocus, fGroup, fNewGroup = true, false, nil, "", true, 1, "" fSelKey += 1 fInKey += 1 render() end }))
+  table.insert(items, ui.button({ text = "Add track", glyph = "plus", variant = adding and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function()
+    finder, adding, sel, query = false, true, nil, ""
+    addtrack.open(render, function()
+      adding = false
+      csv.list(function(cats, all)
+        music, musicAll = cats or music, all or musicAll
+        render()
+      end)
+    end)
+    addtrack.setCats(music)
+    addtrack.start()
+    render()
+  end }))
   local recentActive = sel ~= nil and sel.src == "mine"
   table.insert(items, ui.button({ text = "Recent", glyph = "history", variant = recentActive and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() pick("mine", "Recent") end }))
   for _, g in ipairs({ { "Playlists", "list", lists }, { "Radio", "radio", radio }, { "Music", "music", music } }) do
@@ -1169,8 +1227,8 @@ local function sourceSelect()
     table.insert(entries, { value = "" })
     table.insert(options, "Active player")
   end
-  return ui.column({ gap = 0 }, {
-    ui.label({ text = pinned == "" and "Active player" or "Pinned player", fontSize = 10, color = "on_surface_variant" }),
+  return ui.row({ gap = 6, align = "center" }, {
+    ui.label({ text = pinned == "" and "Active player" or "Pinned player", fontSize = 12, color = "on_surface_variant" }),
     ui.select({ key = "source" .. table.concat(options, "|"), width = 120, options = options, selectedIndex = 0, onChange = function(idx)
       local e = entries[tonumber(idx) + 1]
       if e and e.value ~= pinned then
@@ -1193,7 +1251,7 @@ local function addRow()
   local names = playlistOptions()
   return ui.row({ gap = 6, align = "center" }, {
     ui.label({ text = "Add to playlist", fontSize = 12, color = "on_surface_variant" }),
-    ui.select({ key = "plsel", width = 300, options = names, selectedIndex = tIdx - 1, onChange = function(idx)
+    ui.select({ key = tIdx == #names and "plsel-new" or "plsel", width = tIdx == #names and 150 or 300, options = names, selectedIndex = tIdx - 1, onChange = function(idx)
       tIdx = tonumber(idx) + 1
       tName = tIdx < #names and names[tIdx] or ""
       plFocus = tIdx == #names
@@ -1202,7 +1260,7 @@ local function addRow()
     tIdx == #names and ui.input({ key = "plnew", value = newName, placeholder = "new playlist name, Enter creates it", controlSize = "sm", flexGrow = 1, focus = takeFocus(), submitOnEnter = true,
       onChange = function(t) newName = t render() end, onSubmit = function(t) newName = t createList() end }) or ui.spacer({ flexGrow = 1 }),
     tIdx == #names and ui.button({ glyph = "check", variant = "outline", controlSize = "sm", enabled = noctalia.string.trim(newName) ~= "", tooltip = "Create the playlist", onClick = createList }) or ui.spacer({ width = 0 }),
-    sourceSelect(),
+    ui.button({ key = "shufflemusic", enabled = true, text = "Shuffle music", glyph = "arrows-shuffle", variant = "outline", controlSize = "sm", tooltip = "Play all music tracks in random order", onClick = function() start(musicAll, true, "Shuffling music") end }),
   })
 end
 
@@ -1243,7 +1301,7 @@ render = function()
         onChange = function(text)
           query = text
           if text ~= "" then
-            finder = false
+            finder, adding = false, false
           end
           render()
         end,
@@ -1253,12 +1311,12 @@ render = function()
         searchNonce += 1
         render()
       end }),
-      ui.button({ text = "Shuffle music", glyph = "arrows-shuffle", variant = "ghost", controlSize = "sm", onClick = function() start(musicAll, true, "Shuffling music") end }),
+      sourceSelect(),
     }),
     ui.row({ gap = 6, align = "center", fill = "surface_variant", radius = 8, padding = 6 }, {
       ui.button({ text = nowPlaying ~= "" and nowPlaying or "Nothing playing", variant = "ghost", controlSize = "sm", contentAlign = "start", flexGrow = 1, enabled = playingUrl ~= "", tooltip = "Show where it is in the lists", onClick = showPlaying }),
       ui.label({ text = playingCategory(), fontSize = 11, color = "primary" }),
-      ui.button({ glyph = "world", variant = "ghost", controlSize = "sm", enabled = string.find(playingUrl, "^https?://") ~= nil, tooltip = "Open the address of the stream or video (xdg-open)", onClick = function() noctalia.runAsync({ "xdg-open", playingUrl }) end }),
+      ui.button({ glyph = "world", variant = "ghost", controlSize = "sm", enabled = string.find(playingUrl, "^https?://") ~= nil, tooltip = "Open the address of the stream or video. Right click: copy the link", onClick = function() noctalia.runAsync({ "xdg-open", playingUrl }) end, onRightClick = function() copyLink(playingUrl) end }),
       ui.button({ glyph = "playlist", variant = mine.opt("onward", true) and "outline" or "ghost", controlSize = "sm", tooltip = mine.opt("onward", true) and "Play on: a click starts the list from that track and skips streams that fail (on). Click to play only the track." or "Play only the clicked track (off). Click to play on and skip failing streams.", onClick = function() mine.setOpt("onward", not mine.opt("onward", true)) render() end }),
       ui.button({ text = sleepLabel(), glyph = sleepLeft > 0 and sleepOff and "power" or "moon", variant = sleepLeft > 0 and "outline" or "ghost", controlSize = "sm", tooltip = "Sleep timer: choose the minutes, optionally shut down the computer", onClick = function() sleepOpen = not sleepOpen; render() end }),
       ui.button({ text = "-" .. stepLabel(stepSecs()), glyph = "rewind-backward-10", variant = "ghost", controlSize = "sm", tooltip = "Jump back " .. stepLabel(stepSecs()) .. ". Right click: change the step", onClick = function() player.seek(-stepSecs()) end, onRightClick = nextStep }),
@@ -1268,7 +1326,7 @@ render = function()
     ui.row({ gap = 8, flexGrow = 1 }, {
       sidebar(),
       -- No spacer for the finder: it would share the free height with the list and push it down.
-      finder and ui.scroll({ flexGrow = 1, key = "list", revealKey = revealRow }, content) or ui.column({ gap = 6, flexGrow = 1 }, {
+      (finder or adding) and ui.scroll({ flexGrow = 1, key = "list", revealKey = revealRow }, content) or ui.column({ gap = 6, flexGrow = 1 }, {
         addRow(),
         ui.scroll({ flexGrow = 1, key = "list", revealKey = revealRow }, content),
       }),
@@ -1288,7 +1346,7 @@ local function onOpen()
   revealRow, revealSide = nil, nil
   pollTitle(pollGen, 0)
   query = ""
-  finder = false
+  finder, adding = false, false
   render()
   csv.radio(function(cats)
     radio = cats or {}
