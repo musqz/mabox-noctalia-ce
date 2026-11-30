@@ -1543,6 +1543,7 @@ render = function()
         logo(),
         ui.label({ text = "Places" }),
         ui.label({ text = hotkey("mabox/places:main"), color = "outline_variant", flexGrow = 1 }),
+        ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = reload }),
         ui.button({ glyph = "pin", variant = "ghost", controlSize = "sm", tooltip = "Pin window", onClick = function()
           panel.close()
           pinSide.toggle("places")
@@ -1557,8 +1558,6 @@ render = function()
       editButton,
       collapseButton,
       usageButton,
-      ui.spacer({ flexGrow = 1 }),
-      ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = reload }),
     }))
   end
   loadLayout()
