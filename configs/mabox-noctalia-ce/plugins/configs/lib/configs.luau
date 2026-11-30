@@ -208,6 +208,7 @@ local newBtn = { name = "", glyph = "", tooltip = "", left = "", middle = "", ri
 local newBtnVersion = 0
 local panels = {}
 local staticLoaded = false
+local hasFitts = false
 local drafts = {}
 local confirmRemove = {}
 local barSort = false
@@ -455,6 +456,10 @@ refresh = function()
           defaults[name] = { tooltip = tip, left = left, middle = middle, right = right, glyph = glyph }
         end
       end
+      render()
+    end)
+    noctalia.runAsync({ "sh", "-c", "command -v fittsmon-wl" }, function(result)
+      hasFitts = (result.stdout or "") ~= ""
       render()
     end)
     noctalia.runAsync({ "sh", "-c", PANELS }, function(result)
@@ -977,13 +982,16 @@ render = function()
 
   row += 1
   stop("labwc", 1, runLabwc)
-  stop("fitts", 2, runFitts)
-  stop("noctalia", 3, runNoctalia)
-  local reload = ui.row({ gap = 6 }, {
+  if hasFitts then stop("fitts", 2, runFitts) end
+  stop("noctalia", hasFitts and 3 or 2, runNoctalia)
+  local reloadBtns = {
     ui.button({ key = "labwc", selected = kbd.sel("labwc"), text = "labwc", glyph = "refresh", variant = "ghost", controlSize = "sm", flexGrow = 1, tooltip = "Apply changes to rc.xml, menu.xml and themerc without logging out", onClick = runLabwc }),
-    ui.button({ key = "fitts", selected = kbd.sel("fitts"), glyph = "mouse", variant = "ghost", controlSize = "sm", tooltip = "Show what the screen edges and corners do (fittsmon)", onClick = runFitts }),
     ui.button({ key = "noctalia", selected = kbd.sel("noctalia"), text = "Noctalia", glyph = "refresh", variant = "ghost", controlSize = "sm", flexGrow = 1, tooltip = "Apply changes to the bar, widget tooltips and click actions", onClick = runNoctalia }),
-  })
+  }
+  if hasFitts then
+    table.insert(reloadBtns, 2, ui.button({ key = "fitts", selected = kbd.sel("fitts"), glyph = "mouse", variant = "ghost", controlSize = "sm", tooltip = "Show what the screen edges and corners do (fittsmon)", onClick = runFitts }))
+  end
+  local reload = ui.row({ gap = 6 }, reloadBtns)
 
   local sideOpen = expanded["Pinned windows"]
   row += 1
