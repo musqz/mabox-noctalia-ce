@@ -103,7 +103,6 @@ local function sessionRow(s, zebra)
       ui.button({ glyph = "player-play", variant = "ghost", controlSize = "sm", tooltip = "Resume", onClick = function() resume(s) end }),
     }),
     ui.row({ gap = 8 }, {
-      ui.box({ width = 116 }),
       ui.label({ text = s.dir, fontSize = 11, color = "on_surface_variant", maxLines = 1, flexGrow = 1, tooltip = s.dir }),
     }),
   })
