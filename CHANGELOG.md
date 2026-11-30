@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Make the System panel smaller (940 px wide); its close button sits in the title row.
 - Show the Keys list in one column and make the panel 820 px wide.
 - Make the Autostart panel smaller (800 px wide).
 - Make the AI agents panel smaller (940 px wide).
