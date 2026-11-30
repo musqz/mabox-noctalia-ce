@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Make the Bars panel smaller (940 px wide): smaller bar pictures, and the size steppers of a bar sit on two rows.
 - Make the Todo panel smaller (940 px wide) with scrolling columns; the Lists card in it folds.
 - Make the Recolor and Wallgen panels smaller (940 px wide); Wallgen keeps the tab layout only, and the Wide and Compact switch is gone.
 - Remove the Recolor profiles; saved ones stay in `~/.local/share/mabox-noctalia-ce/recolor-profiles` but are not used.
