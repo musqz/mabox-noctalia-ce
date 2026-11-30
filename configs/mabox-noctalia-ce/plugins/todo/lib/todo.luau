@@ -13,6 +13,7 @@ local hideDone = false
 local sortMode = "date"
 local sortDesc = false
 local addOpen = true
+local listsFold = false
 local archiveView = false
 local tasks = {}
 local doneTasks = {}
@@ -52,6 +53,7 @@ local function loadState()
   sortMode = string.match(raw, "\nsort=(%a+)") or "date"
   sortDesc = string.match(raw, "\ndesc=1") ~= nil
   addOpen = string.match(raw, "\nadd_open=0") == nil
+  listsFold = string.match(raw, "\nlists_fold=1") ~= nil
   savedGroups = {}
   for g in string.gmatch(string.match(raw, "\ngroups=([^\n]*)") or "", "[^,]+") do
     table.insert(savedGroups, g)
@@ -60,7 +62,7 @@ end
 
 local function saveState()
   noctalia.mkdirAll(noctalia.pluginDataDir())
-  noctalia.writeFile(statePath(), "list=" .. list .. "\nhide_done=" .. (hideDone and "1" or "0") .. "\nsort=" .. sortMode .. "\ngroups=" .. table.concat(savedGroups, ",") .. "\ndesc=" .. (sortDesc and "1" or "0") .. "\nadd_open=" .. (addOpen and "1" or "0") .. "\n")
+  noctalia.writeFile(statePath(), "list=" .. list .. "\nhide_done=" .. (hideDone and "1" or "0") .. "\nsort=" .. sortMode .. "\ngroups=" .. table.concat(savedGroups, ",") .. "\ndesc=" .. (sortDesc and "1" or "0") .. "\nadd_open=" .. (addOpen and "1" or "0") .. "\nlists_fold=" .. (listsFold and "1" or "0") .. "\n")
 end
 
 -- Groups are +tags; a group made without a task is kept in the state file so it can be picked later.
@@ -785,8 +787,10 @@ local function editRow(t, key)
     end
     render()
   end
-  table.insert(groupsRow, ui.input({ key = "egnew" .. nonce, value = editGroup, placeholder = "new group, Enter", controlSize = "sm", width = 150, onChange = function(v) editGroup = v end, onSubmit = addEditGroup }))
-  table.insert(groupsRow, ui.button({ text = "Add group", variant = "outline", controlSize = "sm", tooltip = "Add +name to this task", onClick = addEditGroup }))
+  local groupsInput = ui.row({ gap = 4, align = "center" }, {
+    ui.input({ key = "egnew" .. nonce, value = editGroup, placeholder = "new group, Enter", controlSize = "sm", flexGrow = 1, onChange = function(v) editGroup = v end, onSubmit = addEditGroup }),
+    ui.button({ text = "Add group", variant = "outline", controlSize = "sm", tooltip = "Add +name to this task", onClick = addEditGroup }),
+  })
   local grid = calFor == "edit" and calendarGrid(editDue, function(d)
     editDue = d
     calFor = nil
@@ -809,7 +813,12 @@ local function editRow(t, key)
       table.unpack(dues),
     }),
     grid or ui.spacer({ height = 0 }),
+    (function()
+      local note, bad = dueNote(editDue)
+      return ui.label({ text = note or "no due date", color = bad and "error" or "on_surface_variant", fontSize = 11 })
+    end)(),
     ui.row({ gap = 4, align = "center" }, groupsRow),
+    groupsInput,
     ui.row({ gap = 4, align = "center" }, {
       ui.input({
         key = "edue" .. editDue,
@@ -820,10 +829,6 @@ local function editRow(t, key)
         onChange = function(s) editDue = s end,
         onSubmit = function() saveEdit(t) end,
       }),
-      (function()
-        local note, bad = dueNote(editDue)
-        return ui.label({ text = note or "no due date", color = bad and "error" or "on_surface_variant" })
-      end)(),
       ui.button({ text = "Save", variant = "primary", controlSize = "sm", onClick = function() saveEdit(t) end }),
       ui.button({ text = "Cancel", variant = "ghost", controlSize = "sm", onClick = function()
         editing = nil
@@ -870,7 +875,7 @@ local function taskRow(t, key, overdue, copy, zebra, hideGroup)
       onClick = function() cyclePriority(t) end,
     })
   end
-  table.insert(children, cell(66, pri))
+  table.insert(children, cell(76, pri))
   local shown = {}
   for _, tag in ipairs(t.tags) do
     if not (hideGroup and string.sub(tag, 1, 1) == "+" and string.sub(tag, 2) == groupOf(t)) then
@@ -886,7 +891,7 @@ local function taskRow(t, key, overdue, copy, zebra, hideGroup)
     }),
     #shown > 0 and ui.label({ text = table.concat(shown, " "), color = "on_surface_variant", fontSize = 11, maxLines = 1, tooltip = table.concat(t.tags, " ") }) or ui.box({ height = 0 }),
   }))
-  table.insert(children, cell(105, (t.due and not t.done) and colorChip(DUE_HEX[dueKind(t.due)], ui.label({ text = fmtDate(t.due), color = "on_surface" })) or nil))
+  table.insert(children, cell(112, (t.due and not t.done) and colorChip(DUE_HEX[dueKind(t.due)], ui.label({ text = fmtDate(t.due), color = "on_surface" })) or nil))
   table.insert(children, t.note and iconButton(noteOpen[t.raw] and "chevron-up" or "chevron-down", noteOpen[t.raw] and "Hide the explanation" or "Show the explanation", function()
     noteOpen[t.raw] = not noteOpen[t.raw] or nil
     render()
@@ -917,7 +922,7 @@ local function taskRow(t, key, overdue, copy, zebra, hideGroup)
     return ui.column({ key = key, gap = 0, padding = 3, radius = 6, fill = zebra and "surface" or nil }, {
       ui.row({ gap = 6, align = "center" }, children),
       ui.row({ gap = 6, align = "start" }, {
-        cell(44, nil),
+        cell(116, nil),
         ui.label({ text = t.note, color = "tertiary", flexGrow = 1, maxLines = 3 }),
       }),
     })
@@ -1176,7 +1181,26 @@ local function doneBlock()
 end
 
 local function listPanel()
-  local items = { sideTitle("Lists") }
+  local items = { ui.button({
+    key = "lists-fold",
+    glyph = listsFold and "chevron-right" or "chevron-down",
+    text = listsFold and ("Lists  " .. list) or "Lists",
+    variant = "ghost",
+    controlSize = "sm",
+    contentAlign = "start",
+    tooltip = listsFold and "Show the lists" or "Fold the lists",
+    onClick = function()
+      listsFold = not listsFold
+      naming = false
+      renaming = false
+      confirming = nil
+      saveState()
+      render()
+    end,
+  }) }
+  if listsFold then
+    return items
+  end
   for _, name in ipairs(lists) do
     local pinnedNow = isPinned(name, "date")
     local btn = ui.button({
