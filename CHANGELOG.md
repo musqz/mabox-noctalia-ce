@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Scroll the cards of the Snapshot panel; the panel stays about 690 px high, also in the ISO list and the exclude list.
+- Put the reload button of the Places panel in the title row, and shorten the tooltips of its search buttons.
 - Make the System panel smaller (940 px wide); its close button sits in the title row.
 - Show the Keys list in one column and make the panel 820 px wide.
 - Make the Autostart panel smaller (800 px wide).
