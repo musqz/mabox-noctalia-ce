@@ -602,7 +602,6 @@ exec xdg-open "$d"]]
       table.insert(head, ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Refresh", onClick = function() load(current(), true) end }))
     end
     table.insert(head, KEEP("system", "system", "system-keep", stay))
-    table.insert(head, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
     local body
     if tab == "fixes" then
       -- The search and topic buttons stay in place while the list scrolls.
@@ -702,6 +701,7 @@ exec xdg-open "$d"]]
         logo(),
         ui.label({ text = "System" }),
         ui.label({ text = hotkey("mabox/system:system"), color = "outline_variant", flexGrow = 1 }),
+        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
       ui.row({ gap = 8, height = 528 }, {
         sidebar(),
