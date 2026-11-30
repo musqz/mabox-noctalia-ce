@@ -179,7 +179,7 @@ function render()
   local rows = {}
   for i, e in ipairs(entries) do
     local isArmed = armed == e.line and lapse.armed(confirm, "rm")
-    table.insert(rows, ui.row({ key = "e" .. e.line, gap = 8, align = "center", padding = 4 }, {
+    table.insert(rows, ui.row({ key = "e" .. e.line, gap = 8, align = "center", padding = 4, radius = 6, fill = i % 2 == 0 and "on_surface/0.08" or "on_surface/0" }, {
       ui.toggle({ key = "t" .. e.line .. (e.on and "1" or "0"), checked = e.on, onChange = function() toggle(e) end }),
       ui.input({ key = "dl" .. e.line .. "_" .. rev, value = drafts[e.line] or tostring(e.delay), width = 56, controlSize = "sm", frameVisible = true, tooltip = "Delay in seconds",
         onChange = function(t)
@@ -206,9 +206,9 @@ function render()
   end
 
   local defaults = {}
-  for _, d in ipairs(store.DEFAULTS) do
+  for i, d in ipairs(store.DEFAULTS) do
     local off = skipped[d.name] == true
-    table.insert(defaults, ui.row({ key = "df" .. d.name, gap = 8, align = "center", padding = 4 }, {
+    table.insert(defaults, ui.row({ key = "df" .. d.name, gap = 8, align = "center", padding = 4, radius = 6, fill = i % 2 == 0 and "on_surface/0.08" or "on_surface/0" }, {
       ui.toggle({ key = "dt" .. d.name .. (off and "0" or "1"), checked = not off, onChange = function() toggleDefault(d.name) end }),
       ui.label({ text = d.name, width = 150, color = off and "on_surface_variant" or "on_surface" }),
       ui.label({ text = d.desc, flexGrow = 1, color = "on_surface_variant", maxLines = 1 }),
@@ -216,12 +216,12 @@ function render()
   end
 
   local fixed = {}
-  for _, d in ipairs(store.FIXED) do
+  for i, d in ipairs(store.FIXED) do
     local desc = d.desc
     if d.name == "polkit agent" and polkit ~= nil then
       desc = desc .. (polkit and " (on)" or " (off in the Noctalia settings)")
     end
-    table.insert(fixed, ui.row({ key = "fx" .. d.name, gap = 8, align = "center", padding = 4 }, {
+    table.insert(fixed, ui.row({ key = "fx" .. d.name, gap = 8, align = "center", padding = 4, radius = 6, fill = i % 2 == 0 and "on_surface/0.08" or "on_surface/0" }, {
       ui.box({ width = 40 }),
       ui.label({ text = d.name, width = 150 }),
       ui.label({ text = desc, flexGrow = 1, color = "on_surface_variant", maxLines = 1 }),

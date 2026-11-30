@@ -838,7 +838,7 @@ local function card(c, key, forceOpen, filter, src)
           table.insert(cells, ui.button({ glyph = "playlist-add", variant = "ghost", controlSize = "sm", enabled = target ~= nil and not inList(target, t.url), tooltip = target ~= nil and ("Add to " .. target) or "Type a playlist name above", onClick = function() addToTarget(t) end }))
           table.insert(cells, ui.button({ glyph = inList("Favourites", t.url) and "star-filled" or "star", variant = "ghost", controlSize = "sm", tooltip = inList("Favourites", t.url) and "Remove from Favourites" or "Add to Favourites", onClick = function() toggleFav(t) end }))
         end
-        table.insert(rows, ui.row({ key = key .. ":" .. i, gap = 4, align = "center" }, cells))
+        table.insert(rows, ui.row({ key = key .. ":" .. i, gap = 4, align = "center", radius = 6, fill = shown % 2 == 0 and "on_surface/0.08" or "on_surface/0" }, cells))
       end
     end
   end

@@ -282,27 +282,33 @@ local function warnColor()
   return S.warn
 end
 
+local zebraN = 0
+
 local function row(label, value, onClick, warn)
+  zebraN += 1
+  local zebra = zebraN % 2 == 0 and "on_surface/0.08" or "on_surface/0"
   local vlabel = ui.label({ text = value, color = warn and warnColor() or "on_surface_variant" })
   if onClick then
     local id = "r-" .. label
     stop(id, nextRow(), 1, onClick)
-    return ui.row({ gap = 6, align = "center" }, {
+    return ui.row({ gap = 6, align = "center", radius = 6, fill = zebra }, {
       ring(id, ui.button({ text = label, variant = "ghost", controlSize = "sm", contentAlign = "start", flexGrow = 1, onClick = onClick }), { flexGrow = 1 }),
       vlabel,
     })
   end
-  return ui.row({ gap = 6, align = "center", padding = 4 }, {
+  return ui.row({ gap = 6, align = "center", padding = 4, radius = 6, fill = zebra }, {
     ui.label({ text = label, flexGrow = 1 }),
     vlabel,
   })
 end
 
 local function heading(text)
+  zebraN = 0
   return ui.label({ text = string.upper(text), fontSize = 11, color = "primary" })
 end
 
 local function systemRows(rows)
+  zebraN = 0
   local l = lines(data.sys)
   if #l < 4 then
     return
@@ -318,6 +324,7 @@ local function systemRows(rows)
 end
 
 local function bigRows(rows)
+  zebraN = 0
   local l = lines(data.big)
   if #l == 0 or tonumber(S.big_pkgs) == 0 then
     return
@@ -332,6 +339,7 @@ local function bigRows(rows)
 end
 
 local function discRows(rows)
+  zebraN = 0
   local limit = tonumber(S.disk_limit)
   local l = lines(data.disc)
   if limit == 0 or #l == 0 then
@@ -347,6 +355,7 @@ local function discRows(rows)
 end
 
 local function cleanRows(rows)
+  zebraN = 0
   if S.dir_size_monitor ~= "y" then
     return
   end

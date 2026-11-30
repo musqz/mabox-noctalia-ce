@@ -283,9 +283,9 @@ end
 
 local function favoritesCard()
   local rows = {}
-  for _, p in ipairs(favList) do
+  for i, p in ipairs(favList) do
     local name = dirs.name(p)
-    table.insert(rows, ui.row({ key = "fv" .. p, gap = 6, align = "center", padding = 4, radius = 6, border = p == favNow and "primary" or nil, borderWidth = p == favNow and 1 or 0, onHover = function(state)
+    table.insert(rows, ui.row({ key = "fv" .. p, fill = i % 2 == 0 and "on_surface/0.08" or "on_surface/0", gap = 6, align = "center", padding = 4, radius = 6, border = p == favNow and "primary" or nil, borderWidth = p == favNow and 1 or 0, onHover = function(state)
       if state == "true" then
         hoverPath = p
         showPreview(p)
@@ -334,7 +334,7 @@ function render()
     if p == current then
       currentKey, currentLabel = "r" .. i .. "c", label
     end
-    table.insert(rows, ui.row({ key = "r" .. i .. (p == current and "c" or ""), gap = 6, align = "center", padding = 4, radius = 6, border = p == current and "primary" or nil, borderWidth = p == current and 1 or nil, onHover = function(state)
+    table.insert(rows, ui.row({ key = "r" .. i .. (p == current and "c" or ""), fill = i % 2 == 0 and "on_surface/0.08" or "on_surface/0", gap = 6, align = "center", padding = 4, radius = 6, border = p == current and "primary" or nil, borderWidth = p == current and 1 or nil, onHover = function(state)
       if state == "true" then
         hoverPath = p
         showPreview(p)

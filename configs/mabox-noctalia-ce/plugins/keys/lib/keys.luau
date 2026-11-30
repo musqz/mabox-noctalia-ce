@@ -282,7 +282,7 @@ return function(wide, stay)
     return (mode == "all" or noctalia.string.trim(query) ~= "") and b.command ~= "" and b.command ~= b.desc
   end
 
-  local function bindRow(b, id, y, x)
+  local function bindRow(b, id, y, x, n)
     kbd.stop(id, y, x, b.run and function() run(b) end or nil)
     local line = { ui.label({ text = b.desc, flexGrow = 1, fontSize = 12 }) }
     if twoLines(b) then
@@ -291,7 +291,7 @@ return function(wide, stay)
         ui.label({ text = b.command, fontSize = 10, color = "on_surface_variant" }),
       }) }
     end
-    return ui.row({ key = id, gap = 8, align = "center", padding = 3, radius = 8, border = "primary", borderWidth = kbd.sel(id) and 3 or 0 }, {
+    return ui.row({ key = id, gap = 8, align = "center", padding = 3, radius = 8, fill = n % 2 == 0 and "on_surface/0.08" or "on_surface/0", border = "primary", borderWidth = kbd.sel(id) and 3 or 0 }, {
       chips(b, id),
       line[1],
       b.command ~= "" and ui.button({ glyph = "copy", variant = "ghost", controlSize = "sm", tooltip = "Copy command", onClick = function() copyCommand(b) end }) or ui.spacer({ width = 32 }),
@@ -327,7 +327,7 @@ return function(wide, stay)
       local rows = { ui.label({ text = g, fontSize = 13 }) }
       local y = heights[at] + 1
       for n, b in ipairs(groups[g]) do
-        table.insert(rows, bindRow(b, "b" .. g .. n .. b.spec, y, at))
+        table.insert(rows, bindRow(b, "b" .. g .. n .. b.spec, y, at, n))
         y = y + (twoLines(b) and 1.7 or 1)
       end
       table.insert(cols[at], ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 4 }, rows))

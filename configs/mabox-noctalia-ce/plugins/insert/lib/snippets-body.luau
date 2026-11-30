@@ -139,7 +139,7 @@ local function rows()
       row += 1
       kbd.stop("e" .. i, row, 1, function() startEdit(i) end)
       kbd.stop("d" .. i, row, 2, function() delete(i) end)
-      table.insert(out, ui.row({ key = "s" .. i, gap = 6, align = "center", padding = 4 }, {
+      table.insert(out, ui.row({ key = "s" .. i, gap = 6, align = "center", padding = 4, radius = 6, fill = row % 2 == 0 and "on_surface/0.08" or "on_surface/0" }, {
         ui.column({ gap = 1, flexGrow = 1 }, {
           ui.label({ text = m.trigger, maxLines = 1 }),
           ui.label({ text = firstLine(m.replace), fontSize = 11, color = "on_surface_variant", maxLines = 1 }),
