@@ -42,7 +42,7 @@ optdepends=('pastel: wallpaper colors for the Cava panel (mb-cava-theme)'
             'python-pillow: Places thumbnails the file managers have not made yet')
 install=mabox-noctalia-ce.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('a0d02098e75db8a4ef7dad66d26e45054a9e8fbf681c3f6478de2de8159be670')
 
 package() {
   local root="$srcdir/$pkgname-$pkgver"
