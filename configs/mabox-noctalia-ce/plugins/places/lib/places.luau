@@ -1543,6 +1543,9 @@ render = function()
         logo(),
         ui.label({ text = "Places" }),
         ui.label({ text = hotkey("mabox/places:main"), color = "outline_variant", flexGrow = 1 }),
+        editButton,
+        collapseButton,
+        usageButton,
         ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = reload }),
         ui.button({ glyph = "pin", variant = "ghost", controlSize = "sm", tooltip = "Pin window", onClick = function()
           panel.close()
@@ -1554,11 +1557,6 @@ render = function()
       treeSearchRow(),
       pathLine(),
     }
-    table.insert(head, 2, ui.row({ gap = 6, align = "center" }, {
-      editButton,
-      collapseButton,
-      usageButton,
-    }))
   end
   loadLayout()
   reloadQuick()
