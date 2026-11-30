@@ -796,7 +796,7 @@ render = function()
     return
   end
   if usb and not explain and not settings then
-    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), key = "root-usb", gap = 8, padding = 12 }, {
+    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), key = "root-usb", gap = 8, padding = 12, height = 660 }, {
       ui.row({ gap = 6, align = "center" }, {
         logo(),
         ui.label({ text = "ISOs", flexGrow = 1 }),
@@ -811,7 +811,7 @@ render = function()
         end }),
         ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
-      usbView(),
+      ui.scroll({ key = "usb-page", gap = 10, flexGrow = 1 }, { usbView() }),
     }))
     return
   end
