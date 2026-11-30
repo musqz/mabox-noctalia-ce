@@ -663,11 +663,18 @@ render = function()
     stop("t-swap", 1, 3, function() pinSide.swap("status", pinned) end)
   end
   stop("t-pin", 1, 4, pinOrClose)
-  local title = ui.row({ gap = 6, align = "center" }, {
+  local pinBtn = ring("t-pin", ui.button({ glyph = pinned and "x" or "pin", variant = "ghost", controlSize = "sm", tooltip = pinned and "Close" or "Pin window", onClick = pinOrClose }))
+  local titleItems = {
     logo(),
     ui.label({ text = settingsView and "Status settings" or (running and "Status  (updating)" or "Status") }),
-    ui.label({ text = hotkey(pinned and "mb-pinned status" or "mabox/status:main"), color = "outline_variant", flexGrow = 1 }),
-  })
+    ui.label({ text = hotkey(pinned and "mb-pinned status" or "mabox/status:main"), color = "outline_variant" }),
+    ui.spacer({ flexGrow = 1 }),
+    pinBtn,
+  }
+  if not pinned then
+    table.insert(titleItems, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
+  end
+  local title = ui.row({ gap = 6, align = "center" }, titleItems)
   local top = ui.row({ gap = 6, align = "center" }, {
     ui.spacer({ flexGrow = 1 }),
     ring("t-view", ui.button({ glyph = settingsView and "arrow-left" or "settings", variant = "ghost", controlSize = "sm", tooltip = settingsView and "Back" or "Settings", onClick = switchView })),
@@ -675,7 +682,6 @@ render = function()
     pinned and pinSide.dockButton("status", pinned, render) or ui.spacer({ width = 0 }),
     pinned and pinSide.panelButton("status", "main") or ui.spacer({ width = 0 }),
     pinned and ring("t-swap", ui.button({ glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("status", pinned) end })) or ui.spacer({ width = 0 }),
-    ring("t-pin", ui.button({ glyph = pinned and "x" or "pin", variant = "ghost", controlSize = "sm", tooltip = pinned and "Close" or "Pin window", onClick = pinOrClose })),
   })
   local rows = {}
   if view == "settings" then

@@ -384,6 +384,7 @@ return function(wide, stay)
         logo(),
         ui.label({ text = "Keys" }),
         ui.label({ text = hotkey("mabox/keys:keys"), color = "outline_variant", flexGrow = 1 }),
+        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
       ui.row({ gap = 6, align = "center" }, {
         ui.input({
@@ -410,7 +411,6 @@ return function(wide, stay)
         ui.button({ text = "Basics", variant = (not searching and mode == "basics") and "primary" or "ghost", controlSize = "sm", onClick = function() query = "" setMode("basics") end }),
         ui.button({ text = "All", variant = (not searching and mode == "all") and "primary" or "ghost", controlSize = "sm", onClick = function() query = "" setMode("all") end }),
         KEEP("keys", "keys-wide", "keys-wide-keep", stay),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
       ui.row({ gap = 8, flexGrow = 1 }, {
         #profiles > 0 and sidebar(searching) or ui.spacer({ width = 0 }),

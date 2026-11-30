@@ -1242,6 +1242,7 @@ render = function()
       ui.button({ glyph = "volume", variant = "ghost", controlSize = "sm", tooltip = "Volume control", onClick = function() sh("pavucontrol") panel.close() end }),
       ui.button({ glyph = "adjustments-horizontal", variant = eqOn and "primary" or "ghost", controlSize = "sm", tooltip = eqOn and "Equalizer (on)" or "Equalizer (off)", onClick = function() noctalia.runAsync({ "noctalia", "msg", "panel-toggle", "mabox/equalizer:main" }) panel.close() end }),
       ui.button({ glyph = "chart-bar", variant = cavaOn and "primary" or "ghost", controlSize = "sm", tooltip = "Click: visualiser on or off, right click: Cava settings", onClick = toggleCava, onRightClick = function() noctalia.runAsync({ "noctalia", "msg", "panel-toggle", "mabox/cava:main" }) end }),
+      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 6, align = "center" }, {
       ui.input({
@@ -1265,7 +1266,6 @@ render = function()
         render()
       end }),
       ui.button({ text = "Shuffle music", glyph = "arrows-shuffle", variant = "ghost", controlSize = "sm", onClick = function() start(musicAll, true, "Shuffling music") end }),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 6, align = "center", fill = "surface_variant", radius = 8, padding = 6 }, {
       ui.button({ text = nowPlaying ~= "" and nowPlaying or "Nothing playing", variant = "ghost", controlSize = "sm", contentAlign = "start", flexGrow = 1, enabled = playingUrl ~= "", tooltip = "Show where it is in the lists", onClick = showPlaying }),

@@ -1521,6 +1521,7 @@ render = function()
         logo(),
         ui.label({ text = "Places" }),
         ui.label({ text = hotkey("mb-pinned places"), color = "outline_variant", flexGrow = 1 }),
+        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("places", pinned) end }),
       }),
       ui.row({ gap = 6, align = "center" }, {
         ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = reload }),
@@ -1531,7 +1532,6 @@ render = function()
         pinSide.dockButton("places", pinned, render),
         pinSide.panelButton("places", "main"),
         ui.button({ glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("places", pinned) end }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("places", pinned) end }),
       }),
       searchRow(),
       treeSearchRow(),
@@ -1543,6 +1543,11 @@ render = function()
         logo(),
         ui.label({ text = "Places" }),
         ui.label({ text = hotkey("mabox/places:main"), color = "outline_variant", flexGrow = 1 }),
+        ui.button({ glyph = "pin", variant = "ghost", controlSize = "sm", tooltip = "Pin window", onClick = function()
+          panel.close()
+          pinSide.toggle("places")
+        end }),
+        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
       searchRow(),
       treeSearchRow(),
@@ -1554,11 +1559,6 @@ render = function()
       usageButton,
       ui.spacer({ flexGrow = 1 }),
       ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = reload }),
-      ui.button({ glyph = "pin", variant = "ghost", controlSize = "sm", tooltip = "Pin window", onClick = function()
-        panel.close()
-        pinSide.toggle("places")
-      end }),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }))
   end
   loadLayout()

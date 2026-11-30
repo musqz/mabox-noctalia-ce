@@ -526,11 +526,6 @@ end
 render = function()
   kbd.begin()
   kr = 1
-  local title = ui.row({ gap = 6, align = "center" }, {
-    logo(),
-    ui.label({ text = showSettings and "Capture settings" or (recording and "Capture  (recording)" or "Capture") }),
-    ui.label({ text = hotkey(pinned and "mb-pinned capture" or "mabox/capture:main"), color = "outline_variant", flexGrow = 1 }),
-  })
   local top = ui.row({ gap = 6, align = "center" }, {
     ui.spacer({ flexGrow = 1 }),
     pinned and pinSide.dockButton("capture", pinned, render) or ui.spacer({ width = 0 }),
@@ -541,13 +536,24 @@ render = function()
       kbd.clear()
       render()
     end }),
-    kbtn("pin", 1, 3, { glyph = pinned and "x" or "pin", variant = "ghost", controlSize = "sm", tooltip = pinned and "Close" or "Pin window", onClick = function()
-      pinSide.close("capture", pinned)
-      if not pinned then
-        pinSide.toggle("capture")
-      end
-    end }),
   })
+  local pinBtn = kbtn("pin", 1, 3, { glyph = pinned and "x" or "pin", variant = "ghost", controlSize = "sm", tooltip = pinned and "Close" or "Pin window", onClick = function()
+    pinSide.close("capture", pinned)
+    if not pinned then
+      pinSide.toggle("capture")
+    end
+  end })
+  local titleItems = {
+    logo(),
+    ui.label({ text = showSettings and "Capture settings" or (recording and "Capture  (recording)" or "Capture") }),
+    ui.label({ text = hotkey(pinned and "mb-pinned capture" or "mabox/capture:main"), color = "outline_variant" }),
+    ui.spacer({ flexGrow = 1 }),
+    pinBtn,
+  }
+  if not pinned then
+    table.insert(titleItems, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
+  end
+  local title = ui.row({ gap = 6, align = "center" }, titleItems)
   local body = showSettings and ui.column({ gap = 8 }, { settingsBlock() }) or ui.column({ gap = 8 }, { shotBlock(), intervalBlock(), recBlock(), recentBlock() })
   if pinned then
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, { title, top, ui.scroll({ gap = 8, flexGrow = 1, key = "list", revealKey = kbd.reveal() and "k-" .. kbd.reveal() or nil }, { body }) }))
