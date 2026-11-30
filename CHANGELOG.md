@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Show every AI agents session on two lines, with the folder under the title, and alternate the row background.
 - Scroll the cards of the Snapshot panel; the panel stays about 690 px high, also in the ISO list and the exclude list.
 - Put the reload button of the Places panel in the title row, and shorten the tooltips of its search buttons.
 - Make the System panel smaller (940 px wide); its close button sits in the title row.
