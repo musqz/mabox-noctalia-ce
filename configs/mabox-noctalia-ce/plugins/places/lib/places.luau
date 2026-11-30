@@ -1330,7 +1330,7 @@ local function treeSearchRow()
       glyph = "photo",
       variant = sThumbs and "primary" or "ghost",
       controlSize = "sm",
-      tooltip = "Show thumbnails",
+      tooltip = sThumbs and "Hide thumbnails" or "Show thumbnails",
       onClick = function()
         sThumbs = not sThumbs
         for path in pairs(expanded) do
