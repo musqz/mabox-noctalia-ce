@@ -163,7 +163,7 @@ Set one image from a folder:
 
 Saved folders: `W-A-w`, the bar photo button, the *Wallpaper folders* entry in the root menu Mabox Config or `/wp` in the launcher (`/wp list`, `/wp add`). *Add folder* opens a chooser; select a circle to switch. The current folder is listed automatically.
 
-Favorites: *Add current* saves the wallpaper on screen with its theme, a click applies one, the trash button removes it. They are the same favorites as the stars in the Noctalia wallpaper panel. Each card folds with its header.
+Favorites: *Add current* saves the wallpaper on screen with its theme, a click applies one, the trash button removes it. They are the same favorites as the stars in the Noctalia wallpaper panel.
 
 <table align="center">
 <tr>

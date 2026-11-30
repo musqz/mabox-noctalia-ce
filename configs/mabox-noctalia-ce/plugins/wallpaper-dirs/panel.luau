@@ -23,12 +23,11 @@ local draft = nil
 local auto = false
 local order = nil
 local favList = {}
-local closed = {} -- folded cards
 local favNow = "" -- wallpaper on screen
 local favArmed = nil
 
 local EFFECTS = { "crt", "diamond", "disc", "fade", "golden", "honeycomb", "melt", "pixel", "stripes", "vortex", "wipe", "zoom" }
-local tr = { open = false, effects = {}, duration = 1500, smooth = 0.3, startup = false, sync = false }
+local tr = { effects = {}, duration = 1500, smooth = 0.3, startup = false, sync = false }
 
 local THUMBS = (noctalia.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/mb-wallpaper-dirs-thumbs"
 -- One random image of the folder as a 320 px png; a new file name per hover, because ui.image caches by path.
@@ -40,7 +39,6 @@ find "$out" -name '*.png' ! -name "$3.png" -delete
 echo "$out/$3.png"]]
 local preview = nil
 local hoverPath = nil
-local hoverCard = "folders" -- card that shows the preview
 local pvGen = 0
 local pvBusy = false
 
@@ -68,12 +66,7 @@ local function showPreview(p)
   end)
 end
 
-local function openFile()
-  return noctalia.pluginDataDir() .. "/transition-open"
-end
-
 local function loadTransition()
-  tr.open = noctalia.fileExists(openFile())
   dirs.get("transition", function(v)
     tr.effects = {}
     for e in string.gmatch(v or "", "'(%w+)'") do
@@ -85,17 +78,6 @@ local function loadTransition()
   dirs.get("edge_smoothness", function(v) tr.smooth = tonumber(v) or tr.smooth; render() end)
   dirs.get("transition_on_startup", function(v) tr.startup = v == "true"; render() end)
   dirs.get("sync_transitions", function(v) tr.sync = v == "true"; render() end)
-end
-
-local function toggleTransition()
-  tr.open = not tr.open
-  noctalia.mkdirAll(noctalia.pluginDataDir())
-  if tr.open then
-    noctalia.writeFile(openFile(), "1\n")
-  else
-    noctalia.removeFile(openFile())
-  end
-  render()
 end
 
 local function setTr(key, value, apply)
@@ -130,30 +112,16 @@ local function toggleEffect(e)
   setTr("transition", "[ " .. table.concat(list, ", ") .. " ]", function() tr.effects[e] = not tr.effects[e] or nil end)
 end
 
--- Card header in the Configs style: one outline button with the chevron and the title; extra controls sit beside it.
-local function foldHead(key, title, open, onToggle, extras)
-  local row = { ui.button({
-    key = "fold-" .. key,
-    glyph = open and "chevron-down" or "chevron-right",
-    text = title,
-    variant = "outline",
-    controlSize = "sm",
-    contentAlign = "start",
-    flexGrow = 1,
-    tooltip = open and "Fold the card" or "Show the card",
-    onClick = onToggle,
-  }) }
+local function cardHead(title, extras)
+  local row = { ui.label({ text = title, color = "primary", flexGrow = 1 }) }
   for _, e in ipairs(extras or {}) do
     table.insert(row, e)
   end
-  return ui.row({ key = "fh-" .. key, gap = 4, align = "center" }, row)
+  return ui.row({ gap = 4, align = "center" }, row)
 end
 
 local function transitionCard()
-  local head = foldHead("transition", "Transition", tr.open, toggleTransition)
-  if not tr.open then
-    return ui.column(card("transition"), { head })
-  end
+  local head = cardHead("Transition")
   local chips, rows = {}, {}
   for _, e in ipairs(EFFECTS) do
     local on = tr.effects[e] == true
@@ -265,32 +233,6 @@ local function setAuto(key, value, apply)
   end)
 end
 
-local function foldFile()
-  return noctalia.pluginDataDir() .. "/folded"
-end
-
-local function loadFolds()
-  closed = {}
-  for l in string.gmatch(noctalia.readFile(foldFile()) or "", "[^\n]+") do
-    closed[l] = true
-  end
-end
-
-local function toggleFold(key)
-  closed[key] = (not closed[key]) or nil
-  local list = {}
-  for k in pairs(closed) do
-    table.insert(list, k)
-  end
-  noctalia.mkdirAll(noctalia.pluginDataDir())
-  noctalia.writeFile(foldFile(), table.concat(list, "\n") .. "\n")
-  render()
-end
-
-local function foldHeadFor(key, title, extras)
-  return foldHead(key, title, not closed[key], function() toggleFold(key) end, extras)
-end
-
 local function loadFavs()
   favs.list(function(list)
     favList = list
@@ -345,7 +287,7 @@ local function favoritesCard()
     local name = dirs.name(p)
     table.insert(rows, ui.row({ key = "fv" .. p, gap = 6, align = "center", padding = 4, radius = 6, border = p == favNow and "primary" or nil, borderWidth = p == favNow and 1 or 0, onHover = function(state)
       if state == "true" then
-        hoverCard, hoverPath = "favs", p
+        hoverPath = p
         showPreview(p)
       end
     end }, {
@@ -357,19 +299,14 @@ local function favoritesCard()
   if #rows == 0 then
     table.insert(rows, ui.label({ text = "No favorites", color = "on_surface_variant" }))
   end
-  local head = foldHeadFor("favorites", "Favorites", {
+  local head = cardHead("Favorites", {
       ui.button({ key = "favadd", glyph = isFav(favNow) and "star-filled" or "star", text = "Add current", variant = isFav(favNow) and "primary" or "ghost", controlSize = "sm", enabled = favNow ~= "" and not isFav(favNow), tooltip = "Add the wallpaper on screen, with the current theme, to the favorites", onClick = addFav }),
     })
-  if closed.favorites then
-    return ui.column(card("favorites"), { head })
-  end
   return ui.column(card("favorites"), {
     head,
     ui.column({ key = "favbox", height = math.min(math.max(#rows, 1), 5) * 38 + 4 }, {
       ui.scroll({ key = "favlist", gap = 0, flexGrow = 1 }, rows),
     }),
-    ui.label({ text = hoverCard == "favs" and hoverPath or "", fontSize = 12, color = "on_surface_variant", maxLines = 1 }),
-    (hoverCard == "favs" and preview) and ui.image({ path = preview, width = 300, height = 170, fit = "contain", radius = 6 }) or ui.box({ height = 0 }),
   })
 end
 
@@ -399,7 +336,7 @@ function render()
     end
     table.insert(rows, ui.row({ key = "r" .. i .. (p == current and "c" or ""), gap = 6, align = "center", padding = 4, radius = 6, border = p == current and "primary" or nil, borderWidth = p == current and 1 or nil, onHover = function(state)
       if state == "true" then
-        hoverCard, hoverPath = "folders", p
+        hoverPath = p
         showPreview(p)
       end
     end }, {
@@ -415,7 +352,7 @@ function render()
   if currentKey then
     revealCurrent = false
   end
-  local slideHead = foldHeadFor("slideshow", "Slideshow  " .. hotkey("mb-slideshow"), {
+  local slideHead = cardHead("Slideshow  " .. hotkey("mb-slideshow"), {
     ui.toggle({ key = "auto", checked = auto, onChange = function(v)
       local want = v == true or v == "true"
       setAuto("enabled", want and "true" or "false", function() auto = want end)
@@ -431,43 +368,45 @@ function render()
       ui.button({ key = "add", glyph = "folder-open", text = "Add folder", variant = "ghost", controlSize = "sm", selected = kbd.sel("add"), onClick = addFolder }),
       ui.button({ key = "close", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
-    ui.column(card("inuse"), closed.inuse and {
-      foldHeadFor("inuse", "Folder in use: " .. (current == "" and "unknown" or dirs.name(current))),
-    } or {
-      foldHeadFor("inuse", "Wallpaper folder in use"),
-      ui.label({ text = current == "" and "unknown" or dirs.name(current), fontSize = 18, fontWeight = "bold", color = "primary", maxLines = 1 }),
-      ui.label({ text = current, fontSize = 11, color = "on_surface_variant", maxLines = 2 }),
-    }),
-    transitionCard(),
-    ui.column(card("slideshow"), closed.slideshow and { slideHead } or {
-      slideHead,
-      ui.row({ gap = 6, align = "center" }, {
-        ui.button({ key = "random", text = "Random", variant = order == "random" and "primary" or "ghost", controlSize = "sm", onClick = function()
-          setAuto("order", '"random"', function() order = "random" end)
-        end }),
-        ui.button({ key = "alpha", text = "Alphabetical", variant = order == "alphabetical" and "primary" or "ghost", controlSize = "sm", onClick = function()
-          setAuto("order", '"alphabetical"', function() order = "alphabetical" end)
-        end }),
-      }),
-      ui.row({ gap = 6, align = "center" }, {
-        ui.label({ text = "Slideshow every", color = "on_surface_variant" }),
-        ui.input({ key = "mins" .. tostring(minutes), value = draft or (minutes and tostring(minutes)) or "", width = 64, controlSize = "sm", frameVisible = true, tooltip = "Minutes between wallpapers", onChange = function(t) draft = t end, onSubmit = setMinutes }),
-        ui.label({ text = "min", color = "on_surface_variant" }),
-        ui.button({ key = "savemins", glyph = "device-floppy", text = "Save", variant = "ghost", controlSize = "sm", onClick = setMinutes }),
-      }),
-    }),
-    favoritesCard(),
     err and ui.label({ text = err, color = "error" }) or note and ui.label({ text = note, color = "primary" }) or ui.box({ height = 0 }),
-    ui.column(card("folders"), closed.folders and {
-      foldHeadFor("folders", "Wallpaper folders"),
-    } or {
-      foldHeadFor("folders", "Wallpaper folders"),
-      current == "" and ui.box({ height = 0 }) or ui.label({ text = currentLabel and ("In use: " .. currentLabel) or "In use: a folder that is not in this list", color = "primary", fontSize = 12, maxLines = 1 }),
-      ui.column({ key = "listbox", height = 220 }, {
-        ui.scroll({ key = "list", gap = 0, flexGrow = 1, revealKey = reveal }, rows),
+    ui.row({ gap = 8, align = "start" }, {
+      ui.column({ gap = 10, flexGrow = 1 }, {
+      ui.column(card("inuse"), {
+        cardHead("Wallpaper folder in use"),
+        ui.label({ text = current == "" and "unknown" or dirs.name(current), fontSize = 18, fontWeight = "bold", color = "primary", maxLines = 1 }),
+        ui.label({ text = current, fontSize = 11, color = "on_surface_variant", maxLines = 2 }),
       }),
-      ui.label({ text = hoverCard == "folders" and hoverPath or "", fontSize = 12, color = "on_surface_variant", maxLines = 1 }),
-      (hoverCard == "folders" and preview) and ui.image({ path = preview, width = 300, height = 170, fit = "contain", radius = 6 }) or ui.box({ height = 0 }),
+      transitionCard(),
+      ui.column(card("slideshow"), {
+        slideHead,
+        ui.row({ gap = 6, align = "center" }, {
+          ui.button({ key = "random", text = "Random", variant = order == "random" and "primary" or "ghost", controlSize = "sm", onClick = function()
+            setAuto("order", '"random"', function() order = "random" end)
+          end }),
+          ui.button({ key = "alpha", text = "Alphabetical", variant = order == "alphabetical" and "primary" or "ghost", controlSize = "sm", onClick = function()
+            setAuto("order", '"alphabetical"', function() order = "alphabetical" end)
+          end }),
+        }),
+        ui.row({ gap = 6, align = "center" }, {
+          ui.label({ text = "Slideshow every", color = "on_surface_variant" }),
+          ui.input({ key = "mins" .. tostring(minutes), value = draft or (minutes and tostring(minutes)) or "", width = 64, controlSize = "sm", frameVisible = true, tooltip = "Minutes between wallpapers", onChange = function(t) draft = t end, onSubmit = setMinutes }),
+          ui.label({ text = "min", color = "on_surface_variant" }),
+          ui.button({ key = "savemins", glyph = "device-floppy", text = "Save", variant = "ghost", controlSize = "sm", onClick = setMinutes }),
+        }),
+      }),
+      }),
+      ui.column({ gap = 10, width = 340 }, {
+        favoritesCard(),
+        ui.column(card("folders"), {
+          cardHead("Wallpaper folders"),
+          current == "" and ui.box({ height = 0 }) or ui.label({ text = currentLabel and ("In use: " .. currentLabel) or "In use: a folder that is not in this list", color = "primary", fontSize = 12, maxLines = 1 }),
+          ui.column({ key = "listbox", height = 220 }, {
+            ui.scroll({ key = "list", gap = 0, flexGrow = 1, revealKey = reveal }, rows),
+          }),
+        }),
+        ui.label({ text = hoverPath or "", fontSize = 12, color = "on_surface_variant", maxLines = 1 }),
+        (preview and ui.image({ path = preview, width = 324, height = 150, fit = "contain", radius = 6 }) or ui.box({ height = 150 })),
+      }),
     }),
   }))
 end
@@ -487,6 +426,8 @@ function onKey(chord, pressed)
 end
 
 function onOpen()
+  hoverPath = nil
+  preview = nil
   revealCurrent = true
   current = dirs.currentSync()
   kbd.clear()
@@ -497,7 +438,6 @@ function onOpen()
   minutes = dirs.intervalSync()
   loadTransition()
   favArmed = nil
-  loadFolds()
   loadFavs()
   err = nil
   note = nil

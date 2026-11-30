@@ -45,7 +45,7 @@ r=${XDG_RUNTIME_DIR:-/tmp}/mb-screenrec/pid
 { [ -f "$p" ] && kill -0 "$(cat "$p")" 2>/dev/null; } && echo iv=1 || echo iv=0
 wlr-randr 2>/dev/null | sed -n 's/^\([^ ][^ ]*\) .*/out=\1/p'
 echo n=$(mb-shots-interval -n 2>/dev/null || echo 0)
-find "$1" "$2" "$3" -maxdepth 1 -type f -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -5 | cut -d' ' -f2-
+find "$1" "$2" "$3" -maxdepth 1 -type f -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -7 | cut -d' ' -f2-
 ]]
 
 local recording = false
@@ -487,6 +487,18 @@ local function settingsBlock()
   return card(rows)
 end
 
+local function previewThumb(path)
+  if not path then
+    return nil
+  end
+  ensureThumb(path)
+  local t = thumbs[path]
+  if t and t ~= "failed" and t ~= "pending" then
+    return t
+  end
+  return nil
+end
+
 local function recentBlock()
   block = "recent-"
   local rows = { heading("Recent") }
@@ -500,9 +512,6 @@ local function recentBlock()
       preview = path
     end
     table.insert(rows, kbtn("rc-" .. path, nextRow(), 1, { text = name, variant = "ghost", controlSize = "sm", contentAlign = "start", onHover = function(state)
-      if not pinned then
-        return
-      end
       hovered = state == "true" and path or nil
       if hovered then
         ensureThumb(path)
@@ -512,13 +521,15 @@ local function recentBlock()
       noctalia.runAsync({ "xdg-open", path })
     end }))
   end
-  -- The preview only fits a pinned window; it would grow the floating panel and make it jump.
-  if preview and pinned then
-    ensureThumb(preview)
-    local t = thumbs[preview]
-    if t and t ~= "failed" and t ~= "pending" then
-      table.insert(rows, ui.image({ path = t, width = 300, height = 170, fit = "contain", radius = 6 }))
+  if pinned then
+    local thumb = previewThumb(preview)
+    if thumb then
+      table.insert(rows, ui.image({ path = thumb, width = 300, height = 170, fit = "contain", radius = 6 }))
     end
+  elseif #recent > 0 then
+    -- Fixed slot below the list: the floating panel keeps its size, so a centred panel does not jump.
+    local thumb = previewThumb(preview or recent[1])
+    table.insert(rows, thumb and ui.image({ path = thumb, width = 324, height = 150, fit = "contain", radius = 6 }) or ui.box({ height = 150 }))
   end
   return card(rows)
 end
@@ -554,11 +565,22 @@ render = function()
     table.insert(titleItems, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
   end
   local title = ui.row({ gap = 6, align = "center" }, titleItems)
-  local body = showSettings and ui.column({ gap = 8 }, { settingsBlock() }) or ui.column({ gap = 8 }, { shotBlock(), intervalBlock(), recBlock(), recentBlock() })
+  local shot, interval, rec, recentCard
+  local body
+  if showSettings then
+    body = ui.column({ gap = 8 }, { settingsBlock() })
+  else
+    shot, interval, rec, recentCard = shotBlock(), intervalBlock(), recBlock(), recentBlock()
+    body = ui.column({ gap = 8 }, { shot, interval, rec, recentCard })
+  end
   if pinned then
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, { title, top, ui.scroll({ gap = 8, flexGrow = 1, key = "list", revealKey = kbd.reveal() and "k-" .. kbd.reveal() or nil }, { body }) }))
   else
-    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, { title, top, body }))
+    local content = body
+    if not showSettings then
+      content = ui.row({ gap = 8, align = "start" }, { ui.column({ gap = 8, flexGrow = 1 }, { shot, interval, rec }), ui.column({ width = 340 }, { recentCard }) })
+    end
+    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, { title, top, content }))
   end
 end
 
