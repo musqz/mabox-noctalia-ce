@@ -15,6 +15,7 @@ local cats, catIndex = {}, 1
 local url, artist, title, newName, status = "", "", "", "", ""
 local nonce, busy, validated = 0, false, nil
 local saving, loaded = false, false
+local gen = 0 -- a new value drops the answer of a check that started before
 local redraw, onAdded = function() end, function() end
 
 local function trim(s)
@@ -40,8 +41,11 @@ local function fetchTitle(force, onValid)
   busy = true
   status = "Checking the URL..."
   redraw()
-  local checked = url
+  local checked, mine = url, gen
   noctalia.runAsync({ "yt-dlp", "--no-playlist", "--no-warnings", "--print", "title", url }, function(result)
+    if mine ~= gen then
+      return
+    end
     busy = false
     if url ~= checked then
       status = ""
@@ -129,6 +133,7 @@ end
 
 -- redrawFn repaints the host; onAddedFn runs after the track is written (the host closes or reloads its lists).
 function M.open(redrawFn, onAddedFn)
+  gen, busy = gen + 1, false
   redraw, onAdded = redrawFn, onAddedFn
   cats, catIndex, saving, loaded = {}, 1, false, false
   local clip = trim(noctalia.clipboardText() or "")
@@ -147,6 +152,11 @@ function M.setCats(list)
       catIndex = i
     end
   end
+end
+
+-- The view is left: a pending check must not add the track afterwards.
+function M.close()
+  gen, busy = gen + 1, false
 end
 
 function M.setStatus(text)

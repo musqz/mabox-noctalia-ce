@@ -41,7 +41,7 @@ elif mode == "check":
             return True
         except urllib.error.URLError as e:
             # mpv plays streams with an expired certificate; the server answered, so it is not dead.
-            return isinstance(e.reason, ssl.SSLCertVerificationError)
+            return isinstance(e.reason, ssl.SSLCertVerificationError) and e.reason.verify_code == 10
         except Exception:
             return False
     urls = json.loads(sys.argv[3])

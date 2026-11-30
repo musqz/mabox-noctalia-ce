@@ -23,8 +23,8 @@ local searchNonce = 0
 local finder = false
 local adding = false -- the Add track view replaces the list, like finder
 local fName, fTag, fResults, fBusy, fFailed = "", "", nil, false, false
-local fGroup = 1 -- index in the group list; 1 is the "Select group" entry, the field for a new name wins when it has text
-local fSelKey, fInKey = 0, 0 -- a new key starts the select on "Select group" and the name field empty again
+local fGroup = 1 -- index in the group list; 1 is the "Add to PyRadio group" entry, the field for a new name wins when it has text
+local fSelKey, fInKey = 0, 0 -- a new key starts the select on "Add to PyRadio group" and the name field empty again
 local fNewGroup = ""
 local fFocus = false
 local fAdding = false
@@ -280,6 +280,7 @@ local function showPlaying()
   end
   local function go(g, c, i)
     finder, adding, query = false, false, ""
+    addtrack.close()
     sel = { src = g[1], name = c.name }
     folded[g[3]] = false
     revealRow = g[1] .. ":" .. c.name .. ":" .. i
@@ -324,6 +325,7 @@ local function showPlaying()
   for i, st in ipairs(fResults or {}) do
     if st.url == playingUrl then
       finder, adding, sel, query = true, false, nil, ""
+      addtrack.close()
       revealRow = "f" .. i
       render()
       return
@@ -964,7 +966,7 @@ local function finderBody()
     }),
     ui.box({ height = 6 }),
     ui.row({ gap = 6, align = "start" }, {
-      -- one of the two decides: choosing a group empties the name field, typing a name puts the select back on "Select group"
+      -- one of the two decides: choosing a group empties the name field, typing a name puts the select back on "Add to PyRadio group"
       ui.select({ key = "fgroup" .. fSelKey, width = 180, options = names, selectedIndex = fGroup - 1, onChange = function(idx)
         fGroup = tonumber(idx) + 1
         fNewGroup = ""
@@ -1033,7 +1035,7 @@ end
 
 local function body()
   if adding then
-    return addtrack.view(function() adding = false render() end)
+    return addtrack.view(function() adding = false addtrack.close() render() end)
   end
   if finder then
     return finderBody()
@@ -1141,6 +1143,7 @@ local function sidebar()
   local items = {}
   local function pick(src, name)
     finder, adding = false, false
+    addtrack.close()
     sel = name and { src = src, name = name } or nil
     query = ""
     render()
@@ -1173,7 +1176,7 @@ local function sidebar()
     return ui.button({ key = key, text = label, glyph = active and "point-filled" or "point", variant = active and "outline" or "ghost", controlSize = "sm", contentAlign = "start", onClick = action })
   end
   table.insert(items, ui.button({ text = "All", variant = (sel == nil and query == "" and not finder and not adding) and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() pick(nil, nil) end }))
-  table.insert(items, ui.button({ text = "Find stations", glyph = "search", variant = finder and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() finder, adding, sel, query, fFocus, fGroup, fNewGroup = true, false, nil, "", true, 1, "" fSelKey += 1 fInKey += 1 render() end }))
+  table.insert(items, ui.button({ text = "Find stations", glyph = "search", variant = finder and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() finder, adding, sel, query, fFocus, fGroup, fNewGroup = true, false, nil, "", true, 1, "" fSelKey += 1 fInKey += 1 addtrack.close() render() end }))
   table.insert(items, ui.button({ text = "Add track", glyph = "plus", variant = adding and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function()
     finder, adding, sel, query = false, true, nil, ""
     addtrack.open(render, function()
@@ -1183,9 +1186,22 @@ local function sidebar()
         render()
       end)
     end)
-    addtrack.setCats(music)
     addtrack.start()
     render()
+    -- read the file again: the list the panel holds may be empty while it loads, and a new category must not clash with an existing one
+    csv.list(function(cats, all)
+      if not adding then
+        return
+      end
+      if not cats then
+        adding = false
+        noctalia.notify("Music", "Could not read the music list")
+      else
+        music, musicAll = cats, all or musicAll
+        addtrack.setCats(cats)
+      end
+      render()
+    end)
   end }))
   local recentActive = sel ~= nil and sel.src == "mine"
   table.insert(items, ui.button({ text = "Recent", glyph = "history", variant = recentActive and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function() pick("mine", "Recent") end }))
@@ -1302,6 +1318,7 @@ render = function()
           query = text
           if text ~= "" then
             finder, adding = false, false
+            addtrack.close()
           end
           render()
         end,
@@ -1347,6 +1364,7 @@ local function onOpen()
   pollTitle(pollGen, 0)
   query = ""
   finder, adding = false, false
+  addtrack.close()
   render()
   csv.radio(function(cats)
     radio = cats or {}
