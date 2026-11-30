@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Make the Recolor and Wallgen panels smaller (940 px wide); Wallgen keeps the tab layout only, and the Wide and Compact switch is gone.
+- Remove the Recolor profiles; saved ones stay in `~/.local/share/mabox-noctalia-ce/recolor-profiles` but are not used.
 - Show the Capture panel in two columns: the *Recent* list (7 files) sits on the right with a preview below it; the Wallpaper folders panel also has two columns with one preview and its cards no longer fold.
 - Add a close button (X) to the Autostart, Bars, Todo, Wallpaper folders and Snippets panels; the pinned Notes window shows its X in the title row.
 - Hide the Fitts icon in the Configs panel when `fittsmon-wl` is not installed.
