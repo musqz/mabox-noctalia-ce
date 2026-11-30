@@ -13,6 +13,7 @@ local hideDone = false
 local sortMode = "date"
 local sortDesc = false
 local addOpen = true
+local listsFold = false
 local archiveView = false
 local tasks = {}
 local doneTasks = {}
@@ -52,6 +53,7 @@ local function loadState()
   sortMode = string.match(raw, "\nsort=(%a+)") or "date"
   sortDesc = string.match(raw, "\ndesc=1") ~= nil
   addOpen = string.match(raw, "\nadd_open=0") == nil
+  listsFold = string.match(raw, "\nlists_fold=1") ~= nil
   savedGroups = {}
   for g in string.gmatch(string.match(raw, "\ngroups=([^\n]*)") or "", "[^,]+") do
     table.insert(savedGroups, g)
@@ -60,7 +62,7 @@ end
 
 local function saveState()
   noctalia.mkdirAll(noctalia.pluginDataDir())
-  noctalia.writeFile(statePath(), "list=" .. list .. "\nhide_done=" .. (hideDone and "1" or "0") .. "\nsort=" .. sortMode .. "\ngroups=" .. table.concat(savedGroups, ",") .. "\ndesc=" .. (sortDesc and "1" or "0") .. "\nadd_open=" .. (addOpen and "1" or "0") .. "\n")
+  noctalia.writeFile(statePath(), "list=" .. list .. "\nhide_done=" .. (hideDone and "1" or "0") .. "\nsort=" .. sortMode .. "\ngroups=" .. table.concat(savedGroups, ",") .. "\ndesc=" .. (sortDesc and "1" or "0") .. "\nadd_open=" .. (addOpen and "1" or "0") .. "\nlists_fold=" .. (listsFold and "1" or "0") .. "\n")
 end
 
 -- Groups are +tags; a group made without a task is kept in the state file so it can be picked later.
@@ -1176,7 +1178,23 @@ local function doneBlock()
 end
 
 local function listPanel()
-  local items = { sideTitle("Lists") }
+  local items = { ui.button({
+    key = "lists-fold",
+    glyph = listsFold and "chevron-right" or "chevron-down",
+    text = listsFold and ("Lists  " .. list) or "Lists",
+    variant = "ghost",
+    controlSize = "sm",
+    contentAlign = "start",
+    tooltip = listsFold and "Show the lists" or "Fold the lists",
+    onClick = function()
+      listsFold = not listsFold
+      saveState()
+      render()
+    end,
+  }) }
+  if listsFold then
+    return items
+  end
   for _, name in ipairs(lists) do
     local pinnedNow = isPinned(name, "date")
     local btn = ui.button({
