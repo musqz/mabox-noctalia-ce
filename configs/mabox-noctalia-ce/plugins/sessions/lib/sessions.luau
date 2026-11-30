@@ -109,7 +109,7 @@ function S.confirm(key, glyph, text, tip, fn)
     end })
 end
 
-function S.row(it)
+function S.row(it, i)
   local name = it.name
   if S.renaming == name then
     local function go()
@@ -129,7 +129,7 @@ function S.row(it)
   end
   local open = S.shown[name]
   local here = S.has(it.ws, S.cur)
-  local row = ui.row({ key = "sr" .. name, gap = 2, align = "center" }, {
+  local row = ui.row({ key = "sr" .. name, gap = 2, align = "center", radius = 6, fill = i % 2 == 0 and "on_surface/0.08" or "on_surface/0" }, {
     S.button("sf" .. name, open and "chevron-down" or "chevron-right", "Show the apps", function()
       S.shown[name] = (not open) or nil
       S.load()
@@ -183,8 +183,8 @@ function S.card()
     table.insert(rows, ui.label({ text = at and ("Now: " .. at .. " (workspace " .. S.cur .. ")") or ("Workspace " .. S.cur .. ", no session"),
       color = at and "primary" or "outline_variant", fontSize = 12 }))
   end
-  for _, it in ipairs(S.list) do
-    table.insert(rows, S.row(it))
+  for i, it in ipairs(S.list) do
+    table.insert(rows, S.row(it, i))
   end
   if #S.list == 0 then
     table.insert(rows, ui.label({ text = "Go to an empty workspace, press New, open the apps, then Save new", color = "on_surface_variant", fontSize = 11, maxLines = 3 }))

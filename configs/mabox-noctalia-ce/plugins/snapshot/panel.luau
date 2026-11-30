@@ -634,7 +634,7 @@ local function excludesView()
   end
   local list = {}
   for i, p in ipairs(shown) do
-    table.insert(list, ui.row({ key = "ex-" .. p, gap = 6, align = "center", height = EX_ROW }, {
+    table.insert(list, ui.row({ key = "ex-" .. p, gap = 6, align = "center", height = EX_ROW, radius = 6, fill = i % 2 == 0 and "on_surface/0.08" or "on_surface/0" }, {
       ui.label({ text = p, fontSize = 11, flexGrow = 1, maxLines = 1 }),
       trashButton(p, p, function() exRemove(p) end),
     }))

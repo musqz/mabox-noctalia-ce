@@ -506,7 +506,7 @@ local function recentBlock()
     table.insert(rows, ui.label({ text = "Nothing yet", color = "on_surface_variant" }))
   end
   local preview = hovered
-  for _, path in ipairs(recent) do
+  for i, path in ipairs(recent) do
     local name = string.match(path, "([^/]+)$") or path
     if not hovered and kbd.sel("rc-" .. path) then
       preview = path
@@ -519,7 +519,7 @@ local function recentBlock()
       render()
     end, onClick = function()
       noctalia.runAsync({ "xdg-open", path })
-    end }))
+    end }, { fill = i % 2 == 0 and "on_surface/0.08" or "on_surface/0" }))
   end
   if pinned then
     local thumb = previewThumb(preview)
