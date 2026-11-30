@@ -181,7 +181,7 @@ local function pictures(b)
     return ui.image({ key = "pi" .. b.name, path = b.picture, width = 420, height = 62, fit = "contain" })
   end
   for i, f in ipairs(b.shots or {}) do
-    table.insert(imgs, ui.image({ key = "im" .. b.name .. i, path = f, width = vertical and 60 or 330, height = vertical and 200 or 52, fit = "contain" }))
+    table.insert(imgs, ui.image({ key = "im" .. b.name .. i, path = f, width = vertical and 44 or 250, height = vertical and 150 or 40, fit = "contain" }))
   end
   if #imgs == 0 then
     return ui.label({ text = b.enabled and "No picture yet. Press the refresh button" or "No picture yet. Switch the bar on, then press the refresh button", color = "on_surface_variant", fontSize = 12 })
@@ -299,15 +299,18 @@ local function stepper(b, spec)
 end
 
 local function sizeRow(b)
-  local items = {}
-  for _, spec in ipairs(SIZES) do
-    table.insert(items, stepper(b, spec))
+  local first, second = {}, {}
+  for i, spec in ipairs(SIZES) do
+    table.insert(i <= 3 and first or second, stepper(b, spec))
   end
-  table.insert(items, ui.button({ key = "szz" .. b.name, glyph = "arrow-back-up", text = "Reset", variant = "ghost", controlSize = "sm", tooltip = "Back to the shipped look of this bar", onClick = function() resetSize(b) end }))
+  table.insert(second, ui.button({ key = "szz" .. b.name, glyph = "arrow-back-up", text = "Reset", variant = "ghost", controlSize = "sm", tooltip = "Back to the shipped look of this bar", onClick = function() resetSize(b) end }))
   if err then
-    table.insert(items, ui.label({ text = err, color = "error", fontSize = 12 }))
+    table.insert(second, ui.label({ text = err, color = "error", fontSize = 12 }))
   end
-  return ui.row({ key = "szrow" .. b.name, gap = 14, align = "center" }, items)
+  return ui.column({ key = "szrow" .. b.name, gap = 6 }, {
+    ui.row({ key = "szr1" .. b.name, gap = 14, align = "center" }, first),
+    ui.row({ key = "szr2" .. b.name, gap = 14, align = "center" }, second),
+  })
 end
 
 local function barCard(b)
