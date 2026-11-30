@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Make the Todo panel smaller (940 px wide) with scrolling columns; the Lists card in it folds.
 - Make the Recolor and Wallgen panels smaller (940 px wide); Wallgen keeps the tab layout only, and the Wide and Compact switch is gone.
 - Remove the Recolor profiles; saved ones stay in `~/.local/share/mabox-noctalia-ce/recolor-profiles` but are not used.
 - Show the Capture panel in two columns: the *Recent* list (7 files) sits on the right with a preview below it; the Wallpaper folders panel also has two columns with one preview and its cards no longer fold.
