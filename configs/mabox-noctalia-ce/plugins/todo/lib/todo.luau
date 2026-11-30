@@ -1582,6 +1582,7 @@ render = function()
       logo(),
       ui.label({ text = "Todo" }),
       ui.label({ text = hotkey("mabox/todo:main"), color = "outline_variant", flexGrow = 1 }),
+      ui.button({ key = "close", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 12, align = "stretch", height = 770 }, {
       ui.column({ width = 240, height = 770 }, { ui.scroll({ flexGrow = 1, key = "side" }, { ui.column({ gap = 8, padding = 4 }, side) }) }),
