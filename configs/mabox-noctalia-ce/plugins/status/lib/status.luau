@@ -285,10 +285,10 @@ end
 local zebraN = 0
 
 local function row(label, value, onClick, warn)
-  zebraN += 1
-  local zebra = zebraN % 2 == 0 and "on_surface/0.08" or "on_surface/0"
   local vlabel = ui.label({ text = value, color = warn and warnColor() or "on_surface_variant" })
   if onClick then
+    zebraN += 1
+    local zebra = zebraN % 2 == 0 and "on_surface/0.08" or "on_surface/0"
     local id = "r-" .. label
     stop(id, nextRow(), 1, onClick)
     return ui.row({ gap = 6, align = "center", radius = 6, fill = zebra }, {
@@ -296,7 +296,7 @@ local function row(label, value, onClick, warn)
       vlabel,
     })
   end
-  return ui.row({ gap = 6, align = "center", padding = 4, radius = 6, fill = zebra }, {
+  return ui.row({ gap = 6, align = "center", padding = 4 }, {
     ui.label({ text = label, flexGrow = 1 }),
     vlabel,
   })
