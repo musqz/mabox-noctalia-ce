@@ -1267,7 +1267,7 @@ local function scopeButton(key, glyph, on, what, flip)
     glyph = glyph,
     variant = on and "primary" or "ghost",
     controlSize = "sm",
-    tooltip = what .. (on and ": searched (click: leave out)" or ": left out (click: search them)"),
+    tooltip = what,
     onClick = function()
       if flip() then
         indexReady = false
@@ -1304,14 +1304,14 @@ end
 
 local function treeSearchRow()
   local scope = ui.row({ gap = 2, align = "center" }, {
-    scopeButton("sfold", "folder", sFolders, "Your places and bookmarks", function()
+    scopeButton("sfold", "folder", sFolders, "Folders & bookmarks", function()
       if sFolders and not sDrives then
         return false
       end
       sFolders = not sFolders
       return true
     end),
-    scopeButton("sdrv", "server", sDrives, "The mounted drives", function()
+    scopeButton("sdrv", "server", sDrives, "Mounted disks", function()
       if sDrives and not sFolders then
         return false
       end
