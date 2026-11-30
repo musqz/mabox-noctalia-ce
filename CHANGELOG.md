@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Alternate the row background in the lists of Autostart, Sessions, Capture, Wallpaper folders, the exclude list, Snippets, Keys, Install, Status and the Music tracks.
+- Keep the Recolor panel at one size: open *Folders* to show the source and output folders, fold them to show the palette; *Folders* starts folded.
+- Put the settings button of the Capture panel in its title row.
 - Put the settings and refresh buttons of the Status panel in its title row, and the edit, fold and usage buttons of the Places panel in its title row.
 - Show every AI agents session on two lines, with the folder under the title, and alternate the row background.
 - Scroll the cards of the Snapshot panel; the panel stays about 690 px high, also in the ISO list and the exclude list.
