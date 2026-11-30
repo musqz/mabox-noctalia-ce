@@ -773,7 +773,7 @@ end
 
 render = function()
   if excl and not explain and not settings and not usb then
-    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), key = "root-excl", gap = 8, padding = 12, height = 780 }, {
+    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), key = "root-excl", gap = 8, padding = 12, height = 660 }, {
       ui.row({ gap = 6, align = "center" }, {
         logo(),
         ui.label({ text = "Exclude list", flexGrow = 1 }),
@@ -796,7 +796,7 @@ render = function()
     return
   end
   if usb and not explain and not settings then
-    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), key = "root-usb", gap = 8, padding = 12 }, {
+    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), key = "root-usb", gap = 8, padding = 12, height = 660 }, {
       ui.row({ gap = 6, align = "center" }, {
         logo(),
         ui.label({ text = "ISOs", flexGrow = 1 }),
@@ -811,7 +811,7 @@ render = function()
         end }),
         ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
-      usbView(),
+      ui.scroll({ key = "usb-page", gap = 10, flexGrow = 1 }, { usbView() }),
     }))
     return
   end
@@ -873,10 +873,11 @@ render = function()
       }))
       table.insert(rows, ui.label({ text = note or (busy and "Reading plan..." or "Build asks for your sudo password in the terminal."), fontSize = 11, color = note and "primary" or "on_surface_variant" }))
     end
-    body = ui.column({ gap = 10 }, rows)
+    body = ui.scroll({ key = "main-scroll", flexGrow = 1 }, { ui.column({ gap = 10, padding = 4 }, rows) })
   end
+  local listed = probed and version ~= nil
   -- A scroll in a content-height panel collapses; a fixed height on the column lets it scroll. The key keeps the fixed height from sticking to the list view.
-  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), key = explain and "root-explain" or "root", gap = 8, padding = 12, height = explain and 780 or nil }, { top, body }))
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), key = explain and "root-explain" or (settings and "root-settings" or (listed and "root" or "root-early")), gap = 8, padding = 12, height = (explain or (not settings and listed)) and 660 or nil }, { top, body }))
 end
 
 function onOpen()

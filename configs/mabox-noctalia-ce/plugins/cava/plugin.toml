@@ -13,6 +13,6 @@ id = "main"
 entry = "panel.luau"
 width = 780
 height = "content"
-max_height = 900
+max_height = 760
 placement = "attached"
 open_near_click = true
