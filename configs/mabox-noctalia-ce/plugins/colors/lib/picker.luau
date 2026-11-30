@@ -566,6 +566,8 @@ render = function()
       ui.row({ gap = 6, align = "center" }, {
         logo(),
         ui.label({ text = "Colors" }),
+        ui.spacer({ flexGrow = 1 }),
+        ring("close", ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("colors", pinned) end })),
       }),
       ui.row({ gap = 6, align = "center" }, {
         ring("pick", ui.button({ glyph = "color-picker", text = "Pick", variant = "primary", controlSize = "sm", tooltip = "Pick from screen", onClick = pickFromScreen })),
@@ -573,7 +575,6 @@ render = function()
         ui.spacer({ flexGrow = 1 }),
         pinned and ui.button({ key = "swap", glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("colors", pinned) end }) or ui.spacer({ width = 0 }),
         pinSide.dockButton("colors", pinned, render),
-        ring("close", ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("colors", pinned) end })),
       }),
       ui.row({ gap = 6, align = "center" }, {
         chooser("action", ACTIONS, actionIndex, 130, function(i)
@@ -602,6 +603,11 @@ render = function()
       logo(),
       ui.label({ text = "Colors" }),
       ui.label({ text = hotkey("mabox/colors:picker"), color = "outline_variant", flexGrow = 1 }),
+      ring("pin", ui.button({ glyph = "pin", variant = "ghost", controlSize = "sm", tooltip = "Pin window", onClick = function()
+        panel.close()
+        pinSide.toggle("colors")
+      end })),
+      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 8, align = "center" }, {
       ring("pick", ui.button({ text = "Pick from screen", glyph = "color-picker", variant = "primary", onClick = pickFromScreen })),
@@ -618,14 +624,6 @@ render = function()
         saveChoice("format", FORMATS[formatIndex])
         render()
       end, 1, 4),
-      pinned and ui.row({ gap = 2 }, {
-        pinSide.panelButton("colors", "picker"),
-        ui.button({ glyph = "x", variant = "ghost", tooltip = "Close", onClick = function() panel.close() end }),
-      })
-        or ring("pin", ui.button({ glyph = "pin", variant = "ghost", tooltip = "Pin window", onClick = function()
-          panel.close()
-          pinSide.toggle("colors")
-        end })),
     }),
     ui.row({ gap = 12, flexGrow = 1 }, {
       ui.column({ gap = 4, width = 160 }, profileButtons),
