@@ -1330,7 +1330,7 @@ local function treeSearchRow()
       glyph = "photo",
       variant = sThumbs and "primary" or "ghost",
       controlSize = "sm",
-      tooltip = sThumbs and "Thumbnails: images only, no names (click: back to the file list)" or "Show thumbnails of the images in open folders",
+      tooltip = sThumbs and "Hide thumbnails" or "Show thumbnails",
       onClick = function()
         sThumbs = not sThumbs
         for path in pairs(expanded) do
@@ -1451,7 +1451,7 @@ local function searchRow()
       searchNonce += 1
       render()
     end }),
-    ui.button({ glyph = "search", variant = "ghost", controlSize = "sm", tooltip = "Open FSearch (Enter: search for the typed text)", onClick = function() fsearch(query) end }),
+    ui.button({ glyph = "search", variant = "ghost", controlSize = "sm", tooltip = "Open FSearch", onClick = function() fsearch(query) end }),
   })
 end
 
