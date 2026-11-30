@@ -12,7 +12,7 @@ local data = nil
 local failed = false
 local query = ""
 local agent = "" -- "" = all agents
-local tab = "sessions" -- sessions | new
+local tab = "new" -- new | sessions
 local selected = nil
 local newAgent = nil
 local showSettings = false
@@ -297,6 +297,7 @@ function render()
 end
 
 local function onOpen()
+  tab = "new"
   query = ""
   selected = nil
   searchNonce += 1
