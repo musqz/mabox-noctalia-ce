@@ -29,7 +29,7 @@ if mode == "durations":
         res = list(pool.map(length, urls))
     print(json.dumps({u: d for u, d in zip(urls, res) if d is not None}))
 elif mode == "check":
-    import http.client, urllib.request
+    import http.client, ssl, urllib.error, urllib.request
     from concurrent.futures import ThreadPoolExecutor
     def alive(url):
         try:
@@ -39,6 +39,9 @@ elif mode == "check":
             return True
         except http.client.BadStatusLine:
             return True
+        except urllib.error.URLError as e:
+            # mpv plays streams with an expired certificate; the server answered, so it is not dead.
+            return isinstance(e.reason, ssl.SSLCertVerificationError) and e.reason.verify_code == 10
         except Exception:
             return False
     urls = json.loads(sys.argv[3])

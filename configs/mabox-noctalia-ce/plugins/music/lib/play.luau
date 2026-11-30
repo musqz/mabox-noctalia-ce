@@ -116,7 +116,7 @@ local function label(artist, title)
   return title
 end
 
--- After delay seconds: onDone(alive, label, path, playing, rawTitle, artist). alive is false when our mpv is gone, which means every entry failed;
+-- After delay seconds: onDone(alive, label, path, playing, rawTitle, artist, duration); duration is nil for a live stream. alive is false when our mpv is gone, which means every entry failed;
 -- path is the url it has loaded and playing is true once it really makes sound (time-pos exists), not while yt-dlp still resolves it.
 -- Other mpv windows (a copied url from C-S-1) have an MPRIS player too, so the player is picked by the title our own mpv reports.
 function M.verify(delay, onDone)
@@ -124,7 +124,7 @@ function M.verify(delay, onDone)
     return "echo '{\"command\":[\"get_property\",\"" .. prop .. "\"]}' | socat - " .. sq(SOCK) .. " 2>/dev/null | sed 's/^/" .. tag .. "/'"
   end
   local cmd = "sleep " .. delay .. "; pgrep -f " .. sq(PATTERN) .. " >/dev/null || { echo __DEAD__; exit 0; }; "
-    .. ask("path", "__PATH__") .. "; " .. ask("time-pos", "__POS__") .. "; " .. ask("media-title", "__MT__") .. "; "
+    .. ask("path", "__PATH__") .. "; " .. ask("time-pos", "__POS__") .. "; " .. ask("media-title", "__MT__") .. "; " .. ask("duration", "__DUR__") .. "; "
     .. "for p in $(playerctl -l 2>/dev/null | grep '^mpv'); do printf '__PL__%s\t' \"$p\"; "
     .. "playerctl -p \"$p\" metadata --format '{{status}}\t{{artist}}\t{{title}}' 2>/dev/null; echo; done"
   noctalia.runAsync({ "sh", "-c", cmd }, function(r)
@@ -153,7 +153,7 @@ function M.verify(delay, onDone)
       end
     end
     chosen = chosen or playingOne or first or { artist = "", title = "" }
-    onDone(true, label(chosen.artist, chosen.title), type(path) == "string" and path or "", prop("__POS__") ~= nil, chosen.title, chosen.artist)
+    onDone(true, label(chosen.artist, chosen.title), type(path) == "string" and path or "", prop("__POS__") ~= nil, chosen.title, chosen.artist, prop("__DUR__"))
   end)
 end
 
