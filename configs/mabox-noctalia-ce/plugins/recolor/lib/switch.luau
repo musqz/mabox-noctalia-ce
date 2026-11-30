@@ -1,21 +1,15 @@
 --!nonstrict
 -- Recolor and Wallgen are panels of one plugin; this header switch moves between them.
--- Wallgen opens in its compact layout on a small screen (the narrowest output is under 1900 px wide) or when you came from it.
 local OPEN = [[noctalia msg panel-close
 sleep 0.2
-t=$1
-if [ "$t" = wallgen ]; then
-  w=$(wlr-randr 2>/dev/null | awk '/current/ { split($1, a, "x"); if (min == "" || a[1] + 0 < min) min = a[1] + 0 } END { print min }')
-  [ "${w:-9999}" -lt 1900 ] && t=wallgen-compact
-fi
-noctalia msg panel-open "mabox/recolor:$t"]]
+noctalia msg panel-open "mabox/recolor:$1"]]
 
 local PANELS = { { "main", "Recolor", "wand" }, { "wallgen", "Wallgen", "sparkles" } }
 
 return function(current)
   local buttons = {}
   for _, p in ipairs(PANELS) do
-    local on = p[1] == current or (p[1] == "wallgen" and current == "wallgen-compact")
+    local on = p[1] == current
     table.insert(buttons, ui.button({
       key = "switch-" .. p[1],
       glyph = p[3],
