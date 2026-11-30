@@ -1,6 +1,6 @@
 pkgbase = mabox-noctalia-ce
 	pkgdesc = Mabox labwc + Noctalia session and default configs (CE)
-	pkgver = 0.12.0
+	pkgver = 0.13.0
 	pkgrel = 1
 	url = https://github.com/musqz/mabox-noctalia-ce
 	install = mabox-noctalia-ce.install
@@ -65,7 +65,7 @@ pkgbase = mabox-noctalia-ce
 	optdepends = pyradio: PyRadio theme template
 	optdepends = python-pywalfox: Firefox theme template
 	optdepends = python-pillow: Places thumbnails the file managers have not made yet
-	source = mabox-noctalia-ce-0.12.0.tar.gz::https://github.com/musqz/mabox-noctalia-ce/archive/refs/tags/v0.12.0.tar.gz
-	sha256sums = d2f136e7fd4665339c913b96de492a6be1e3bacc73e53ec4af26072200730031
+	source = mabox-noctalia-ce-0.13.0.tar.gz::https://github.com/musqz/mabox-noctalia-ce/archive/refs/tags/v0.13.0.tar.gz
+	sha256sums = SKIP
 
 pkgname = mabox-noctalia-ce
