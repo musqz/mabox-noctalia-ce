@@ -9,7 +9,7 @@ local solid = require("./solid.luau")
 
 return function(wide, stay)
   local KEEP = require("./keep.luau")
-  local columns = 2
+  local columns = 1
   local keyWidth = 190
   local binds = {}
   local mode = "basics"
