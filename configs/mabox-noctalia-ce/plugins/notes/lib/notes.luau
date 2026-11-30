@@ -826,6 +826,7 @@ render = function()
         logo(),
         ui.label({ text = "Notes" }),
         ui.label({ text = hotkey("mb-pinned notes"), color = "outline_variant", flexGrow = 1 }),
+        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 6, tooltip = "Close", onClick = function() pinSide.close("notes", pinned) end }),
       }),
       ui.row({ gap = 6, align = "center" }, {
         ui.button({ glyph = "plus", text = "New", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 1, tooltip = "New note in the notes window", onClick = function() openMain("new") end }),
@@ -836,7 +837,6 @@ render = function()
         pinSide.dockButton("notes", pinned, render),
         pinSide.panelButton("notes", "main"),
         ui.button({ glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 5, tooltip = "Move to the other side", onClick = function() pinSide.swap("notes", pinned) end }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 6, tooltip = "Close", onClick = function() pinSide.close("notes", pinned) end }),
       }),
     }
     local bar = colorBar()
