@@ -789,7 +789,11 @@ class Postit(Gtk.Window):
             menu.show_all()
             # A popup stays below the layer surfaces above its parent, so lift this post-it while the menu is open.
             GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
-            menu.connect("hide", lambda _m: GtkLayerShell.set_layer(self, self.layer))
+            def restore(_m):
+                if self.get_window():
+                    GtkLayerShell.set_layer(self, self.layer)
+            menu.connect("hide", restore)
+            menu.connect("deactivate", restore)
             menu.popup_at_pointer(ev)
         elif ev.button == 1:
             self.p0 = (ev.x_root, ev.y_root)
