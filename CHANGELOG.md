@@ -8,6 +8,8 @@
 - Read the length of a playing track from mpv when yt-dlp had none.
 - Reset the Sleep label of the Music panel when the timer ends; the timer takes 1 to 999 minutes.
 - Keep the stethoscope check of the Music panel from sticking on a long list, and count a stream with an expired certificate as alive.
+- Keep post-its on their monitor when a pinned panel opens, and show their right-click menu above the other post-its.
+- Remove the Thumbnails entry from the root menu; gThumb is in Applications.
 
 ## 0.13.0
 - Show Alt Tab and Alt Shift Tab in the Windows keys of the Keys panel.
