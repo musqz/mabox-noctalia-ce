@@ -701,6 +701,7 @@ class Postit(Gtk.Window):
         self.w, self.h = min(self.w, geom.width), min(self.h, geom.height)
 
         GtkLayerShell.init_for_window(self)
+        self.layer = layer
         GtkLayerShell.set_layer(self, layer)
         # -1 ignores other surfaces' exclusive zones; with 0 a docked panel pushes the post-its aside, off the output.
         GtkLayerShell.set_exclusive_zone(self, -1)
@@ -786,6 +787,9 @@ class Postit(Gtk.Window):
                 item.connect("activate", lambda _i, cb=cb: cb and cb())
                 menu.append(item)
             menu.show_all()
+            # A popup stays below the layer surfaces above its parent, so lift this post-it while the menu is open.
+            GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+            menu.connect("hide", lambda _m: GtkLayerShell.set_layer(self, self.layer))
             menu.popup_at_pointer(ev)
         elif ev.button == 1:
             self.p0 = (ev.x_root, ev.y_root)
