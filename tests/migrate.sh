@@ -225,6 +225,7 @@ open(sys.argv[2], "w").write(s.replace(old, """bash -c 'viewnior "$(ls -t "$(mb-
 PY
 migrate; migrate
 [[ $(count "viewnior") == 0 && $(count "gthumb \"\$f\"") == 1 ]] || { echo "FAIL migrate_44: screenshot key"; exit 1; }
+! grep -qs 'command="gthumb"' "$conf/mabox-noctalia-ce/menu.xml" || { echo "FAIL migrate_44: adds a gThumb item to the root menu"; exit 1; }
 valid || { echo "FAIL migrate_44: rc.xml is no longer valid"; exit 1; }
 
 # migrate_45: gThumb gets the wallpaper script once; scripts the user has stay.
