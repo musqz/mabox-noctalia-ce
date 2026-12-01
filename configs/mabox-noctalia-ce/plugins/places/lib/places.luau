@@ -470,7 +470,14 @@ end
 local function unmountDrive(d)
   noctalia.runAsync({ "udisksctl", "unmount", "-b", d.dev }, function(r)
     if r.exitCode ~= 0 then
-      noctalia.runAsync({ "notify-send", "-a", "Places", "Unmount failed", d.name .. ": " .. noctalia.string.trim(r.stderr or "") })
+      -- A busy drive is held open by a program (a file manager showing it, a terminal in it); name them.
+      local who = [[fuser -vm "$1" 2>&1 | awk 'NR>1 && !/kernel/ {print $NF}' | sort -u | paste -sd, -]]
+      noctalia.runAsync({ "sh", "-c", who, "_", d.mount }, function(u)
+        local users = noctalia.string.trim(u.stdout or "")
+        local busy = string.find(r.stderr or "", "busy", 1, true) ~= nil
+        local msg = busy and users ~= "" and ("in use by " .. users .. ". Close it there first.") or noctalia.string.trim(r.stderr or "")
+        noctalia.runAsync({ "notify-send", "-a", "Places", "Unmount failed", d.name .. ": " .. msg })
+      end)
     end
     loadDrives()
   end)
@@ -753,8 +760,11 @@ local function childRows(path, depth, out, tag)
       return
     end
     local cells = { ui.box({ width = depth * 10, height = 0 }) }
+    -- Each open frame takes 10 px of padding and border per side, so deeper pictures shrink to stay inside the panel.
+    local w = math.max(40, math.min(THUMB_W, 124 - 15 * depth))
+    local h = w * THUMB_H // THUMB_W
     for _, t in ipairs(pend) do
-      table.insert(cells, ui.image({ key = "thi" .. tag .. t.full, path = thumbOf[t.full], width = THUMB_W, height = THUMB_H, fit = "contain", radius = 4, onClick = function() openFile({ path = t.full }) end }))
+      table.insert(cells, ui.image({ key = "thi" .. tag .. t.full, path = thumbOf[t.full], width = w, height = h, fit = "contain", radius = 4, onClick = function() openFile({ path = t.full }) end }))
     end
     table.insert(rows, ui.row({ key = "tg" .. tag .. pend[1].full, gap = 4, align = "center", padding = 2, fill = stripe(pend[1].at), radius = 6 }, cells))
     pend = {}
