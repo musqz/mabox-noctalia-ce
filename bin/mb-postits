@@ -702,6 +702,8 @@ class Postit(Gtk.Window):
 
         GtkLayerShell.init_for_window(self)
         GtkLayerShell.set_layer(self, layer)
+        # -1 ignores other surfaces' exclusive zones; with 0 a docked panel pushes the post-its aside, off the output.
+        GtkLayerShell.set_exclusive_zone(self, -1)
         GtkLayerShell.set_namespace(self, "mb-postits")
         GtkLayerShell.set_monitor(self, mon)
         GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.ON_DEMAND)
