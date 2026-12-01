@@ -5,10 +5,10 @@
 - Add an *Add track* item to the Music panel; the URL on the clipboard is filled in and the track goes into a category of the mb-music list.
 - Copy the link of the playing track with a right click on the globe button of the Music panel.
 - Read the length of a playing track from mpv when yt-dlp had none.
-- Reset the Sleep label of the Music panel when the timer ends; the timer takes 1 to 999 minutes.
+- Reset the Sleep label of the Music panel when the timer ends.
 - Keep the stethoscope check of the Music panel from sticking on a long list, and count a stream with an expired certificate as alive.
 - Keep post-its on their monitor when a pinned panel opens, and show their right-click menu above the other post-its.
-- Remove the Thumbnails entry from the root menu; gThumb is in Applications.
+- Remove the Thumbnails entry from the root menu.
 
 ## 0.13.0
 - Show Alt Tab and Alt Shift Tab in the Windows keys of the Keys panel.
