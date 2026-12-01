@@ -9,6 +9,8 @@
 - Keep the stethoscope check of the Music panel from sticking on a long list, and count a stream with an expired certificate as alive.
 - Keep post-its on their monitor when a pinned panel opens, and show their right-click menu above the other post-its.
 - Remove the Thumbnails entry from the root menu.
+- Fit the thumbnails of the Places panel inside deep subfolders.
+- Name the programs that keep a drive from unmounting in the Places panel.
 
 ## 0.13.0
 - Show Alt Tab and Alt Shift Tab in the Windows keys of the Keys panel.
