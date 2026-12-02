@@ -142,6 +142,9 @@
     <item label="Notes pinned" icon="accessories-text-editor">
       <action name="Execute" command="mb-pinned notes" />
     </item>
+    <item label="Postits" icon="face-smile-big">
+      <action name="Execute" command="mb-postits --front" />
+    </item>
     <separator />
     <item label="Places" icon="folder">
       <action name="Execute" command="noctalia msg panel-toggle mabox/places:main" />
