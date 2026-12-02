@@ -6,7 +6,7 @@ What the Noctalia CE session adds on top of Mabox, and how to use it. Hotkeys: [
 
 `C-W-c` opens the Configs panel: quick access to the settings and config files of the session. Each card opens and closes with its header.
 
-<p align="center"><a href="img/configs.png"><img src="img/thumb/configs.png" alt="Configs panel"></a></p>
+<p align="center"><a href="img/configs.png"><img style="margin: 8px" src="img/thumb/configs.png" alt="Configs panel, Pinned windows open"></a> <a href="img/configs-2.png"><img style="margin: 8px" src="img/thumb/configs-2.png" alt="Configs panel, Widgets and Power open"></a></p>
 
 - *labwc* and *Noctalia* at the top reload that config.
 - *Pinned windows*: pick Left or Right for the panels you pin (Colors, Notes, Status, Configs, Places, Crypto).
@@ -125,7 +125,11 @@ One palette drives everything. Change it in the Noctalia settings or with the wa
 
 `A-Space`. Entries: favorites, Mabox Config (settings, control center, wallpaper, edit and reload labwc), applications, running windows, screenshot, screen recording, converter.
 
-<p align="center"><a href="img/root-menu.png"><img src="img/thumb/root-menu.png" alt="Root menu with the Tools noctalia ce submenu"></a></p>
+<p align="center"><a href="img/root-menu-mabox.png"><img style="margin: 8px" src="img/thumb/root-menu-mabox.png" alt="Root menu with the Mabox noctalia ce submenu"></a> <a href="img/root-menu.png"><img style="margin: 8px" src="img/thumb/root-menu.png" alt="Root menu with the Tools noctalia ce submenu"></a></p>
+
+*Reset configs* (Mabox noctalia ce submenu) compares your rc.xml, menu, autostart, environment, themerc and shutdown with the shipped defaults and restores the ones you pick.
+
+<p align="center"><a href="img/reset-configs.png"><img src="img/thumb/reset-configs.png" alt="Reset configs panel"></a></p>
 
 Converter: pick a preset, then files; output lands next to the source and never overwrites. Video to MP4 / WebM / MKV / GIF, audio extraction, image formats.
 

@@ -2,7 +2,7 @@
 
 Folders, drives, bookmarks and recent files in one narrow panel. Pinned at the screen edge it is the sidebar of your file manager.
 
-<p align="center"><a href="img/places-pinned.png"><img src="img/places-pinned.png" alt="Places as a pinned window with the Quick card open and the other cards folded"></a></p>
+<p align="center"><a href="img/places-pinned.png"><img src="img/thumb/places-pinned.png" alt="Places as a pinned window with the Quick card, an open folder and image thumbnails"></a></p>
 
 | Key | Tool |
 |---|---|

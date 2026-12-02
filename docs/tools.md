@@ -40,6 +40,10 @@ Panels, widgets and scripts that Noctalia CE adds. Keys: [keys.md](keys.md).
 <tr>
 <td><a href="img/places.png"><img src="img/thumb/places.png" alt="Places panel"></a><br>Places</td>
 <td><a href="img/colors-pinned.png"><img src="img/thumb/colors-pinned.png" alt="Colors panel as a pinned window"></a><br>Colors, pinned</td>
+<td><a href="img/crypto.png"><img src="img/thumb/crypto.png" alt="Crypto panel"></a><br>Crypto</td>
+</tr>
+<tr>
+<td><a href="img/equalizer.png"><img src="img/thumb/equalizer.png" alt="Equalizer panel"></a><br>Equalizer</td>
 </tr>
 </table>
 

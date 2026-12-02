@@ -87,20 +87,20 @@ rm -rf ~/.config/mabox-noctalia-ce
 <table>
 <tr>
 <td><a href="docs/desktop-2.png"><img alt="Noctalia CE desktop, second view" src="docs/desktop-2.png" width="420" /></a></td>
-<td><a href="docs/desktop-recolor-2.png"><img alt="Noctalia CE desktop with the Colors window and the Recolor panel" src="docs/desktop-recolor-2.png" width="420" /></a></td>
+<td><a href="docs/desktop-recolor-3.png"><img alt="Noctalia CE desktop with the Colors window and the Recolor panel" src="docs/desktop-recolor-3.png" width="420" /></a></td>
 </tr>
 </table>
 
 <table>
 <tr>
 <td><a href="docs/desktop-bars-opacity.png"><img alt="Noctalia CE desktop with the Bars panel and the size and opacity steppers of a bar" src="docs/desktop-bars-opacity.png" width="420" /></a></td>
-<td><a href="docs/desktop-places.png"><img alt="Noctalia CE desktop with the Places panel showing image thumbnails next to gThumb" src="docs/desktop-places.png" width="420" /></a></td>
+<td><a href="docs/desktop-places-2.png"><img alt="Noctalia CE desktop with the Places panel showing image thumbnails next to gThumb" src="docs/desktop-places-2.png" width="420" /></a></td>
 </tr>
 </table>
 
 <table>
 <tr>
-<td><a href="docs/desktop-music.png"><img alt="Noctalia CE desktop with the Music panel and a radio stream playing, light theme" src="docs/desktop-music.png" width="420" /></a></td>
+<td><a href="docs/desktop-music-2.png"><img alt="Noctalia CE desktop with the Music panel and a radio stream playing, light theme" src="docs/desktop-music-2.png" width="420" /></a></td>
 <td><a href="docs/desktop-wallgen.png"><img alt="Noctalia CE desktop with the Wallgen panel open" src="docs/desktop-wallgen.png" width="420" /></a></td>
 </tr>
 </table>
