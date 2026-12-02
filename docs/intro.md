@@ -2,7 +2,16 @@
 
 Mabox Noctalia CE is a labwc session for Mabox Linux with the Noctalia shell: a bar, a launcher and panels for the Mabox tools.
 
-![The desktop with the session menu, the system info widget, the hotkey widget and polaroids](desktop-session.png)
+<table>
+<tr>
+<td><a href="desktop-session.png"><img src="desktop-session.png" alt="The desktop with the session menu, the system info widget, the hotkey widget and polaroids"></a></td>
+<td><a href="desktop-music-2.png"><img src="desktop-music-2.png" alt="The desktop with the Music panel"></a></td>
+</tr>
+<tr>
+<td><a href="desktop-recolor-3.png"><img src="desktop-recolor-3.png" alt="The desktop with the Recolor panel"></a></td>
+<td><a href="desktop-places-2.png"><img src="desktop-places-2.png" alt="The desktop with the Configs, System and Places panels"></a></td>
+</tr>
+</table>
 
 - [Guide](guide.md): configs, system info, bar, theme, root menu, wallpaper and power.
 - [Keys](keys.md): the hotkeys and how to change them.
