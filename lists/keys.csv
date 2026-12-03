@@ -78,8 +78,10 @@ W-KP_6,Windows,0,Snap right (press again: 1/3 then 2/3 width)
 W-KP_1,Windows,0,Snap bottom left (press again: 1/3 then 2/3 width)
 W-KP_2,Windows,0,Snap bottom half (press again: 1/3 centred)
 W-KP_3,Windows,0,Snap bottom right (press again: 1/3 then 2/3 width)
-W-1,Workspaces,1,Previous workspace
-W-2,Workspaces,1,Next workspace
+W-1,Workspaces,1,Workspace 1 (again: back to the previous one)
+W-2,Workspaces,1,Workspace 2 (again: back to the previous one)
+W-3,Workspaces,0,Workspace 3 (again: back to the previous one)
+W-4,Workspaces,0,Workspace 4 (again: back to the previous one)
 W-S-1,Workspaces,0,Send window to the previous workspace
 W-S-2,Workspaces,0,Send window to the next workspace
 C-A-Right,Workspaces,0,Send window to the next workspace
