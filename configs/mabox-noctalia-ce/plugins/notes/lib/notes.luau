@@ -644,10 +644,6 @@ local function searchBox()
   })
 end
 
-local function titleShown(n)
-  return editField == "title" or noctalia.string.trim(n.name or "") ~= ""
-end
-
 -- alt+1..9 pick a color in the same order, alt+0 clears it.
 local function editorDots(n)
   local cells = {}
@@ -671,29 +667,22 @@ local function editor()
       end }),
       ui.label({ text = prettyDate(n.id), color = "on_surface_variant" }),
       ui.spacer({ flexGrow = 1 }),
-      not titleShown(n) and ui.button({ text = "Title", variant = "ghost", controlSize = "sm", tooltip = "Add a title (alt+s)", onClick = function()
-        editField = "title"
-        editNonce += 1
-        render()
-      end }) or ui.spacer({ width = 0 }),
       ui.button({ glyph = "copy", text = "Copy", variant = "ghost", controlSize = "sm", selected = editField == "head" and editHead == 2, onClick = function() copyNote({ body = n.body, title = displayTitle(n) }) end }),
       ui.button({ glyph = "trash", text = "Delete", variant = "ghost", controlSize = "sm", selected = editField == "head" and editHead == 3, onClick = deleteNote }),
     }),
     ui.row({ gap = 6, align = "center" }, editorDots(n)),
   }
-  if titleShown(n) then
-    table.insert(items, ui.row({ gap = 6, align = "center" }, {
-      ui.label({ text = "Title", color = "on_surface_variant", width = 40 }),
-      ui.input({ key = "title" .. n.id .. editNonce, focus = editField == "title", value = n.name or "", placeholder = "default: first line", controlSize = "sm", flexGrow = 1, onChange = function(text)
-        n.name = text
-        saveNote(n)
-      end, onSubmit = function()
-        editField = "body"
-        editNonce += 1
-        render()
-      end }),
-    }))
-  end
+  table.insert(items, ui.row({ gap = 6, align = "center" }, {
+    ui.label({ text = "Title", color = "on_surface_variant", width = 40 }),
+    ui.input({ key = "title" .. n.id .. editNonce, focus = editField == "title", value = n.name or "", placeholder = "default: first line", controlSize = "sm", flexGrow = 1, onChange = function(text)
+      n.name = text
+      saveNote(n)
+    end, onSubmit = function()
+      editField = "body"
+      editNonce += 1
+      render()
+    end }),
+  }))
   table.insert(items, ui.input({ key = "body" .. n.id .. editNonce, value = n.body, placeholder = "Write a note", multiline = true, focus = editField == "body", flexGrow = 1, onChange = function(text)
       n.body = text
       saveNote(n)
@@ -1063,7 +1052,7 @@ local function onKey(chord)
       end
       return
     end
-    local rows = titleShown(current) and { "head", "colors", "title", "body" } or { "head", "colors", "body" }
+    local rows = { "head", "colors", "title", "body" }
     local at = #rows
     for i, r in ipairs(rows) do
       if r == editField then
