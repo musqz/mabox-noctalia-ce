@@ -135,6 +135,7 @@ class Note:
 
     def __init__(self, path):
         self.path, self.timer, self.dirty, self.loading, self.on_reload = path, 0, False, False, None
+        self.row_w = 0
         self.view = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, left_margin=6, right_margin=6)
         self.buf = self.view.get_buffer()
         self.widget = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
@@ -143,6 +144,7 @@ class Note:
         self.buf.connect("changed", self.on_changed)
         self.view.drag_dest_add_uri_targets()
         self.view.connect("drag-data-received", self.on_drop)
+        self.view.connect("size-allocate", self.on_width)
         self.view.connect("focus-out-event", lambda *_: self.save() or False)
         self.monitor = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.NONE, None)
         self.monitor.connect("changed", self.on_disk)
@@ -158,8 +160,14 @@ class Note:
         self.dirty = False
         self.show_images()
 
+    def on_width(self, view, alloc):
+        w = alloc.width - 16
+        if w > THUMB_W and w != self.row_w:
+            self.row_w = w
+            GLib.idle_add(self.show_images)
+
     def show_images(self):
-        """Thumbnail after every ![](path) line; pixbufs are not part of get_text, so saves keep the text only."""
+        """Thumbnail under every ![](path) line; pixbufs are not part of get_text, so saves keep the text only."""
         self.loading = True
         it = self.buf.get_start_iter()
         while not it.is_end():
@@ -181,7 +189,11 @@ class Note:
                 pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(os.path.expanduser(m.group(1)), THUMB_W, THUMB_H, True)
             except GLib.Error:
                 continue
-            self.buf.insert_pixbuf(end, pb)
+            # padded to the row width so the thumbnail always wraps under its text line
+            row = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, max(self.row_w, pb.get_width()), pb.get_height())
+            row.fill(0)
+            pb.copy_area(0, 0, pb.get_width(), pb.get_height(), row, 0, 0)
+            self.buf.insert_pixbuf(end, row)
         self.loading = False
 
     def on_drop(self, view, ctx, x, y, data, info, time):
