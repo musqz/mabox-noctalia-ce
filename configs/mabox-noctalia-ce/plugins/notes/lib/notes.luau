@@ -45,6 +45,9 @@ local selCursor = 1
 local current = nil
 local expanded = {}
 local selecting = false
+local moving = false -- arrows on every row
+local recolor = false -- select mode with colour dots instead of move and delete
+local recolorPick -- set below applyColor: a dot click in recolor mode
 local selected = {}
 local confirming = false
 local lastSnapshot = {}
@@ -409,6 +412,10 @@ local function setColor(n, name)
   render()
 end
 
+local function rowArrows()
+  return not selecting and not isFiltered() and moving
+end
+
 -- Keyboard stops of a note: the header buttons.
 local function noteControls(n)
   local head = {}
@@ -419,7 +426,7 @@ local function noteControls(n)
   if not pinned then
     table.insert(head, "copy")
   end
-  if not selecting and not isFiltered() then
+  if rowArrows() then
     table.insert(head, "up")
     table.insert(head, "down")
   end
@@ -471,7 +478,7 @@ local function noteItem(key, n, detail)
       end }),
     }))
   end
-  if not selecting and not isFiltered() then
+  if rowArrows() then
     table.insert(head, ui.button({ glyph = "arrow-up", variant = "ghost", controlSize = "sm", selected = cur == "up", tooltip = "Move up", onClick = function() moveNotes({ [n.id] = true }, "up") end }))
     table.insert(head, ui.button({ glyph = "arrow-down", variant = "ghost", controlSize = "sm", selected = cur == "down", tooltip = "Move down", onClick = function() moveNotes({ [n.id] = true }, "down") end }))
   end
@@ -576,7 +583,15 @@ local function colorOnScreen(name)
 end
 
 local function colorBar()
-  local dots = dotColors()
+  local usedDots = dotColors()
+  local dots = usedDots
+  local inUse = {}
+  for _, c in ipairs(usedDots) do
+    inUse[c.name] = true
+  end
+  if recolor then
+    dots = COLORS
+  end
   if #dots == 0 then
     return nil
   end
@@ -585,10 +600,16 @@ local function colorBar()
   for i, c in ipairs(dots) do
     local on = colorFilter[c.name]
     local ring = zone == "dots" and i == dotCursor
-    local size = ring and 24 or 18
-    local dot = { key = "cf" .. c.name, width = size, height = size, radius = size // 2, fill = c.hex, border = "on_surface", borderWidth = ring and 3 or (on and 2 or 0), opacity = (on or not any) and 1 or 0.4, tooltip = on and ("Untick " .. c.name) or ("Show only " .. c.name), onClick = function() toggleColor(c.name) end }
+    local small = recolor and not inUse[c.name]
+    local size = ring and 24 or (small and 10 or 18)
+    local dot = { key = "cf" .. c.name, width = size, height = size, radius = size // 2, fill = c.hex, border = "on_surface", borderWidth = ring and 3 or (on and 2 or 0), opacity = (on or not any) and 1 or 0.4, onClick = function() toggleColor(c.name) end }
+    if recolor then
+      dot.borderWidth = 0
+      dot.opacity = 1
+      dot.onClick = function() recolorPick(c.name) end
+    end
     local desk = colorAllOnScreen(c.name)
-    local under = (pinned or selecting) and ui.button({
+    local under = small and ui.box({ key = "cs" .. c.name, width = 14, height = 16 }) or (pinned or selecting) and ui.button({
       key = "cd" .. c.name .. (desk and "1" or "0"),
       glyph = desk and "minus" or "circle-filled",
       glyphSize = 8,
@@ -623,10 +644,6 @@ local function searchBox()
   })
 end
 
-local function titleShown(n)
-  return editField == "title" or noctalia.string.trim(n.name or "") ~= ""
-end
-
 -- alt+1..9 pick a color in the same order, alt+0 clears it.
 local function editorDots(n)
   local cells = {}
@@ -650,29 +667,22 @@ local function editor()
       end }),
       ui.label({ text = prettyDate(n.id), color = "on_surface_variant" }),
       ui.spacer({ flexGrow = 1 }),
-      not titleShown(n) and ui.button({ text = "Title", variant = "ghost", controlSize = "sm", tooltip = "Add a title (alt+s)", onClick = function()
-        editField = "title"
-        editNonce += 1
-        render()
-      end }) or ui.spacer({ width = 0 }),
       ui.button({ glyph = "copy", text = "Copy", variant = "ghost", controlSize = "sm", selected = editField == "head" and editHead == 2, onClick = function() copyNote({ body = n.body, title = displayTitle(n) }) end }),
       ui.button({ glyph = "trash", text = "Delete", variant = "ghost", controlSize = "sm", selected = editField == "head" and editHead == 3, onClick = deleteNote }),
     }),
     ui.row({ gap = 6, align = "center" }, editorDots(n)),
   }
-  if titleShown(n) then
-    table.insert(items, ui.row({ gap = 6, align = "center" }, {
-      ui.label({ text = "Title", color = "on_surface_variant", width = 40 }),
-      ui.input({ key = "title" .. n.id .. editNonce, focus = editField == "title", value = n.name or "", placeholder = "default: first line", controlSize = "sm", flexGrow = 1, onChange = function(text)
-        n.name = text
-        saveNote(n)
-      end, onSubmit = function()
-        editField = "body"
-        editNonce += 1
-        render()
-      end }),
-    }))
-  end
+  table.insert(items, ui.row({ gap = 6, align = "center" }, {
+    ui.label({ text = "Title", color = "on_surface_variant", width = 40 }),
+    ui.input({ key = "title" .. n.id .. editNonce, focus = editField == "title", value = n.name or "", placeholder = "default: first line", controlSize = "sm", flexGrow = 1, onChange = function(text)
+      n.name = text
+      saveNote(n)
+    end, onSubmit = function()
+      editField = "body"
+      editNonce += 1
+      render()
+    end }),
+  }))
   table.insert(items, ui.input({ key = "body" .. n.id .. editNonce, value = n.body, placeholder = "Write a note", multiline = true, focus = editField == "body", flexGrow = 1, onChange = function(text)
       n.body = text
       saveNote(n)
@@ -695,6 +705,7 @@ local function deleteSelected()
   selected = {}
   confirming = false
   selecting = false
+  recolor = false
   if zone == "sel" then
     zone = "list"
   end
@@ -745,7 +756,50 @@ local function selectActions()
   }
 end
 
-local function selectBar()
+local function applyColor(name)
+  for _, n in ipairs(notes) do
+    if selected[n.id] then
+      n.color = name
+      saveNote(n)
+    end
+  end
+  if name then
+    lastColor = name
+  end
+  render()
+end
+
+recolorPick = function(name)
+  if countSelected() > 0 then
+    applyColor(name)
+  end
+end
+
+local function recolorBar()
+  local cells = {
+    ui.button({ text = "All", variant = "ghost", controlSize = "sm", onClick = function()
+      for _, n in ipairs(notes) do
+        if visible(n) then
+          selected[n.id] = true
+        end
+      end
+      render()
+    end }),
+    ui.button({ text = "None", variant = "ghost", controlSize = "sm", onClick = function()
+      selected = {}
+      render()
+    end }),
+  }
+  local any = countSelected() > 0
+  table.insert(cells, ui.spacer({ flexGrow = 1 }))
+  table.insert(cells, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", enabled = any, tooltip = "Remove the colour of the selected notes", onClick = function() applyColor(nil) end }))
+  return ui.row({ gap = 3, align = "center" }, cells)
+end
+
+local function selectBar(compact)
+  if recolor then
+    return recolorBar()
+  end
   local count = countSelected()
   local act = selectActions()
   local function on(i) return zone == "sel" and selCursor == i end
@@ -760,7 +814,7 @@ local function selectBar()
     ui.button({ glyph = "arrow-bar-down", variant = "ghost", controlSize = "sm", tooltip = "Move to bottom", enabled = movable, selected = on(6), onClick = act[6] }),
     ui.button({
       glyph = "trash",
-      text = confirming and `Confirm delete ({count})` or `Delete ({count})`,
+      text = confirming and (compact and `Sure? {count}` or `Confirm delete ({count})`) or (compact and `{count}` or `Delete ({count})`),
       variant = "destructive",
       controlSize = "sm",
       enabled = count > 0,
@@ -804,6 +858,9 @@ local function toggleSelect()
     selecting = not selecting
   end
   selCursor = 1
+  if not selecting then
+    recolor = false
+  end
   if not selecting and zone == "sel" then
     zone = "list"
   end
@@ -817,6 +874,51 @@ local function pinWindow()
   finishEdit()
   panel.close()
   pinSide.toggle("notes")
+end
+
+-- The three tool buttons; the mouse and the side zone of the keyboard share them.
+local function binClick()
+  if current then
+    finishEdit()
+  end
+  if selecting and recolor then
+    recolor = false
+    confirming = false
+    render()
+  else
+    toggleSelect()
+  end
+end
+
+local function paletteClick()
+  if current then
+    finishEdit()
+  end
+  if selecting and recolor then
+    toggleSelect()
+  else
+    if not selecting then
+      toggleSelect()
+    end
+    recolor = true
+    confirming = false
+    render()
+  end
+end
+
+local function moveClick()
+  moving = not moving
+  resetControl()
+  render()
+end
+
+local function toolRow(on)
+  on = on or function() return false end
+  return ui.row({ gap = 6, align = "center" }, {
+    ui.button({ key = "pbin", glyph = "trash", variant = selecting and not recolor and "primary" or "ghost", controlSize = "sm", selected = on(3), tooltip = "Select notes to delete or move", onClick = binClick }),
+    ui.button({ key = "pcolor", glyph = "palette", variant = selecting and recolor and "primary" or "ghost", controlSize = "sm", selected = on(4), tooltip = "Select notes and give them a colour", onClick = paletteClick }),
+    ui.button({ key = "pmove", glyph = "arrows-up-down", variant = moving and "primary" or "ghost", controlSize = "sm", selected = on(5), enabled = not selecting and not isFiltered(), tooltip = "Arrows on every note", onClick = moveClick }),
+  })
 end
 
 render = function()
@@ -835,7 +937,6 @@ render = function()
         ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 4, tooltip = "Reload", onClick = reload }),
         ui.spacer({ flexGrow = 1 }),
         pinSide.dockButton("notes", pinned, render),
-        pinSide.panelButton("notes", "main"),
         ui.button({ glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 5, tooltip = "Move to the other side", onClick = function() pinSide.swap("notes", pinned) end }),
       }),
     }
@@ -843,7 +944,11 @@ render = function()
     if bar then
       table.insert(children, bar)
     end
+    if selecting then
+      table.insert(children, selectBar(true))
+    end
     table.insert(children, ui.scroll({ gap = 0, flexGrow = 1, key = "list", revealKey = cursorId and ("n" .. cursorId) or nil }, noteRows()))
+    table.insert(children, toolRow())
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, children))
     return
   end
@@ -851,8 +956,7 @@ render = function()
   local function onSide(i) return zone == "side" and sideCursor == i end
   local side = {}
   table.insert(side, ui.button({ text = "New note", glyph = "plus", variant = "ghost", contentAlign = "start", selected = onSide(1), onClick = createNote }))
-  table.insert(side, ui.button({ text = "Select", glyph = "square-check", variant = selecting and "primary" or "ghost", contentAlign = "start", selected = onSide(2), onClick = toggleSelect }))
-  table.insert(side, ui.button({ text = openMode == "editor" and "Open: editor" or "Open: list", glyph = openMode == "editor" and "pencil" or "list", variant = "ghost", contentAlign = "start", selected = onSide(3), tooltip = "Click on a note: edit it or show its text in the list", onClick = toggleMode }))
+  table.insert(side, ui.button({ text = openMode == "editor" and "Open: editor" or "Open: list", glyph = openMode == "editor" and "pencil" or "list", variant = "ghost", contentAlign = "start", selected = onSide(2), tooltip = "Click on a note: edit it or show its text in the list", onClick = toggleMode }))
 
   local right
   if current then
@@ -880,7 +984,7 @@ render = function()
       ui.button({ key = "close", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 12, flexGrow = 1 }, {
-      ui.column({ gap = 4, width = 160 }, side),
+      ui.column({ gap = 4, width = 160 }, { ui.column({ gap = 4, flexGrow = 1 }, side), toolRow(onSide) }),
       ui.column({ gap = 8, flexGrow = 1 }, right),
     }),
   }))
@@ -901,6 +1005,8 @@ local function open(context)
   focusSearch = false
   current = nil
   selecting = false
+  recolor = false
+  moving = false
   selected = {}
   confirming = false
   colorFilter = {}
@@ -962,7 +1068,7 @@ local function onKey(chord)
       end
       return
     end
-    local rows = titleShown(current) and { "head", "colors", "title", "body" } or { "head", "colors", "body" }
+    local rows = { "head", "colors", "title", "body" }
     local at = #rows
     for i, r in ipairs(rows) do
       if r == editField then
@@ -1019,7 +1125,7 @@ local function onKey(chord)
       table.insert(list, n)
     end
   end
-  local dots = #dotColors()
+  local dots = recolor and #COLORS or #dotColors()
   local cursorNote
   for _, n in ipairs(list) do
     if n.id == cursorId then
@@ -1040,7 +1146,7 @@ local function onKey(chord)
       acts = a
     end
     if zone == "side" then
-      sideCursor = math.max(1, math.min(3, sideCursor + step))
+      sideCursor = math.max(1, math.min(5, sideCursor + step))
     elseif #acts > 0 and ((step == 1 and itemRow == 1) or (step == -1 and itemRow == 2)) then
       if step == 1 then
         itemRow = 2
@@ -1121,16 +1227,23 @@ local function onKey(chord)
       actions[topCursor]()
       return
     elseif zone == "side" then
-      local actions = { createNote, toggleSelect, toggleMode }
+      local actions = { createNote, toggleMode, binClick, paletteClick, moveClick }
       actions[sideCursor]()
       return
     elseif zone == "sel" then
+      if recolor and selCursor > 2 then
+        return
+      end
       selectActions()[selCursor]()
       return
     elseif zone == "dots" then
-      local c = dotColors()[dotCursor]
+      local c = (recolor and COLORS or dotColors())[dotCursor]
       if c then
-        toggleColor(c.name)
+        if recolor then
+          recolorPick(c.name)
+        else
+          toggleColor(c.name)
+        end
       end
       return
     end
