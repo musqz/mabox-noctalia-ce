@@ -14,6 +14,7 @@
 - Go to workspace 1 to 4 with `W-1` to `W-4`; a second press goes back to the previous workspace.
 - Remove the Converter submenu and the Exit item from the root menu; convert from the Luciole scripts and log out from the Session menu.
 - Replace a hide word of the System panel by a label of your own with `word=label`, e.g. `jane=username_foo` gives `<username_foo>`.
+- Close all post-its with the ✕ in the top-right corner of the screen.
 
 ## 0.13.0
 - Show Alt Tab and Alt Shift Tab in the Windows keys of the Keys panel.
