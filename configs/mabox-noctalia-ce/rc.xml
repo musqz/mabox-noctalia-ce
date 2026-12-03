@@ -103,8 +103,11 @@
     <keybind key="W-A-C-F6"><action name="GoToDesktop" to="6"/></keybind>
 
     <!-- Wallpaper -->
-    <keybind key="W-2"><action name="Execute" command="noctalia msg workspace-switch next"/></keybind>
-    <keybind key="W-1"><action name="Execute" command="noctalia msg workspace-switch prev"/></keybind>
+    <!-- Workspaces: a second press goes back to the previous one -->
+    <keybind key="W-1"><action name="GoToDesktop" to="1" toggle="yes"/></keybind>
+    <keybind key="W-2"><action name="GoToDesktop" to="2" toggle="yes"/></keybind>
+    <keybind key="W-3"><action name="GoToDesktop" to="3" toggle="yes"/></keybind>
+    <keybind key="W-4"><action name="GoToDesktop" to="4" toggle="yes"/></keybind>
     <keybind key="C-A-a"><action name="Execute" command="noctalia msg wallpaper-random"/></keybind>
     <keybind key="W-A-a"><action name="Execute" command="mb-slideshow"/></keybind>
     <keybind key="W-="><action name="Execute"><command>noctalia msg panel-toggle wallpaper</command></action></keybind>
