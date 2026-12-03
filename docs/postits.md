@@ -70,7 +70,7 @@ Click **⚙** next to the **✕** in the top right corner of the first post-it's
 - **New post-it…** asks for a name and a colour, then opens an empty note. Enter creates it, Esc cancels.
 - **Colour all** sets one colour on every note post-it.
 - **Size all**, **Text bigger**, **Text smaller** change every post-it.
-- **Open Notes** opens the pinned Notes panel.
+- **Toggle Notes** opens or closes the pinned Notes panel.
 - **Remove all from screen** takes every post-it off the desktop; the notes stay in Notes.
 - **Delete N notes…** → *Yes, delete* removes those note files for good.
 

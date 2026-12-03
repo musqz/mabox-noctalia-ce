@@ -79,7 +79,7 @@ function M.rows(render)
       end }),
     }),
     ui.row({ gap = 8, align = "center" }, {
-      ui.label({ text = "Image opens in", flexGrow = 1, tooltip = "Ctrl+click an image line in a post-it" }),
+      ui.label({ text = "Image opens in", flexGrow = 1, tooltip = "Click an image line in a post-it" }),
       ui.button({ key = "pi-view-less", glyph = "chevron-left", variant = "ghost", controlSize = "sm", onClick = function() stepViewer(-1) render() end }),
       ui.label({ text = VIEWERS[viewerIndex()][2], width = 70, fontWeight = "bold", color = "primary" }),
       ui.button({ key = "pi-view-more", glyph = "chevron-right", variant = "ghost", controlSize = "sm", onClick = function() stepViewer(1) render() end }),

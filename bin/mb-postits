@@ -129,6 +129,7 @@ def split_note(raw):
 
 IMG_RE = re.compile(r"^!\[[^\]]*\]\((.+)\)$")
 THUMB_W, THUMB_H = 180, 140
+THUMBS = {}  # (path, mtime) -> scaled pixbuf
 FENCE_RE = re.compile(r"^\s*```")
 HEAD_RE = re.compile(r"^(#{1,3}) ")
 QUOTE_RE = re.compile(r"^(> ?)")
@@ -136,8 +137,8 @@ LIST_RE = re.compile(r"^(\s*(?:[-*+]|\d+\.) )")
 INLINE = [  # (regex, tag, marker length each side); code goes first and shields the rest
     (re.compile(r"`([^`\n]+)`"), "code", 1),
     (re.compile(r"\*\*([^*\n]+)\*\*"), "bold", 2),
-    (re.compile(r"(?<![\w*])\*([^*\n]+)\*(?![\w*])"), "italic", 1),
-    (re.compile(r"(?<!\w)_([^_\n]+)_(?!\w)"), "italic", 1),
+    (re.compile(r"(?<![\w*])\*(?!\s)([^*\n]*[^*\s])\*(?![\w*])"), "italic", 1),
+    (re.compile(r"(?<!\w)_(?!\s)([^_\n]*[^_\s])_(?!\w)"), "italic", 1),
     (re.compile(r"~~([^~\n]+)~~"), "strike", 2),
 ]
 LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)|(?<![(\w])(https?://[^\s)]+)")
@@ -153,7 +154,7 @@ class Note:
         self.buf = self.view.get_buffer()
         self.widget = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.widget.add(self.view)
-        self.links, self.fmt_idle = [], 0
+        self.links, self.fmt_idle, self.width_timer, self.img_sig, self.multi = [], 0, 0, [], False
         self.make_tags()
         self.load()
         self.buf.connect("changed", self.on_changed)
@@ -161,6 +162,7 @@ class Note:
         self.view.connect("drag-data-received", self.on_drop)
         self.view.connect("size-allocate", self.on_width)
         self.buf.connect("changed", self.queue_format)
+        self.view.connect("button-press-event", lambda _v, ev: setattr(self, "multi", ev.type != Gdk.EventType.BUTTON_PRESS) or False)
         self.view.connect("button-release-event", self.on_click)
         self.view.connect("focus-out-event", lambda *_: self.save() or False)
         self.monitor = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.NONE, None)
@@ -205,6 +207,7 @@ class Note:
         buf.remove_all_tags(buf.get_start_iter(), buf.get_end_iter())
         self.links = []
         in_code = False
+        img = []
         for n in range(buf.get_line_count()):
             ls = buf.get_iter_at_line(n)
             le = ls.copy()
@@ -225,7 +228,9 @@ class Note:
             if in_code:
                 span(0, len(line), "codeblock")
                 continue
-            if IMG_RE.match(line.strip()):
+            im = IMG_RE.match(line.strip())
+            if im:
+                img.append((n, im.group(1)))
                 continue
             m = HEAD_RE.match(line)
             if m:
@@ -239,9 +244,12 @@ class Note:
             if m:
                 span(0, len(m.group(1)), "bold")
             shield = []
+            urls = [(mm.start(), mm.end()) for mm in LINK_RE.finditer(line)]
             for rx, tag, k in INLINE:
                 for mm in rx.finditer(line):
                     if any(mm.start() < e and s0 < mm.end() for s0, e in shield):
+                        continue
+                    if tag != "code" and any(mm.start() < e and s0 < mm.end() for s0, e in urls):
                         continue
                     if tag == "code":
                         shield.append((mm.start(), mm.end()))
@@ -255,11 +263,13 @@ class Note:
                 url = mm.group(2) or mm.group(3)
                 a = ls.get_offset() + mm.start()
                 self.links.append((a, a + mm.end() - mm.start(), url))
+        if img != self.img_sig:
+            GLib.idle_add(self.show_images)
         return False
 
     def on_click(self, view, ev):
         """Click an image line to open the image; Ctrl+click opens a link."""
-        if ev.button != 1 or self.buf.get_has_selection():
+        if ev.button != 1 or self.multi or self.buf.get_has_selection():
             return False
         ctrl = bool(ev.state & Gdk.ModifierType.CONTROL_MASK)
         bx, by = view.window_to_buffer_coords(Gtk.TextWindowType.TEXT, int(ev.x), int(ev.y))
@@ -272,7 +282,7 @@ class Note:
                 le.forward_to_line_end()
             m = IMG_RE.match(self.buf.get_text(ls, le, False).strip())
             if m and os.path.isfile(os.path.expanduser(m.group(1))):
-                subprocess.Popen([conf_viewer(), os.path.expanduser(m.group(1))], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                open_image(os.path.expanduser(m.group(1)))
                 return True
         for a, b, url in self.links:
             if ctrl and over and a <= off < b:
@@ -284,37 +294,63 @@ class Note:
         w = alloc.width - 16
         if w > THUMB_W and w != self.row_w:
             self.row_w = w
-            GLib.idle_add(self.show_images)
+            if self.width_timer:
+                GLib.source_remove(self.width_timer)
+            self.width_timer = GLib.timeout_add(150, self.after_resize)
+
+    def after_resize(self):
+        self.width_timer = 0
+        self.show_images()
+        return False
+
+    def thumb(self, path):
+        path = os.path.expanduser(path)
+        try:
+            key = (path, os.stat(path).st_mtime_ns)
+        except OSError:
+            return None
+        if key not in THUMBS:
+            try:
+                THUMBS[key] = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, THUMB_W, THUMB_H, True)
+            except GLib.Error:
+                return None
+        return THUMBS[key]
 
     def show_images(self):
         """Thumbnail under every ![](path) line; pixbufs are not part of get_text, so saves keep the text only."""
         self.loading = True
-        it = self.buf.get_start_iter()
-        while not it.is_end():
-            if it.get_pixbuf():
-                end = it.copy()
-                end.forward_char()
-                self.buf.delete(it, end)
-            else:
-                it.forward_char()
-        for line in range(self.buf.get_line_count()):
-            start = self.buf.get_iter_at_line(line)
-            end = start.copy()
-            if not end.ends_line():
-                end.forward_to_line_end()
-            m = IMG_RE.match(self.buf.get_text(start, end, False).strip())
-            if not m:
-                continue
-            try:
-                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(os.path.expanduser(m.group(1)), THUMB_W, THUMB_H, True)
-            except GLib.Error:
-                continue
-            # padded to the row width so the thumbnail always wraps under its text line
-            row = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, max(self.row_w, pb.get_width()), pb.get_height())
-            row.fill(0)
-            pb.copy_area(0, 0, pb.get_width(), pb.get_height(), row, 0, 0)
-            self.buf.insert_pixbuf(end, row)
-        self.loading = False
+        try:
+            it = self.buf.get_start_iter()
+            while not it.is_end():
+                if it.get_pixbuf():
+                    end = it.copy()
+                    end.forward_char()
+                    self.buf.delete(it, end)
+                else:
+                    it.forward_char()
+            sig = []
+            for line in range(self.buf.get_line_count()):
+                start = self.buf.get_iter_at_line(line)
+                end = start.copy()
+                if not end.ends_line():
+                    end.forward_to_line_end()
+                m = IMG_RE.match(self.buf.get_text(start, end, False).strip())
+                if not m:
+                    continue
+                sig.append((line, m.group(1)))
+                pb = self.thumb(m.group(1))
+                if not pb:
+                    continue
+                # padded to the row width so the thumbnail always wraps under its text line
+                row = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, max(self.row_w, pb.get_width()), pb.get_height())
+                if not row:
+                    continue
+                row.fill(0)
+                pb.copy_area(0, 0, pb.get_width(), pb.get_height(), row, 0, 0)
+                self.buf.insert_pixbuf(end, row)
+            self.img_sig = sig
+        finally:
+            self.loading = False
 
     def on_drop(self, view, ctx, x, y, data, info, time):
         paths = []
@@ -895,8 +931,17 @@ def conf_keys():
     return keys
 
 
+def open_image(path):
+    for prog in dict.fromkeys([conf_viewer(), "xdg-open"]):
+        try:
+            subprocess.Popen([prog, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        except OSError:
+            continue
+
+
 def conf_viewer():
-    """Program for Ctrl+click on an image line: 'viewer NAME' in postits.conf, else xdg-open."""
+    """Program for a click on an image line: 'viewer NAME' in postits.conf, else xdg-open."""
     try:
         with open(CONF, encoding="utf-8") as f:
             for line in f.read().split("\n"):
@@ -1353,10 +1398,11 @@ def main():
             name = f"{datetime.datetime.now():%Y%m%d-%H%M%S}-{random.randint(1000, 9999)}.md"
             head = f"title: {' '.join(title.split())}\n" if title else ""
             try:
+                os.makedirs(notes_dir(), exist_ok=True)
                 with open(os.path.join(notes_dir(), name), "x", encoding="utf-8") as f:
                     f.write(f"{head}tags: \ncolor: {color}\nscreen: true\n\n")
             except OSError as e:
-                print(f"mb-postits: {name}: {e}", file=sys.stderr)
+                subprocess.run(["notify-send", "mb-postits", f"Could not create a note: {e}"])
 
         def all_menu():
             notes = [n for n, _ in shown.values() if isinstance(n, Note)]
@@ -1380,7 +1426,7 @@ def main():
             add("Text bigger", lambda: [x.set_font(x.font + 1) for x in wins])
             add("Text smaller", lambda: [x.set_font(x.font - 1) for x in wins])
             menu.append(Gtk.SeparatorMenuItem())
-            add("Open Notes", lambda: subprocess.Popen(["mb-pinned", "notes"]))
+            add("Toggle Notes", lambda: subprocess.Popen(["mb-pinned", "notes"]))
             add("Remove all from screen", lambda: ([n.switch_off() for n in notes], [remove_extra(k) for k in [k for k, (b, _) in shown.items() if not isinstance(b, Note)]]))
             if notes:
                 menu.append(delete_item(f"Delete {len(notes)} note{'s' if len(notes) != 1 else ''}…", lambda: [n.delete() for n in notes]))
