@@ -1,3 +1,11 @@
+
+
+
+
+
+
+
+
 <p align="center"><img alt="Mabox Noctalia CE logo" src="docs/mabox-logo.png" width="128" /> <img alt="Mabox Noctalia CE logo" src="docs/logo.png" width="128" /></p>
 
 <h1 align="center"><a href="https://musqz.github.io/mabox-noctalia-ce/intro.html">mabox-noctalia-ce</a></h1>
@@ -102,12 +110,5 @@ rm -rf ~/.config/mabox-noctalia-ce
 <tr>
 <td><a href="docs/desktop-music-2.png"><img alt="Noctalia CE desktop with the Music panel and a radio stream playing, light theme" src="docs/desktop-music-2.png" width="420" /></a></td>
 <td><a href="docs/desktop-wallgen.png"><img alt="Noctalia CE desktop with the Wallgen panel open" src="docs/desktop-wallgen.png" width="420" /></a></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td><a href="docs/desktop-wallpaper.png"><img alt="Noctalia CE desktop with the Wallpaper folders panel open next to Places" src="docs/desktop-wallpaper.png" width="420" /></a></td>
-<td><a href="docs/desktop-autostart.png"><img alt="Noctalia CE desktop with the Autostart panel open" src="docs/desktop-autostart.png" width="420" /></a></td>
 </tr>
 </table>
