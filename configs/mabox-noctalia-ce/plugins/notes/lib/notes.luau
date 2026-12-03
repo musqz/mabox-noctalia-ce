@@ -602,11 +602,10 @@ local function colorBar()
     local ring = zone == "dots" and i == dotCursor
     local small = recolor and not inUse[c.name]
     local size = ring and 24 or (small and 10 or 18)
-    local dot = { key = "cf" .. c.name, width = size, height = size, radius = size // 2, fill = c.hex, border = "on_surface", borderWidth = ring and 3 or (on and 2 or 0), opacity = (on or not any) and 1 or 0.4, tooltip = on and ("Untick " .. c.name) or ("Show only " .. c.name), onClick = function() toggleColor(c.name) end }
+    local dot = { key = "cf" .. c.name, width = size, height = size, radius = size // 2, fill = c.hex, border = "on_surface", borderWidth = ring and 3 or (on and 2 or 0), opacity = (on or not any) and 1 or 0.4, onClick = function() toggleColor(c.name) end }
     if recolor then
       dot.borderWidth = 0
       dot.opacity = 1
-      dot.tooltip = "Colour the selected notes " .. c.name
       dot.onClick = function() recolorPick(c.name) end
     end
     local desk = colorAllOnScreen(c.name)
