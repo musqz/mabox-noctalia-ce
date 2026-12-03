@@ -134,7 +134,7 @@ printf 'Exec=mine\n' > "$desk"; echo 27 > "$tmp/state/mabox-noctalia-ce/config-v
 [[ $(<"$desk") == Exec=mine ]] || { echo "FAIL migrate_28: overwrote the user's launcher"; exit 1; }
 
 # migrate_34: the session workspace binds are added once, four workspaces at least, a user-bound key stays.
-grep -v 'key="W-A-C-F' "$root/configs/mabox-noctalia-ce/rc.xml" | sed 's#<desktops number="4" />#<desktops number="2" />#; s#</keyboard>#    <keybind key="W-A-C-F2"><action name="Execute" command="mine"/></keybind>\n  </keyboard>#' > "$conf/mabox-noctalia-ce/rc.xml"
+grep -v 'key="W-A-C-F\|toggle="yes"' "$root/configs/mabox-noctalia-ce/rc.xml" | sed 's#<desktops number="4" />#<desktops number="2" />#; s#</keyboard>#    <keybind key="W-A-C-F2"><action name="Execute" command="mine"/></keybind>\n  </keyboard>#' > "$conf/mabox-noctalia-ce/rc.xml"
 echo 33 > "$tmp/state/mabox-noctalia-ce/config-version"
 migrate; migrate
 [[ $(count 'GoToDesktop') == 5 && $(count 'key="W-A-C-F2"') == 1 && $(count 'command="mine"') == 1 ]] || { echo "FAIL migrate_34: binds"; exit 1; }
@@ -251,3 +251,10 @@ printf 'broken <' > "$g"; echo 45 > "$tmp/state/mabox-noctalia-ce/config-version
 [[ $(<"$g") == 'broken <' ]] || { echo "FAIL migrate_46: touched an invalid scripts.xml"; exit 1; }
 
 echo ok
+
+# migrate_47: shipped W-1/W-2 prev/next become W-1..W-4 toggles; other binds stay.
+echo 46 > "$tmp/state/mabox-noctalia-ce/config-version"
+printf '<labwc_config><keyboard>\n    <keybind key="W-2"><action name="Execute" command="noctalia msg workspace-switch next"/></keybind>\n    <keybind key="W-1"><action name="Execute" command="noctalia msg workspace-switch prev"/></keybind>\n    <keybind key="W-x"><action name="Execute" command="mine"/></keybind>\n</keyboard></labwc_config>\n' > "$conf/mabox-noctalia-ce/rc.xml"
+migrate; echo 46 > "$tmp/state/mabox-noctalia-ce/config-version"; migrate
+[[ $(count 'toggle="yes"') == 4 && $(count 'workspace-switch') == 0 && $(count 'command="mine"') == 1 ]] || { echo "FAIL migrate_47: workspace keys"; exit 1; }
+valid || { echo "FAIL migrate_47: rc.xml is no longer valid"; exit 1; }

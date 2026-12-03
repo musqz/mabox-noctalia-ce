@@ -552,6 +552,27 @@ tree.write(dst, encoding="UTF-8", xml_declaration=True)
 PY
 }
 
+# W-1..W-4 go to workspace N, a second press goes back. Only the shipped W-1/W-2 prev/next binds are replaced.
+migrate_47() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && grep -q 'workspace-switch prev' "$f" || return 0
+    python3 - "$f" <<'PY' || echo "mb-migrate: the workspace keys were not changed" >&2
+import re
+import sys
+p = sys.argv[1]
+s = open(p).read()
+old = re.compile(r'( *)<keybind key="W-2"><action name="Execute" command="noctalia msg workspace-switch next"/></keybind>\n'
+                 r' *<keybind key="W-1"><action name="Execute" command="noctalia msg workspace-switch prev"/></keybind>\n')
+m = old.search(s)
+if not m:
+    sys.exit(0)
+new = "".join(f'{m.group(1)}<keybind key="W-{i}"><action name="GoToDesktop" to="{i}" toggle="yes"/></keybind>\n'
+              for i in range(1, 5) if i < 3 or f'key="W-{i}"' not in s)
+open(p, "w").write(s[:m.start()] + new + s[m.end():])
+PY
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
 applied=$(cat "$stamp" 2>/dev/null || echo 0)
 last=$(compgen -A function migrate_ | wc -l)
 for ((n = applied + 1; n <= last; n++)); do "migrate_$n"; done
