@@ -980,7 +980,7 @@ render = function()
   local top = ui.row({ gap = 6, align = "center" }, {
     ui.spacer({ flexGrow = 1 }),
     ui.button({ key = "collapse", selected = kbd.sel("collapse"), glyph = "chevrons-up", variant = "ghost", controlSize = "sm", tooltip = "Collapse all sections", onClick = collapseAll }),
-    ui.button({ key = "refresh", selected = kbd.sel("refresh"), glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Refresh", onClick = function() staticLoaded = false; refresh() end }),
+    ui.button({ key = "refresh", selected = kbd.sel("refresh"), glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Refresh", onClick = function() staticLoaded = false; idle.note = nil; refresh() end }),
     pinned and pinSide.dockButton("configs", pinned, render) or ui.spacer({ width = 0 }),
     pinned and pinSide.panelButton("configs", "main") or ui.spacer({ width = 0 }),
     pinned and ui.button({ key = "swap", selected = kbd.sel("swap"), glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", tooltip = "Move to the other side", onClick = moveSide }) or ui.spacer({ width = 0 }),
