@@ -57,17 +57,37 @@ Each filter on the desktop is its own post-it.
 - The markers stay in the text, dimmed.
 - Ctrl+click a link to open it.
 
+## Using notes
+
+<p align="center"><a href="img/postits-desktop.png"><img src="img/thumb/postits-desktop.png" alt="A large formatted post-it and a small blue one on the desktop, with the settings menu open top right"></a></p>
+
+1. Click **⚙** in the top right corner, then **New post-it…**.
+2. Type a name, pick a colour, press Enter.
+3. Click in the post-it and type. It is saved on its own.
+4. Take it off with `✕`. The note stays in the Notes panel (`W-n`).
+
+Ideas:
+
+- **Reminder:** a small post-it with the thing for today, in a colour that stands out.
+- **Cheat sheet:** a code block with a command you keep forgetting, next to your terminal.
+- **Links:** a post-it with the forum and the pages you read every day. Ctrl+click opens them.
+- **Reference picture:** drag an image onto a post-it and keep it in sight while you work.
+- **Colours as topics:** one colour for work, one for home, one for ideas. *Colour all* and the colour dots in the Notes panel switch a whole topic on or off.
+- **Scratch note:** a post-it named *Testing* for text you paste and throw away. *Delete N notes…* cleans up.
+
 ## Agenda
 
 1. Open the Configs panel and unfold *Post-its*.
-2. Turn on **Agenda**.
+2. Turn **Agenda** on to show it, off to hide it.
 
-- Shows the next events from `~/caldir/*/*.ics`, repeats included for 30 days.
+- Shows the next events of your calendar for the coming 30 days, repeats included.
 - The title bar has the day colour of the nearest event.
 
 ## Settings menu
 
 Click **⚙** next to the **✕** in the top right corner of the first post-it's monitor.
+
+<p align="center"><a href="img/postits-menu.png"><img src="img/postits-menu.png" alt="The settings menu with New post-it, Colour all, Size all, Text bigger, Text smaller, Toggle Notes, Remove all from screen and Delete notes" width="275"></a></p>
 
 - **New post-it…** asks for a name and a colour, then opens an empty note. Enter creates it, Esc cancels.
 - **Colour all** sets one colour on every note post-it.
