@@ -47,6 +47,7 @@ local expanded = {}
 local selecting = false
 local moving = false -- pinned panel: arrows on every row
 local recolor = false -- pinned panel: select mode with colour dots instead of move and delete
+local recolorPick -- set below applyColor: a dot click in recolor mode
 local selected = {}
 local confirming = false
 local lastSnapshot = {}
@@ -582,7 +583,15 @@ local function colorOnScreen(name)
 end
 
 local function colorBar()
-  local dots = dotColors()
+  local usedDots = dotColors()
+  local dots = usedDots
+  local inUse = {}
+  for _, c in ipairs(usedDots) do
+    inUse[c.name] = true
+  end
+  if recolor then
+    dots = COLORS
+  end
   if #dots == 0 then
     return nil
   end
@@ -591,10 +600,17 @@ local function colorBar()
   for i, c in ipairs(dots) do
     local on = colorFilter[c.name]
     local ring = zone == "dots" and i == dotCursor
-    local size = ring and 24 or 18
+    local small = recolor and not inUse[c.name]
+    local size = ring and 24 or (small and 10 or 18)
     local dot = { key = "cf" .. c.name, width = size, height = size, radius = size // 2, fill = c.hex, border = "on_surface", borderWidth = ring and 3 or (on and 2 or 0), opacity = (on or not any) and 1 or 0.4, tooltip = on and ("Untick " .. c.name) or ("Show only " .. c.name), onClick = function() toggleColor(c.name) end }
+    if recolor then
+      dot.borderWidth = 0
+      dot.opacity = 1
+      dot.tooltip = "Colour the selected notes " .. c.name
+      dot.onClick = function() recolorPick(c.name) end
+    end
     local desk = colorAllOnScreen(c.name)
-    local under = (pinned or selecting) and ui.button({
+    local under = small and ui.box({ key = "cs" .. c.name, width = 14, height = 16 }) or (pinned or selecting) and ui.button({
       key = "cd" .. c.name .. (desk and "1" or "0"),
       glyph = desk and "minus" or "circle-filled",
       glyphSize = 8,
@@ -765,6 +781,12 @@ local function applyColor(name)
   render()
 end
 
+recolorPick = function(name)
+  if countSelected() > 0 then
+    applyColor(name)
+  end
+end
+
 local function recolorBar()
   local cells = {
     ui.button({ text = "All", variant = "ghost", controlSize = "sm", onClick = function()
@@ -781,9 +803,7 @@ local function recolorBar()
     end }),
   }
   local any = countSelected() > 0
-  for _, c in ipairs(COLORS) do
-    table.insert(cells, ui.box({ key = "rc" .. c.name, width = 16, height = 16, radius = 8, fill = COLOR_HEX[c.name], opacity = any and 1 or 0.4, tooltip = "Colour the selected notes " .. c.name, onClick = function() if any then applyColor(c.name) end end }))
-  end
+  table.insert(cells, ui.spacer({ flexGrow = 1 }))
   table.insert(cells, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", enabled = any, tooltip = "Remove the colour of the selected notes", onClick = function() applyColor(nil) end }))
   return ui.row({ gap = 3, align = "center" }, cells)
 end
