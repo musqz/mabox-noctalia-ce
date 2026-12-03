@@ -6,7 +6,8 @@
   mb-sysreport put FILE [--raw] [--dir DIR]   save a report text, then delete FILE
 
 --raw keeps everything (private copy, never share it). --hide takes
-comma-separated words that are replaced by <hidden>.
+comma-separated words that are replaced by <hidden>. word=label uses
+<label> instead, e.g. jane=username_foo.
 
 --parts (report only) picks what the report holds: overview, hardware,
 log-system, log-user, log-prev, log-kernel, log-failed, log-crashes,
@@ -120,7 +121,11 @@ def scrub(text, hide=()):
     sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
         lambda m: m.group(0) if m.group(0).endswith(UNIT_SUFFIXES) else "<email>", "email")
     for w in sorted(hide, key=len, reverse=True):
-        sub(r"(?<![A-Za-z0-9])" + re.escape(w) + r"(?![A-Za-z0-9])", "<hidden>", "hidden", re.I)
+        word, _, label = w.partition("=")
+        word, label = word.strip(), re.sub(r"[<>\s]", "", label)
+        if len(word) < 2:
+            continue
+        sub(r"(?<![A-Za-z0-9])" + re.escape(word) + r"(?![A-Za-z0-9])", "<" + (label or "hidden") + ">", "hidden", re.I)
     sub(r"""(?i)\b(ssid)(\s*[:=]?\s*)(?:"[^"]*"|'[^']*'|[^\s"']+)""", r"\1\2<wifi>", "wifi")
     sub(r"(?i)\b(token|secret|password|passwd|api[_-]?key)(\s*[:=]\s*)\S+", r"\1\2<secret>", "token")
     sub(r"(?i)\b(serial(?: number)?|s/n)(\s*[:=]\s*)\S+", r"\1\2<serial>", "serial")
