@@ -25,6 +25,8 @@ Lists and the agenda switched on in `~/.config/mabox-noctalia-ce/postits.conf` o
 1. Open the pinned Notes panel (`C-W-n`), or click **Select** in the Notes panel (`W-n`).
 2. Turn on the switch of a note, or click the small dot under a colour to put all notes of that colour on the desktop. The dot becomes a bar; click it to take them off.
 
+In the pinned Notes panel, the icons at the bottom switch on two extras. The bin shows a check box on every note and a bar with *All*, *None*, move buttons and the delete button (click it twice). The up/down icon shows an arrow pair on every note. With both off a note row has only its title and the desktop switch.
+
 The post-it opens within a second; its title bar has the colour of the note. Turn the switch off to remove it. The body is saved after a short pause and when you click away.
 
 ## Tasks

@@ -45,6 +45,7 @@ local selCursor = 1
 local current = nil
 local expanded = {}
 local selecting = false
+local moving = false -- pinned panel: arrows on every row
 local selected = {}
 local confirming = false
 local lastSnapshot = {}
@@ -409,6 +410,10 @@ local function setColor(n, name)
   render()
 end
 
+local function rowArrows()
+  return not selecting and not isFiltered() and (not pinned or moving)
+end
+
 -- Keyboard stops of a note: the header buttons.
 local function noteControls(n)
   local head = {}
@@ -419,7 +424,7 @@ local function noteControls(n)
   if not pinned then
     table.insert(head, "copy")
   end
-  if not selecting and not isFiltered() then
+  if rowArrows() then
     table.insert(head, "up")
     table.insert(head, "down")
   end
@@ -471,7 +476,7 @@ local function noteItem(key, n, detail)
       end }),
     }))
   end
-  if not selecting and not isFiltered() then
+  if rowArrows() then
     table.insert(head, ui.button({ glyph = "arrow-up", variant = "ghost", controlSize = "sm", selected = cur == "up", tooltip = "Move up", onClick = function() moveNotes({ [n.id] = true }, "up") end }))
     table.insert(head, ui.button({ glyph = "arrow-down", variant = "ghost", controlSize = "sm", selected = cur == "down", tooltip = "Move down", onClick = function() moveNotes({ [n.id] = true }, "down") end }))
   end
@@ -745,7 +750,7 @@ local function selectActions()
   }
 end
 
-local function selectBar()
+local function selectBar(compact)
   local count = countSelected()
   local act = selectActions()
   local function on(i) return zone == "sel" and selCursor == i end
@@ -760,7 +765,7 @@ local function selectBar()
     ui.button({ glyph = "arrow-bar-down", variant = "ghost", controlSize = "sm", tooltip = "Move to bottom", enabled = movable, selected = on(6), onClick = act[6] }),
     ui.button({
       glyph = "trash",
-      text = confirming and `Confirm delete ({count})` or `Delete ({count})`,
+      text = confirming and (compact and `Sure? {count}` or `Confirm delete ({count})`) or (compact and `{count}` or `Delete ({count})`),
       variant = "destructive",
       controlSize = "sm",
       enabled = count > 0,
@@ -843,7 +848,14 @@ render = function()
     if bar then
       table.insert(children, bar)
     end
+    if selecting then
+      table.insert(children, selectBar(true))
+    end
     table.insert(children, ui.scroll({ gap = 0, flexGrow = 1, key = "list", revealKey = cursorId and ("n" .. cursorId) or nil }, noteRows()))
+    table.insert(children, ui.row({ gap = 6, align = "center" }, {
+      ui.button({ key = "pbin", glyph = "trash", variant = selecting and "primary" or "ghost", controlSize = "sm", tooltip = "Select notes to delete or move", onClick = toggleSelect }),
+      ui.button({ key = "pmove", glyph = "arrows-up-down", variant = moving and "primary" or "ghost", controlSize = "sm", enabled = not selecting and not isFiltered(), tooltip = "Arrows on every note", onClick = function() moving = not moving; resetControl(); render() end }),
+    }))
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, children))
     return
   end
@@ -901,6 +913,7 @@ local function open(context)
   focusSearch = false
   current = nil
   selecting = false
+  moving = false
   selected = {}
   confirming = false
   colorFilter = {}
