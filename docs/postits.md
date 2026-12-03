@@ -40,6 +40,21 @@ Each filter on the desktop is its own post-it.
 - Click the task text to open the Todo panel.
 - The title bar has the colour of the filter; for *By date* it is the due colour of the most urgent task.
 
+## Images
+
+- Drag an image file from the file manager onto a note post-it.
+- The note gets a `![](path)` line and the post-it shows a thumbnail under it.
+- Click the line or the thumbnail to open the image. To edit the line, move into it with the arrow keys. The program is set in the Configs panel, *Post-its*, *Image opens in* (Default, gThumb, Luciole).
+- Delete the line to remove the image. The file itself is not touched.
+
+## Formatting
+
+<p align="center"><a href="img/postit-formatting.png"><img src="img/thumb/postit-formatting.png" alt="A post-it with headings, bold, italic, code, a quote, lists, links and an image thumbnail"></a></p>
+
+- Markdown in a note is styled on the post-it: `# headings`, `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, fenced code blocks (```` ``` ````), `> quotes`, `- lists` and links.
+- The markers stay in the text, dimmed.
+- Ctrl+click a link to open it.
+
 ## Agenda
 
 1. Open the Configs panel and unfold *Post-its*.
@@ -47,6 +62,19 @@ Each filter on the desktop is its own post-it.
 
 - Shows the next events from `~/caldir/*/*.ics`, repeats included for 30 days.
 - The title bar has the day colour of the nearest event.
+
+## Settings menu
+
+Click **⚙** next to the **✕** in the top right corner of the first post-it's monitor.
+
+- **New post-it…** asks for a name and a colour, then opens an empty note. Enter creates it, Esc cancels.
+- **Colour all** sets one colour on every note post-it.
+- **Size all**, **Text bigger**, **Text smaller** change every post-it.
+- **Toggle Notes** opens or closes the pinned Notes panel.
+- **Remove all from screen** takes every post-it off the desktop; the notes stay in Notes.
+- **Delete N notes…** → *Yes, delete* removes those note files for good.
+
+Right-click a note's title strip for **Colour** and **Delete note…** on that one post-it.
 
 ## Window
 
