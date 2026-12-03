@@ -920,7 +920,6 @@ render = function()
         ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 4, tooltip = "Reload", onClick = reload }),
         ui.spacer({ flexGrow = 1 }),
         pinSide.dockButton("notes", pinned, render),
-        pinSide.panelButton("notes", "main"),
         ui.button({ glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 5, tooltip = "Move to the other side", onClick = function() pinSide.swap("notes", pinned) end }),
       }),
     }
