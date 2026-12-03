@@ -37,6 +37,37 @@ local function setAgenda(on)
   noctalia.writeFile(CONF .. "/postits.conf", table.concat(out, "\n") .. (#out > 0 and "\n" or ""))
 end
 
+local VIEWERS = { { "", "Default" }, { "gthumb", "gThumb" }, { "luciole", "Luciole" } }
+
+local function viewerIndex()
+  for _, l in ipairs(lines()) do
+    local v = string.match(l, "^viewer (%S+)$")
+    if v then
+      for i, e in ipairs(VIEWERS) do
+        if e[1] == v then
+          return i
+        end
+      end
+    end
+  end
+  return 1
+end
+
+local function stepViewer(d)
+  local i = (viewerIndex() - 1 + d) % #VIEWERS + 1
+  local out = {}
+  for _, l in ipairs(lines()) do
+    if not string.match(l, "^viewer ") then
+      table.insert(out, l)
+    end
+  end
+  if VIEWERS[i][1] ~= "" then
+    table.insert(out, "viewer " .. VIEWERS[i][1])
+  end
+  noctalia.mkdirAll(CONF)
+  noctalia.writeFile(CONF .. "/postits.conf", table.concat(out, "\n") .. (#out > 0 and "\n" or ""))
+end
+
 function M.rows(render)
   local on = agendaOn()
   return {
@@ -46,6 +77,12 @@ function M.rows(render)
         setAgenda(v == true or v == "true")
         render()
       end }),
+    }),
+    ui.row({ gap = 8, align = "center" }, {
+      ui.label({ text = "Image opens in", flexGrow = 1, tooltip = "Ctrl+click an image line in a post-it" }),
+      ui.button({ key = "pi-view-less", glyph = "chevron-left", variant = "ghost", controlSize = "sm", onClick = function() stepViewer(-1) render() end }),
+      ui.label({ text = VIEWERS[viewerIndex()][2], width = 70, fontWeight = "bold", color = "primary" }),
+      ui.button({ key = "pi-view-more", glyph = "chevron-right", variant = "ghost", controlSize = "sm", onClick = function() stepViewer(1) render() end }),
     }),
     ui.label({ text = "Notes: On screen in Notes. Todo: click a filter twice.", color = "on_surface_variant", fontSize = 12 }),
   }
