@@ -46,6 +46,7 @@ local current = nil
 local expanded = {}
 local selecting = false
 local moving = false -- pinned panel: arrows on every row
+local recolor = false -- pinned panel: select mode with colour dots instead of move and delete
 local selected = {}
 local confirming = false
 local lastSnapshot = {}
@@ -700,6 +701,7 @@ local function deleteSelected()
   selected = {}
   confirming = false
   selecting = false
+  recolor = false
   if zone == "sel" then
     zone = "list"
   end
@@ -750,7 +752,46 @@ local function selectActions()
   }
 end
 
+local function applyColor(name)
+  for _, n in ipairs(notes) do
+    if selected[n.id] then
+      n.color = name
+      saveNote(n)
+    end
+  end
+  if name then
+    lastColor = name
+  end
+  render()
+end
+
+local function recolorBar()
+  local cells = {
+    ui.button({ text = "All", variant = "ghost", controlSize = "sm", onClick = function()
+      for _, n in ipairs(notes) do
+        if visible(n) then
+          selected[n.id] = true
+        end
+      end
+      render()
+    end }),
+    ui.button({ text = "None", variant = "ghost", controlSize = "sm", onClick = function()
+      selected = {}
+      render()
+    end }),
+  }
+  local any = countSelected() > 0
+  for _, c in ipairs(COLORS) do
+    table.insert(cells, ui.box({ key = "rc" .. c.name, width = 16, height = 16, radius = 8, fill = COLOR_HEX[c.name], opacity = any and 1 or 0.4, tooltip = "Colour the selected notes " .. c.name, onClick = function() if any then applyColor(c.name) end end }))
+  end
+  table.insert(cells, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", enabled = any, tooltip = "Remove the colour of the selected notes", onClick = function() applyColor(nil) end }))
+  return ui.row({ gap = 3, align = "center" }, cells)
+end
+
 local function selectBar(compact)
+  if recolor then
+    return recolorBar()
+  end
   local count = countSelected()
   local act = selectActions()
   local function on(i) return zone == "sel" and selCursor == i end
@@ -809,6 +850,9 @@ local function toggleSelect()
     selecting = not selecting
   end
   selCursor = 1
+  if not selecting then
+    recolor = false
+  end
   if not selecting and zone == "sel" then
     zone = "list"
   end
@@ -853,7 +897,28 @@ render = function()
     end
     table.insert(children, ui.scroll({ gap = 0, flexGrow = 1, key = "list", revealKey = cursorId and ("n" .. cursorId) or nil }, noteRows()))
     table.insert(children, ui.row({ gap = 6, align = "center" }, {
-      ui.button({ key = "pbin", glyph = "trash", variant = selecting and "primary" or "ghost", controlSize = "sm", tooltip = "Select notes to delete or move", onClick = toggleSelect }),
+      ui.button({ key = "pbin", glyph = "trash", variant = selecting and not recolor and "primary" or "ghost", controlSize = "sm", tooltip = "Select notes to delete or move", onClick = function()
+        if not selecting then
+          toggleSelect()
+        elseif recolor then
+          recolor = false
+          confirming = false
+          render()
+        else
+          toggleSelect()
+        end
+      end }),
+      ui.button({ key = "pcolor", glyph = "palette", variant = selecting and recolor and "primary" or "ghost", controlSize = "sm", tooltip = "Select notes and give them a colour", onClick = function()
+        if selecting and recolor then
+          toggleSelect()
+        else
+          if not selecting then
+            toggleSelect()
+          end
+          recolor = true
+          render()
+        end
+      end }),
       ui.button({ key = "pmove", glyph = "arrows-up-down", variant = moving and "primary" or "ghost", controlSize = "sm", enabled = not selecting and not isFiltered(), tooltip = "Arrows on every note", onClick = function() moving = not moving; resetControl(); render() end }),
     }))
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, children))
@@ -913,6 +978,7 @@ local function open(context)
   focusSearch = false
   current = nil
   selecting = false
+  recolor = false
   moving = false
   selected = {}
   confirming = false
