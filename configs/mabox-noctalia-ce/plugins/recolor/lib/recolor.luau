@@ -601,6 +601,7 @@ end
 
 function render()
   local pal, mine, mineCount = {}, {}, 0
+  local palW, mineW = {}, {}
   for _, p in ipairs(palettes) do
     local c = chip("p" .. p.name, p.name, p.name == palette, function() choosePalette(p.name) end,
       mineNames[p.name] and function() delAsk = p.name; delAt = os.time() + 5; panel.setWantsSecondTicks(true); render() end or nil)
@@ -608,16 +609,18 @@ function render()
       mineCount += 1
       if mineOpen then
         table.insert(mine, c)
+        table.insert(mineW, #p.name)
       end
     else
       table.insert(pal, c)
+      table.insert(palW, #p.name)
     end
   end
   local grp = {}
   for _, g in ipairs(groupsOf(palette)) do
     table.insert(grp, chip("g" .. g, g, g == group, function() group = g; edited = false; saveState(); done = nil; render(); loadColors() end))
   end
-  -- Chips per row: 5 by default, 4 for the palettes.
+  -- Chips per row: 5 by default.
   local function chunk(items, prefix, per)
     per = per or 5
     local rows = {}
@@ -630,8 +633,25 @@ function render()
     end
     return rows
   end
-  local palRows = chunk(pal, "pr", 4)
-  local mineRows = chunk(mine, "mr", 4)
+  -- Fill rows by estimated chip width (7 px per character, 30 px padding and gap) so long names do not overflow.
+  local function fit(items, widths, prefix)
+    local rows, cells, used = {}, {}, 0
+    for i, item in ipairs(items) do
+      local w = widths[i] * 7 + 30
+      if #cells > 0 and used + w > 350 then
+        table.insert(rows, ui.row({ key = prefix .. i, gap = 6 }, cells))
+        cells, used = {}, 0
+      end
+      table.insert(cells, item)
+      used += w
+    end
+    if #cells > 0 then
+      table.insert(rows, ui.row({ key = prefix .. "z", gap = 6 }, cells))
+    end
+    return rows
+  end
+  local palRows = fit(pal, palW, "pr")
+  local mineRows = fit(mine, mineW, "mr")
   local grpRows = chunk(grp, "gr")
 
   -- The working copy: a click selects a color, a dimmed one is switched off.
