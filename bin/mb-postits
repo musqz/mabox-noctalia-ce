@@ -257,13 +257,14 @@ class Note:
         return False
 
     def on_click(self, view, ev):
-        """Ctrl+click opens a link, or the image on an image line."""
-        if not ev.state & Gdk.ModifierType.CONTROL_MASK or self.buf.get_has_selection():
+        """Click an image line to open the image; Ctrl+click opens a link."""
+        if ev.button != 1 or self.buf.get_has_selection():
             return False
+        ctrl = bool(ev.state & Gdk.ModifierType.CONTROL_MASK)
         bx, by = view.window_to_buffer_coords(Gtk.TextWindowType.TEXT, int(ev.x), int(ev.y))
         over, it = view.get_iter_at_location(bx, by)
         off = it.get_offset()
-        if over:
+        if over and not ctrl:
             ls, le = it.copy(), it.copy()
             ls.set_line_offset(0)
             if not le.ends_line():
@@ -273,7 +274,7 @@ class Note:
                 subprocess.Popen([conf_viewer(), os.path.expanduser(m.group(1))], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 return True
         for a, b, url in self.links:
-            if over and a <= off < b:
+            if ctrl and over and a <= off < b:
                 subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 return True
         return False

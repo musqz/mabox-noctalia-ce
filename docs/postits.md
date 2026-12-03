@@ -44,7 +44,7 @@ Each filter on the desktop is its own post-it.
 
 - Drag an image file from the file manager onto a note post-it.
 - The note gets a `![](path)` line and the post-it shows a thumbnail under it.
-- Ctrl+click the line or the thumbnail to open the image. The program is set in the Configs panel, *Post-its*, *Image opens in* (Default, gThumb, Luciole).
+- Click the line or the thumbnail to open the image. To edit the line, move into it with the arrow keys. The program is set in the Configs panel, *Post-its*, *Image opens in* (Default, gThumb, Luciole).
 - Delete the line to remove the image. The file itself is not touched.
 
 ## Formatting
