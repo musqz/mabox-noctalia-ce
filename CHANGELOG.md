@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+
+## 0.14.0
+- Open the AI agents panel on *New session*.
 - List the custom palettes of Noctalia (`~/.config/noctalia/palettes`) in a Noctalia profile of the Colors panel.
 - Add an *Add track* item to the Music panel; the URL on the clipboard is filled in and the track goes into a category of the mb-music list.
 - Copy the link of the playing track with a right click on the globe button of the Music panel.
