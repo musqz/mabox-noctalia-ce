@@ -49,6 +49,8 @@ Each filter on the desktop is its own post-it.
 
 ## Formatting
 
+<p align="center"><a href="img/postit-formatting.png"><img src="img/thumb/postit-formatting.png" alt="A post-it with headings, bold, italic, code, a quote, lists, links and an image thumbnail"></a></p>
+
 - Markdown in a note is styled on the post-it: `# headings`, `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, fenced code blocks (```` ``` ````), `> quotes`, `- lists` and links.
 - The markers stay in the text, dimmed.
 - Ctrl+click a link to open it.
