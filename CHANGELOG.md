@@ -11,6 +11,7 @@
 - Remove the Thumbnails entry from the root menu.
 - Fit the thumbnails of the Places panel inside deep subfolders.
 - Name the programs that keep a drive from unmounting in the Places panel.
+- Go to workspace 1 to 4 with `W-1` to `W-4`; a second press goes back to the previous workspace.
 
 ## 0.13.0
 - Show Alt Tab and Alt Shift Tab in the Windows keys of the Keys panel.
