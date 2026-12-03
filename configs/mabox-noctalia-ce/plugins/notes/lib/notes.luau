@@ -45,8 +45,8 @@ local selCursor = 1
 local current = nil
 local expanded = {}
 local selecting = false
-local moving = false -- pinned panel: arrows on every row
-local recolor = false -- pinned panel: select mode with colour dots instead of move and delete
+local moving = false -- arrows on every row
+local recolor = false -- select mode with colour dots instead of move and delete
 local recolorPick -- set below applyColor: a dot click in recolor mode
 local selected = {}
 local confirming = false
@@ -413,7 +413,7 @@ local function setColor(n, name)
 end
 
 local function rowArrows()
-  return not selecting and not isFiltered() and (not pinned or moving)
+  return not selecting and not isFiltered() and moving
 end
 
 -- Keyboard stops of a note: the header buttons.
@@ -888,6 +888,34 @@ local function pinWindow()
   pinSide.toggle("notes")
 end
 
+local function toolRow()
+  return ui.row({ gap = 6, align = "center" }, {
+    ui.button({ key = "pbin", glyph = "trash", variant = selecting and not recolor and "primary" or "ghost", controlSize = "sm", tooltip = "Select notes to delete or move", onClick = function()
+      if not selecting then
+        toggleSelect()
+      elseif recolor then
+        recolor = false
+        confirming = false
+        render()
+      else
+        toggleSelect()
+      end
+    end }),
+    ui.button({ key = "pcolor", glyph = "palette", variant = selecting and recolor and "primary" or "ghost", controlSize = "sm", tooltip = "Select notes and give them a colour", onClick = function()
+      if selecting and recolor then
+        toggleSelect()
+      else
+        if not selecting then
+          toggleSelect()
+        end
+        recolor = true
+        render()
+      end
+    end }),
+    ui.button({ key = "pmove", glyph = "arrows-up-down", variant = moving and "primary" or "ghost", controlSize = "sm", enabled = not selecting and not isFiltered(), tooltip = "Arrows on every note", onClick = function() moving = not moving; resetControl(); render() end }),
+  })
+end
+
 render = function()
   if pinned then
     local children = {
@@ -916,31 +944,7 @@ render = function()
       table.insert(children, selectBar(true))
     end
     table.insert(children, ui.scroll({ gap = 0, flexGrow = 1, key = "list", revealKey = cursorId and ("n" .. cursorId) or nil }, noteRows()))
-    table.insert(children, ui.row({ gap = 6, align = "center" }, {
-      ui.button({ key = "pbin", glyph = "trash", variant = selecting and not recolor and "primary" or "ghost", controlSize = "sm", tooltip = "Select notes to delete or move", onClick = function()
-        if not selecting then
-          toggleSelect()
-        elseif recolor then
-          recolor = false
-          confirming = false
-          render()
-        else
-          toggleSelect()
-        end
-      end }),
-      ui.button({ key = "pcolor", glyph = "palette", variant = selecting and recolor and "primary" or "ghost", controlSize = "sm", tooltip = "Select notes and give them a colour", onClick = function()
-        if selecting and recolor then
-          toggleSelect()
-        else
-          if not selecting then
-            toggleSelect()
-          end
-          recolor = true
-          render()
-        end
-      end }),
-      ui.button({ key = "pmove", glyph = "arrows-up-down", variant = moving and "primary" or "ghost", controlSize = "sm", enabled = not selecting and not isFiltered(), tooltip = "Arrows on every note", onClick = function() moving = not moving; resetControl(); render() end }),
-    }))
+    table.insert(children, toolRow())
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, children))
     return
   end
@@ -948,8 +952,7 @@ render = function()
   local function onSide(i) return zone == "side" and sideCursor == i end
   local side = {}
   table.insert(side, ui.button({ text = "New note", glyph = "plus", variant = "ghost", contentAlign = "start", selected = onSide(1), onClick = createNote }))
-  table.insert(side, ui.button({ text = "Select", glyph = "square-check", variant = selecting and "primary" or "ghost", contentAlign = "start", selected = onSide(2), onClick = toggleSelect }))
-  table.insert(side, ui.button({ text = openMode == "editor" and "Open: editor" or "Open: list", glyph = openMode == "editor" and "pencil" or "list", variant = "ghost", contentAlign = "start", selected = onSide(3), tooltip = "Click on a note: edit it or show its text in the list", onClick = toggleMode }))
+  table.insert(side, ui.button({ text = openMode == "editor" and "Open: editor" or "Open: list", glyph = openMode == "editor" and "pencil" or "list", variant = "ghost", contentAlign = "start", selected = onSide(2), tooltip = "Click on a note: edit it or show its text in the list", onClick = toggleMode }))
 
   local right
   if current then
@@ -977,7 +980,7 @@ render = function()
       ui.button({ key = "close", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 12, flexGrow = 1 }, {
-      ui.column({ gap = 4, width = 160 }, side),
+      ui.column({ gap = 4, width = 160 }, { ui.column({ gap = 4, flexGrow = 1 }, side), toolRow() }),
       ui.column({ gap = 8, flexGrow = 1 }, right),
     }),
   }))
@@ -1139,7 +1142,7 @@ local function onKey(chord)
       acts = a
     end
     if zone == "side" then
-      sideCursor = math.max(1, math.min(3, sideCursor + step))
+      sideCursor = math.max(1, math.min(2, sideCursor + step))
     elseif #acts > 0 and ((step == 1 and itemRow == 1) or (step == -1 and itemRow == 2)) then
       if step == 1 then
         itemRow = 2
@@ -1220,10 +1223,13 @@ local function onKey(chord)
       actions[topCursor]()
       return
     elseif zone == "side" then
-      local actions = { createNote, toggleSelect, toggleMode }
+      local actions = { createNote, toggleMode }
       actions[sideCursor]()
       return
     elseif zone == "sel" then
+      if recolor and selCursor > 2 then
+        return
+      end
       selectActions()[selCursor]()
       return
     elseif zone == "dots" then
