@@ -876,31 +876,48 @@ local function pinWindow()
   pinSide.toggle("notes")
 end
 
-local function toolRow()
+-- The three tool buttons; the mouse and the side zone of the keyboard share them.
+local function binClick()
+  if current then
+    finishEdit()
+  end
+  if selecting and recolor then
+    recolor = false
+    confirming = false
+    render()
+  else
+    toggleSelect()
+  end
+end
+
+local function paletteClick()
+  if current then
+    finishEdit()
+  end
+  if selecting and recolor then
+    toggleSelect()
+  else
+    if not selecting then
+      toggleSelect()
+    end
+    recolor = true
+    confirming = false
+    render()
+  end
+end
+
+local function moveClick()
+  moving = not moving
+  resetControl()
+  render()
+end
+
+local function toolRow(on)
+  on = on or function() return false end
   return ui.row({ gap = 6, align = "center" }, {
-    ui.button({ key = "pbin", glyph = "trash", variant = selecting and not recolor and "primary" or "ghost", controlSize = "sm", tooltip = "Select notes to delete or move", onClick = function()
-      if not selecting then
-        toggleSelect()
-      elseif recolor then
-        recolor = false
-        confirming = false
-        render()
-      else
-        toggleSelect()
-      end
-    end }),
-    ui.button({ key = "pcolor", glyph = "palette", variant = selecting and recolor and "primary" or "ghost", controlSize = "sm", tooltip = "Select notes and give them a colour", onClick = function()
-      if selecting and recolor then
-        toggleSelect()
-      else
-        if not selecting then
-          toggleSelect()
-        end
-        recolor = true
-        render()
-      end
-    end }),
-    ui.button({ key = "pmove", glyph = "arrows-up-down", variant = moving and "primary" or "ghost", controlSize = "sm", enabled = not selecting and not isFiltered(), tooltip = "Arrows on every note", onClick = function() moving = not moving; resetControl(); render() end }),
+    ui.button({ key = "pbin", glyph = "trash", variant = selecting and not recolor and "primary" or "ghost", controlSize = "sm", selected = on(3), tooltip = "Select notes to delete or move", onClick = binClick }),
+    ui.button({ key = "pcolor", glyph = "palette", variant = selecting and recolor and "primary" or "ghost", controlSize = "sm", selected = on(4), tooltip = "Select notes and give them a colour", onClick = paletteClick }),
+    ui.button({ key = "pmove", glyph = "arrows-up-down", variant = moving and "primary" or "ghost", controlSize = "sm", selected = on(5), enabled = not selecting and not isFiltered(), tooltip = "Arrows on every note", onClick = moveClick }),
   })
 end
 
@@ -967,7 +984,7 @@ render = function()
       ui.button({ key = "close", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 12, flexGrow = 1 }, {
-      ui.column({ gap = 4, width = 160 }, { ui.column({ gap = 4, flexGrow = 1 }, side), toolRow() }),
+      ui.column({ gap = 4, width = 160 }, { ui.column({ gap = 4, flexGrow = 1 }, side), toolRow(onSide) }),
       ui.column({ gap = 8, flexGrow = 1 }, right),
     }),
   }))
@@ -1108,7 +1125,7 @@ local function onKey(chord)
       table.insert(list, n)
     end
   end
-  local dots = #dotColors()
+  local dots = recolor and #COLORS or #dotColors()
   local cursorNote
   for _, n in ipairs(list) do
     if n.id == cursorId then
@@ -1129,7 +1146,7 @@ local function onKey(chord)
       acts = a
     end
     if zone == "side" then
-      sideCursor = math.max(1, math.min(2, sideCursor + step))
+      sideCursor = math.max(1, math.min(5, sideCursor + step))
     elseif #acts > 0 and ((step == 1 and itemRow == 1) or (step == -1 and itemRow == 2)) then
       if step == 1 then
         itemRow = 2
@@ -1210,7 +1227,7 @@ local function onKey(chord)
       actions[topCursor]()
       return
     elseif zone == "side" then
-      local actions = { createNote, toggleMode }
+      local actions = { createNote, toggleMode, binClick, paletteClick, moveClick }
       actions[sideCursor]()
       return
     elseif zone == "sel" then
@@ -1220,9 +1237,13 @@ local function onKey(chord)
       selectActions()[selCursor]()
       return
     elseif zone == "dots" then
-      local c = dotColors()[dotCursor]
+      local c = (recolor and COLORS or dotColors())[dotCursor]
       if c then
-        toggleColor(c.name)
+        if recolor then
+          recolorPick(c.name)
+        else
+          toggleColor(c.name)
+        end
       end
       return
     end

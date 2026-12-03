@@ -20,12 +20,12 @@ Lists and the agenda switched on in `~/.config/mabox-noctalia-ce/postits.conf` o
 
 ## Notes
 
-<p align="center"><a href="img/notes-editor.png"><img src="img/thumb/notes-editor.png" alt="Notes panel with a new note" style="margin: 8px"></a> <a href="img/notes-select.png"><img src="img/thumb/notes-select.png" alt="Notes panel in Select mode with the desktop switches" style="margin: 8px"></a></p>
+<p align="center"><a href="img/notes-editor.png"><img src="img/thumb/notes-editor.png" alt="Notes panel with a new note" style="margin: 8px"></a> <a href="img/notes-select.png"><img src="img/thumb/notes-select.png" alt="Notes panel with the desktop switches" style="margin: 8px"></a></p>
 
 1. Open the pinned Notes panel (`C-W-n`), or click the bin icon at the bottom left of the Notes panel (`W-n`).
 2. Turn on the switch of a note, or click the small dot under a colour to put all notes of that colour on the desktop. The dot becomes a bar; click it to take them off.
 
-In the Notes panel (`W-n`, and pinned), the icons at the bottom left switch on three extras. The bin shows a check box on every note and a bar with *All*, *None*, move buttons and the delete button (click it twice). The palette icon shows the same check boxes and all nine colours in the colour row: big dots are colours in use, small dots are unused. Click a dot to colour every ticked note; the cross removes the colour. The up/down icon shows an arrow pair on every note. With all three off a note row has only its title and the copy button; the desktop switch shows in the pinned panel or in select mode.
+In the Notes panel (`W-n`, and pinned), the icons at the bottom left switch on three extras. The bin shows a check box on every note and a bar with *All*, *None*, move buttons and the delete button (click it twice). The palette icon shows the same check boxes and all nine colours in the colour row: big dots are colours in use, small dots are unused. Click a dot to colour every ticked note; the cross removes the colour. The up/down icon shows an arrow pair on every note. With all three off a note row has only its title; the copy button shows in the Notes panel (`W-n`) and the desktop switch in the pinned panel or in select mode.
 
 The post-it opens within a second; its title bar has the colour of the note. Turn the switch off to remove it. The body is saved after a short pause and when you click away.
 
