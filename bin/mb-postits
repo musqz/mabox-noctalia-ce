@@ -29,8 +29,8 @@ LAYOUT = os.path.join(STATE, "layout.json")
 MIN_W, MIN_H = 140, 100
 DATA = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "noctalia/plugins/data/mabox/notes")
 COLORS = {  # same names and values as plugins/notes/lib/notes.luau
-    "red": "#e5534b", "orange": "#f0883e", "yellow": "#d4a72c", "green": "#57ab5a", "teal": "#2ea89a",
-    "cyan": "#39b5c7", "blue": "#539bf5", "purple": "#986ee2", "pink": "#e275ad",
+    "red": "#e5534b", "orange": "#f0883e", "yellow": "#d4a72c", "green": "#57ab5a", "teal": "#22a08c",
+    "cyan": "#5fd0ee", "blue": "#539bf5", "purple": "#986ee2", "pink": "#e275ad",
 }
 SAVE_MS = 600
 FONT_MIN, FONT_MAX, FONT_DEFAULT = 8, 28, 11
