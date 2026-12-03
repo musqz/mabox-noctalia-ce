@@ -40,6 +40,12 @@ Each filter on the desktop is its own post-it.
 - Click the task text to open the Todo panel.
 - The title bar has the colour of the filter; for *By date* it is the due colour of the most urgent task.
 
+## Images
+
+- Drag an image file from the file manager onto a note post-it.
+- The note gets a `![](path)` line and the post-it shows a thumbnail under it.
+- Delete the line to remove the image. The file itself is not touched.
+
 ## Agenda
 
 1. Open the Configs panel and unfold *Post-its*.

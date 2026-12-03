@@ -15,7 +15,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell, Pango
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango
 
 try:
     from gi.repository import GLibUnix
@@ -126,6 +126,10 @@ def split_note(raw):
     return raw[:pos], raw[pos:], fields
 
 
+IMG_RE = re.compile(r"^!\[[^\]]*\]\((.+)\)$")
+THUMB_W, THUMB_H = 180, 140
+
+
 class Note:
     """One note file shown in a text view; writes back the body only."""
 
@@ -137,6 +141,8 @@ class Note:
         self.widget.add(self.view)
         self.load()
         self.buf.connect("changed", self.on_changed)
+        self.view.drag_dest_add_uri_targets()
+        self.view.connect("drag-data-received", self.on_drop)
         self.view.connect("focus-out-event", lambda *_: self.save() or False)
         self.monitor = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.NONE, None)
         self.monitor.connect("changed", self.on_disk)
@@ -150,6 +156,55 @@ class Note:
         self.buf.set_text(body)
         self.loading = False
         self.dirty = False
+        self.show_images()
+
+    def show_images(self):
+        """Thumbnail after every ![](path) line; pixbufs are not part of get_text, so saves keep the text only."""
+        self.loading = True
+        it = self.buf.get_start_iter()
+        while not it.is_end():
+            if it.get_pixbuf():
+                end = it.copy()
+                end.forward_char()
+                self.buf.delete(it, end)
+            else:
+                it.forward_char()
+        for line in range(self.buf.get_line_count()):
+            start = self.buf.get_iter_at_line(line)
+            end = start.copy()
+            if not end.ends_line():
+                end.forward_to_line_end()
+            m = IMG_RE.match(self.buf.get_text(start, end, False).strip())
+            if not m:
+                continue
+            try:
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(os.path.expanduser(m.group(1)), THUMB_W, THUMB_H, True)
+            except GLib.Error:
+                continue
+            self.buf.insert_pixbuf(end, pb)
+        self.loading = False
+
+    def on_drop(self, view, ctx, x, y, data, info, time):
+        paths = []
+        for uri in data.get_uris() or []:
+            f = Gio.File.new_for_uri(uri)
+            path = f.get_path()
+            ctype = Gio.content_type_guess(path, None)[0] if path else ""
+            if path and ctype.startswith("image/"):
+                paths.append(path)
+        if not paths:
+            return
+        view.stop_emission_by_name("drag-data-received")
+        bx, by = view.window_to_buffer_coords(Gtk.TextWindowType.TEXT, x, y)
+        over, it = view.get_iter_at_location(bx, by)
+        if not over:
+            it = self.buf.get_end_iter()
+        it.forward_to_line_end()
+        text = "".join(f"\n![]({p})" for p in paths)
+        self.buf.insert(it, text)
+        self.save(force=True)
+        self.show_images()
+        Gtk.drag_finish(ctx, True, False, time)
 
     def switch_off(self):
         """Drop the screen header line; the directory watch then closes the post-it."""
