@@ -427,11 +427,11 @@ exec xdg-open "$d"]]
         end }),
       }),
       ui.label({ text = "Words to hide (public view)", fontSize = 12 }),
-      ui.label({ text = "Comma separated. Each word is replaced by <hidden>, on top of names, addresses and ids.", fontSize = 11, color = "on_surface_variant" }),
+      ui.label({ text = "Comma separated. A word becomes <hidden>; word=label becomes <label>, e.g. jane=username_foo.", fontSize = 11, color = "on_surface_variant" }),
       ui.input({
         key = "hide_words",
         value = hideWords,
-        placeholder = "Philips, mynas, jane",
+        placeholder = "Philips, mynas, jane=username_foo",
         controlSize = "sm",
         onChange = function(text)
           hideWords = noctalia.string.trim(text)
