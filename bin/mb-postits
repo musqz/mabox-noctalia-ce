@@ -49,6 +49,8 @@ CSS = b"""
 .postit-close:hover { color: #000; }
 .postit check { background: #fff; border: 1px solid rgba(0,0,0,0.55); min-width: 14px; min-height: 14px; border-radius: 3px; }
 .postit check:checked { background: #57ab5a; }
+.postit-x { background: rgba(0,0,0,0.55); color: #fff; border-radius: 14px; padding: 2px 12px; font-weight: bold; border: none; box-shadow: none; }
+.postit-x:hover { background: #e5534b; }
 .postit-grip { color: rgba(0,0,0,0.45); padding: 0 4px; }
 """
 
@@ -862,6 +864,29 @@ class Postit(Gtk.Window):
         return True
 
 
+class CloseChip(Gtk.Window):
+    """Top-right ✕ on the monitor of the first post-it; closes all of them."""
+    def __init__(self, mon, layer, on_click):
+        super().__init__()
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, layer)
+        GtkLayerShell.set_namespace(self, "mb-postits-x")
+        GtkLayerShell.set_monitor(self, mon)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, 8)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.RIGHT, 8)
+        visual = self.get_screen().get_rgba_visual()
+        if visual:
+            self.set_visual(visual)
+        self.set_app_paintable(True)
+        btn = Gtk.Button(label="✕", relief=Gtk.ReliefStyle.NONE, tooltip_text="Close all post-its")
+        btn.get_style_context().add_class("postit-x")
+        btn.connect("clicked", lambda _b: on_click())
+        self.add(btn)
+        self.show_all()
+
+
 def main():
     pidfile = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mb-postits.pid")
     try:
@@ -981,6 +1006,9 @@ def main():
         if not shown:
             subprocess.run(["notify-send", "mb-postits", "Nothing to show: switch on a note, a todo list or the agenda"])
             return 1
+
+        first = next(iter(shown.values()))[1]
+        chip = CloseChip(dict(first.outs)[first.output], layer, quit_all)
 
         def on_timer():
             sync()
