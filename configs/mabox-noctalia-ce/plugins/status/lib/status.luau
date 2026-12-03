@@ -168,7 +168,7 @@ local SUM = "awk '{t+=$1} END{print t+0}'"
 local function probes()
   local list = {
     { key = "tools", cmd = "for t in paru yay pamac docker flatpak snap go npm cargo-cache pip yarn pnpm pacdiff meld expac; do command -v $t >/dev/null && echo $t; done" },
-    { key = "sys", cmd = 'echo "$(lsb_release -rs 2>/dev/null) $(lsb_release -cs 2>/dev/null)"; uname -r; pacman -Qq | wc -l; stat -c %W /' },
+    { key = "sys", cmd = 'echo "$(lsb_release -rs 2>/dev/null) $(lsb_release -cs 2>/dev/null)"; uname -r; pacman -Qq | wc -l; stat -c %W /; pacman -Q mabox-noctalia-ce 2>/dev/null | awk \'{sub(/-[^-]+$/,"",$2); print $2}\'' },
     { key = "disc", fast = true, cmd = "df -h --output=source,size,used,pcent,target | awk 'NR>1 && $1 ~ /^\\/dev\\// && $1 !~ /loop/ && $5 !~ /^\\/(boot|run)/ && $5 !~ /^\\/run\\/media/ && !seen[$1]++'" },
   }
   if tonumber(S.big_pkgs) > 0 then
@@ -315,6 +315,9 @@ local function systemRows(rows)
   end
   table.insert(rows, heading("System"))
   table.insert(rows, row("Release", trim(l[1])))
+  if l[5] and trim(l[5]) ~= "" then
+    table.insert(rows, row("Mabox CE", trim(l[5])))
+  end
   table.insert(rows, row("Kernel", trim(l[2])))
   table.insert(rows, row("Packages", trim(l[3])))
   local born = tonumber(l[4])
