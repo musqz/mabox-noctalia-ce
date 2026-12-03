@@ -1136,6 +1136,56 @@ class Postit(Gtk.Window):
         return True
 
 
+class NewDialog(Gtk.Window):
+    """Name and colour for a new note post-it; Enter creates it, Esc cancels."""
+    def __init__(self, mon, layer, on_create):
+        super().__init__()
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+        GtkLayerShell.set_namespace(self, "mb-postits-new")
+        GtkLayerShell.set_monitor(self, mon)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.ON_DEMAND)
+        self.color = "yellow"
+        self.on_create = on_create
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=14)
+        self.entry = Gtk.Entry(placeholder_text="Name", width_chars=28)
+        self.entry.connect("activate", lambda _e: self.create())
+        box.pack_start(self.entry, False, False, 0)
+        row = Gtk.Box(spacing=6)
+        self.dots = {}
+        for name, hex_color in COLORS.items():
+            b = Gtk.ToggleButton(relief=Gtk.ReliefStyle.NONE, tooltip_text=name.capitalize())
+            lab = Gtk.Label()
+            lab.set_markup(f'<span foreground="{hex_color}" size="x-large">●</span>')
+            b.add(lab)
+            b.connect("clicked", lambda _b, n=name: self.pick(n))
+            self.dots[name] = b
+            row.pack_start(b, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        buttons = Gtk.Box(spacing=8, halign=Gtk.Align.END)
+        cancel = Gtk.Button(label="Cancel")
+        cancel.connect("clicked", lambda _b: self.destroy())
+        ok = Gtk.Button(label="Create")
+        ok.connect("clicked", lambda _b: self.create())
+        buttons.pack_start(cancel, False, False, 0)
+        buttons.pack_start(ok, False, False, 0)
+        box.pack_start(buttons, False, False, 0)
+        self.connect("key-press-event", lambda _w, ev: ev.keyval == Gdk.KEY_Escape and self.destroy())
+        self.add(box)
+        self.pick("yellow")
+        self.show_all()
+        self.entry.grab_focus()
+
+    def pick(self, name):
+        self.color = name
+        for n, b in self.dots.items():
+            b.set_active(n == name)
+
+    def create(self):
+        self.on_create(self.entry.get_text().strip(), self.color)
+        self.destroy()
+
+
 class CloseChip(Gtk.Window):
     """Top-right ⚙ and ✕ on the monitor of the first post-it: the menu for all post-its, and close all."""
     def __init__(self, mon, layer, on_click, build_menu):
@@ -1299,11 +1349,12 @@ def main():
             subprocess.run(["notify-send", "mb-postits", "Nothing to show: switch on a note, a todo list or the agenda"])
             return 1
 
-        def new_note():
+        def new_note(title, color):
             name = f"{datetime.datetime.now():%Y%m%d-%H%M%S}-{random.randint(1000, 9999)}.md"
+            head = f"title: {' '.join(title.split())}\n" if title else ""
             try:
                 with open(os.path.join(notes_dir(), name), "x", encoding="utf-8") as f:
-                    f.write("tags: \ncolor: yellow\nscreen: true\n\n")
+                    f.write(f"{head}tags: \ncolor: {color}\nscreen: true\n\n")
             except OSError as e:
                 print(f"mb-postits: {name}: {e}", file=sys.stderr)
 
@@ -1316,7 +1367,7 @@ def main():
                 item = Gtk.MenuItem(label=label)
                 item.connect("activate", lambda _i: cb())
                 menu.append(item)
-            add("New post-it", new_note)
+            add("New post-it…", lambda: NewDialog(dict(first.outs)[first.output], layer, new_note))
             menu.append(color_item("Colour all", lambda c: [n.set_color(c) for n in notes]))
             size = Gtk.MenuItem(label="Size all")
             sub = Gtk.Menu()
