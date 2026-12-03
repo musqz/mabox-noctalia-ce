@@ -50,6 +50,15 @@ local function loadLengths()
   local ok, t = pcall(noctalia.json.decode, d and noctalia.readFile(d .. "/lengths.json") or "")
   if ok and type(t) == "table" then
     lengths = t
+    -- -1 used to mean "unknown" too; drop those once so the lengths get re-read (_v marks it done)
+    if lengths._v ~= 2 then
+      for u, secs in pairs(lengths) do
+        if secs == -1 then
+          lengths[u] = nil
+        end
+      end
+      lengths._v = 2
+    end
   end
 end
 
