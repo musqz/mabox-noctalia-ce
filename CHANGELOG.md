@@ -17,6 +17,13 @@
 - Replace a hide word of the System panel by a label of your own with `word=label`, e.g. `jane=username_foo` gives `<username_foo>`.
 - Close all post-its with the ✕ in the top-right corner of the screen.
 - Keep the palette buttons of the Recolor panel inside the card; long names go on the next row.
+- Drop an image file on a note post-it to show a thumbnail; click the image line to open it in gThumb, Luciole or the default viewer (Configs, *Post-its*, *Image opens in*).
+- Style markdown in note post-its: headings, bold, italic, strike, code, code blocks, quotes, lists and links (Ctrl+click opens a link).
+- Add a ⚙ menu next to the ✕ of the post-its: new post-it with name and colour, colour, size and text size for all, remove all from screen, delete notes.
+- Add a bin, a palette and an up/down icon at the bottom of the Notes panel: delete, recolor and move several notes; the arrows on every note show only with the up/down icon.
+- Show the title field in the note editor at all times.
+- Move the teal and cyan note colours further apart.
+- Remove the Select button and the top-panel button of the pinned Notes panel.
 
 ## 0.13.0
 - Show Alt Tab and Alt Shift Tab in the Windows keys of the Keys panel.
