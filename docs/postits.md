@@ -63,6 +63,19 @@ Each filter on the desktop is its own post-it.
 - Shows the next events from `~/caldir/*/*.ics`, repeats included for 30 days.
 - The title bar has the day colour of the nearest event.
 
+## Settings menu
+
+Click **⚙** next to the **✕** in the top right corner of the first post-it's monitor.
+
+- **New post-it** adds an empty yellow note and opens it.
+- **Colour all** sets one colour on every note post-it.
+- **Size all**, **Text bigger**, **Text smaller** change every post-it.
+- **Open Notes** opens the pinned Notes panel.
+- **Remove all from screen** takes every post-it off the desktop; the notes stay in Notes.
+- **Delete N notes…** → *Yes, delete* removes those note files for good.
+
+Right-click a note's title strip for **Colour** and **Delete note…** on that one post-it.
+
 ## Window
 
 - Drag the title strip to move.
