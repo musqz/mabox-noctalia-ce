@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Show the Mabox CE version in the System card of the Status panel.
 
 ## 0.14.0
 - Open the AI agents panel on *New session*.
