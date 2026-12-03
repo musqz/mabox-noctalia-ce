@@ -177,6 +177,7 @@
   </menu>
   <menu id="widgets-menu" label="Desktop widgets" icon="preferences-desktop" execute="mb-widget menu" />
   <menu id="sessions-menu" label="Sessions" icon="preferences-system-windows" execute="mb-session menu" />
+  <separator />
   <menu id="apps-menu" label="Applications" icon="applications-other" execute="labwc-menu-generator -p -I" />
   <menu id="client-list-combined-menu" label="Running..." icon="window-duplicate" />
   <separator />
@@ -211,83 +212,12 @@
       <action name="Execute" command="sh -c 'd=$(mb-capture-dir rec); mkdir -p &quot;$d&quot; &amp;&amp; xdg-open &quot;$d&quot;'" />
     </item>
   </menu>
-  <menu id="convert-menu" label="Converter" icon="applications-multimedia">
-    <menu id="convert-video" label="Video">
-      <item label="MP4 (H.264)">
-        <action name="Execute" command="mb-convert mp4" />
-      </item>
-      <item label="MP4 (H.265)">
-        <action name="Execute" command="mb-convert hevc" />
-      </item>
-      <item label="WebM (VP9)">
-        <action name="Execute" command="mb-convert webm" />
-      </item>
-      <item label="MKV (AV1)">
-        <action name="Execute" command="mb-convert av1" />
-      </item>
-      <separator />
-      <item label="MKV to MP4 (remux, no re-encode)">
-        <action name="Execute" command="mb-convert mp4-remux" />
-      </item>
-      <item label="MP4 to MKV (remux, no re-encode)">
-        <action name="Execute" command="mb-convert mkv-remux" />
-      </item>
-    </menu>
-    <menu id="convert-gif" label="Video to GIF">
-      <item label="Low (10 fps, 480 px)">
-        <action name="Execute" command="mb-convert gif-low" />
-      </item>
-      <item label="Medium (15 fps, 720 px)">
-        <action name="Execute" command="mb-convert gif-medium" />
-      </item>
-      <item label="High (20 fps, 1080 px)">
-        <action name="Execute" command="mb-convert gif-high" />
-      </item>
-    </menu>
-    <menu id="convert-audio" label="Audio / extract audio">
-      <item label="MP3">
-        <action name="Execute" command="mb-convert mp3" />
-      </item>
-      <item label="Opus">
-        <action name="Execute" command="mb-convert opus" />
-      </item>
-      <item label="Ogg Vorbis">
-        <action name="Execute" command="mb-convert ogg" />
-      </item>
-      <item label="AAC (m4a)">
-        <action name="Execute" command="mb-convert m4a" />
-      </item>
-      <item label="FLAC">
-        <action name="Execute" command="mb-convert flac" />
-      </item>
-      <item label="WAV">
-        <action name="Execute" command="mb-convert wav" />
-      </item>
-    </menu>
-    <menu id="convert-image" label="Image">
-      <item label="PNG">
-        <action name="Execute" command="mb-convert png" />
-      </item>
-      <item label="JPG">
-        <action name="Execute" command="mb-convert jpg" />
-      </item>
-      <item label="WebP">
-        <action name="Execute" command="mb-convert webp" />
-      </item>
-      <item label="AVIF">
-        <action name="Execute" command="mb-convert avif" />
-      </item>
-    </menu>
-  </menu>
   <separator />
   <item label="Lock screen" icon="system-lock-screen">
     <action name="Execute" command="noctalia msg session lock" />
   </item>
   <item label="Session menu" icon="system-shutdown">
     <action name="Execute" command="noctalia msg panel-toggle session" />
-  </item>
-  <item label="Exit" icon="application-exit">
-    <action name="Exit" />
   </item>
 </menu>
 

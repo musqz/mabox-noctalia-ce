@@ -57,7 +57,7 @@ Notes data: `~/.local/state/noctalia/plugins/data/mabox/notes/notes/*.md`. To sy
 | `mb-updates-ce` | counts pacman, AUR, flatpak, snap, npm, pipx updates for the bar button | autostart, systemd units, `config.toml` |
 | `mb-colorpick` | click a pixel, print `#RRGGBB` | Colors plugin |
 | `mb-calendar-setup` | local calendar: radicale user service + vdir path | run by hand |
-| `mb-convert` | convert media with ffmpeg / magick | root menu |
+| `mb-convert` | convert media with ffmpeg / magick | Luciole scripts |
 | `mb-sysreport` | system info with user, host, addresses, ids and serials removed; `overview`, `hardware`, `logs`, `report [--save]` | System plugin |
 | `mpv-play-stream` | play a copied URL in mpv | `C-S-1` |
 | `mb-wallpaper-dir` | set the Noctalia wallpaper folder | file manager action "Set wallpaper dir" |
