@@ -46,6 +46,12 @@ Each filter on the desktop is its own post-it.
 - The note gets a `![](path)` line and the post-it shows a thumbnail under it.
 - Delete the line to remove the image. The file itself is not touched.
 
+## Formatting
+
+- Markdown in a note is styled on the post-it: `# headings`, `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, fenced code blocks (```` ``` ````), `> quotes`, `- lists` and links.
+- The markers stay in the text, dimmed.
+- Ctrl+click a link to open it.
+
 ## Agenda
 
 1. Open the Configs panel and unfold *Post-its*.

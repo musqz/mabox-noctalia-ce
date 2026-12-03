@@ -128,6 +128,18 @@ def split_note(raw):
 
 IMG_RE = re.compile(r"^!\[[^\]]*\]\((.+)\)$")
 THUMB_W, THUMB_H = 180, 140
+FENCE_RE = re.compile(r"^\s*```")
+HEAD_RE = re.compile(r"^(#{1,3}) ")
+QUOTE_RE = re.compile(r"^(> ?)")
+LIST_RE = re.compile(r"^(\s*(?:[-*+]|\d+\.) )")
+INLINE = [  # (regex, tag, marker length each side); code goes first and shields the rest
+    (re.compile(r"`([^`\n]+)`"), "code", 1),
+    (re.compile(r"\*\*([^*\n]+)\*\*"), "bold", 2),
+    (re.compile(r"(?<![\w*])\*([^*\n]+)\*(?![\w*])"), "italic", 1),
+    (re.compile(r"(?<!\w)_([^_\n]+)_(?!\w)"), "italic", 1),
+    (re.compile(r"~~([^~\n]+)~~"), "strike", 2),
+]
+LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)|(?<![(\w])(https?://[^\s)]+)")
 
 
 class Note:
@@ -140,11 +152,15 @@ class Note:
         self.buf = self.view.get_buffer()
         self.widget = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.widget.add(self.view)
+        self.links, self.fmt_idle = [], 0
+        self.make_tags()
         self.load()
         self.buf.connect("changed", self.on_changed)
         self.view.drag_dest_add_uri_targets()
         self.view.connect("drag-data-received", self.on_drop)
         self.view.connect("size-allocate", self.on_width)
+        self.buf.connect("changed", self.queue_format)
+        self.view.connect("button-release-event", self.on_click)
         self.view.connect("focus-out-event", lambda *_: self.save() or False)
         self.monitor = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.NONE, None)
         self.monitor.connect("changed", self.on_disk)
@@ -159,6 +175,99 @@ class Note:
         self.loading = False
         self.dirty = False
         self.show_images()
+        self.format()
+
+    def make_tags(self):
+        t = self.buf.create_tag
+        dim = Gdk.RGBA(0, 0, 0, 0.35)
+        shade = Gdk.RGBA(0, 0, 0, 0.14)
+        t("dim", foreground_rgba=dim)
+        t("code", family="monospace", background_rgba=shade)
+        t("codeblock", family="monospace", paragraph_background_rgba=shade, left_margin=10)
+        t("bold", weight=Pango.Weight.BOLD)
+        t("italic", style=Pango.Style.ITALIC)
+        t("strike", strikethrough=True)
+        t("h1", weight=Pango.Weight.BOLD, scale=1.4)
+        t("h2", weight=Pango.Weight.BOLD, scale=1.2)
+        t("h3", weight=Pango.Weight.BOLD, scale=1.05)
+        t("quote", style=Pango.Style.ITALIC, left_margin=14, foreground_rgba=Gdk.RGBA(0, 0, 0, 0.65))
+        t("link", foreground="#0b4f9e", underline=Pango.Underline.SINGLE)
+
+    def queue_format(self, _buf):
+        if not self.fmt_idle:
+            self.fmt_idle = GLib.idle_add(self.format)
+
+    def format(self):
+        """Style markdown on top of the raw text; the file keeps the plain markers."""
+        self.fmt_idle = 0
+        buf = self.buf
+        buf.remove_all_tags(buf.get_start_iter(), buf.get_end_iter())
+        self.links = []
+        in_code = False
+        for n in range(buf.get_line_count()):
+            ls = buf.get_iter_at_line(n)
+            le = ls.copy()
+            if not le.ends_line():
+                le.forward_to_line_end()
+            line = buf.get_text(ls, le, False)
+
+            def span(a, b, *tags):
+                x, y = ls.copy(), ls.copy()
+                x.forward_chars(a)
+                y.forward_chars(b)
+                for tag in tags:
+                    buf.apply_tag_by_name(tag, x, y)
+            if FENCE_RE.match(line):
+                in_code = not in_code
+                span(0, len(line), "codeblock", "dim")
+                continue
+            if in_code:
+                span(0, len(line), "codeblock")
+                continue
+            if IMG_RE.match(line.strip()):
+                continue
+            m = HEAD_RE.match(line)
+            if m:
+                span(0, len(line), "h" + str(len(m.group(1))))
+                span(0, len(m.group(0)), "dim")
+            m = QUOTE_RE.match(line)
+            if m:
+                span(0, len(line), "quote")
+                span(0, len(m.group(1)), "dim")
+            m = LIST_RE.match(line)
+            if m:
+                span(0, len(m.group(1)), "bold")
+            shield = []
+            for rx, tag, k in INLINE:
+                for mm in rx.finditer(line):
+                    if any(mm.start() < e and s0 < mm.end() for s0, e in shield):
+                        continue
+                    if tag == "code":
+                        shield.append((mm.start(), mm.end()))
+                    span(mm.start(), mm.end(), tag)
+                    span(mm.start(), mm.start() + k, "dim")
+                    span(mm.end() - k, mm.end(), "dim")
+            for mm in LINK_RE.finditer(line):
+                if any(mm.start() < e and s0 < mm.end() for s0, e in shield):
+                    continue
+                span(mm.start(), mm.end(), "link")
+                url = mm.group(2) or mm.group(3)
+                a = ls.get_offset() + mm.start()
+                self.links.append((a, a + mm.end() - mm.start(), url))
+        return False
+
+    def on_click(self, view, ev):
+        """Ctrl+click opens a link."""
+        if not ev.state & Gdk.ModifierType.CONTROL_MASK or self.buf.get_has_selection():
+            return False
+        bx, by = view.window_to_buffer_coords(Gtk.TextWindowType.TEXT, int(ev.x), int(ev.y))
+        over, it = view.get_iter_at_location(bx, by)
+        off = it.get_offset()
+        for a, b, url in self.links:
+            if over and a <= off < b:
+                subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return True
+        return False
 
     def on_width(self, view, alloc):
         w = alloc.width - 16
