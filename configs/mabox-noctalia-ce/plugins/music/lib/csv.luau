@@ -13,15 +13,19 @@ if mode == "durations":
     from concurrent.futures import ThreadPoolExecutor
     def length(url):
         try:
-            r = subprocess.run(["yt-dlp", "--no-warnings", "--no-playlist", "--skip-download", "--socket-timeout", "10", "--print", "%(duration)s\t%(title)s\t%(artist,uploader)s", "--", url],
+            r = subprocess.run(["yt-dlp", "--no-warnings", "--no-playlist", "--skip-download", "--socket-timeout", "10", "--print", "%(is_live)s\t%(duration)s\t%(title)s\t%(artist,uploader)s", "--", url],
                                capture_output=True, text=True, timeout=30)
             out = r.stdout.strip().splitlines()
             if r.returncode != 0 or not out:
                 return None
-            secs, rest = (out[-1].split("\t", 1) + [""])[:2]
+            live, secs, rest = (out[-1].split("\t", 2) + ["", ""])[:3]
             title, artist = (rest.rsplit("\t", 1) + [""])[:2] if "\t" in rest else (rest, "")
-            return {"d": int(float(secs)) if secs not in ("NA", "None", "") else -1,
-                    "t": "" if title in ("NA", "None") else title, "a": "" if artist in ("NA", "None") else artist}
+            res = {"t": "" if title in ("NA", "None") else title, "a": "" if artist in ("NA", "None") else artist}
+            if live == "True":
+                res["d"] = -1
+            elif secs not in ("NA", "None", ""):
+                res["d"] = int(float(secs))
+            return res
         except Exception:
             return None
     urls = json.loads(sys.argv[3])
@@ -240,7 +244,7 @@ function M.check(urls, onDone)
   end)
 end
 
--- onDone gets { [url] = {d = seconds, t = title, a = artist} } for the urls yt-dlp could read; d = -1 marks a live stream.
+-- onDone gets { [url] = {d = seconds, t = title, a = artist} } for the urls yt-dlp could read; d = -1 marks a live stream, d is absent when the length is unknown.
 function M.durations(urls, onDone)
   noctalia.runAsync({ "python3", "-I", "-c", PY, "durations", M.radioPath, noctalia.json.encode(urls) }, function(r)
     local ok, data = pcall(noctalia.json.decode, r.stdout or "")
