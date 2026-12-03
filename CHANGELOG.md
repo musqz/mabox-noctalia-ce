@@ -7,6 +7,7 @@
 - Read the length of a playing track from mpv when yt-dlp had none.
 - Reset the Sleep label of the Music panel when the timer ends.
 - Keep the stethoscope check of the Music panel from sticking on a long list, and count a stream with an expired certificate as alive.
+- Show *live* in the Music panel only for real live streams, not for mp3 links without a length.
 - Keep post-its on their monitor when a pinned panel opens, and show their right-click menu above the other post-its.
 - Remove the Thumbnails entry from the root menu.
 - Fit the thumbnails of the Places panel inside deep subfolders.
