@@ -55,6 +55,17 @@ Add a target: put a template under `~/.config/noctalia/` and a `[theme.templates
 - Pinned windows: the layout-sidebar button docks one (other windows make room); press it again to float. Saved per plugin in `~/.config/mabox-noctalia-ce/pinned-dock`.
 - Output folders are set in the Capture panel settings (`shot_dir`, `rec_dir`, `iv_dir`, `gif_dir` in `~/.local/state/noctalia/plugins/data/mabox/capture/settings`). `mb-capture-dir shot|rec|iv|gif` prints the folder in use.
 
+## Post-its
+
+- `mb-postits` has no autostart. Run it again to close the post-its. `W-A-y` runs `mb-postits --front`.
+- `--front` shows the post-its above windows; without it they sit on the desktop, under windows.
+- `--tasks LIST` adds a post-it with the open tasks of `~/.todo/LIST.txt`. `--agenda` adds one with the next events from `~/caldir/*/*.ics` (repeats included for 30 days).
+- `~/.config/mabox-noctalia-ce/postits.conf` holds the lists and the agenda that open with `W-A-y`: one line each, `tasks LIST FILTER` or `agenda`. FILTER is `all`, `overdue`, `today`, `tomorrow`, `week`, `later` or `nodate`. Changes show within a second. The Todo panel and the Configs *Post-its* card write the same file.
+- A note shows on the desktop when its header has `screen: true`. Notes live in `~/.local/state/noctalia/plugins/data/mabox/notes/notes/*.md` (or the folder in `…/mabox/notes/path`).
+- Position, size and text size per post-it: `~/.local/state/mb-postits/layout.json`.
+- Image line: `![](path)` on its own line; `~` in the path works. Click opens the file with the viewer set in Configs, *Post-its*, *Image opens in*.
+- Markdown styling: headings, `**bold**`, `*italic*`, `~~strike~~`, inline code, fenced code blocks, `>` quotes, `-` and `1.` lists, links. The markers stay in the text. Ctrl+click opens a link with `xdg-open`.
+
 ## Wallpaper
 
 `mb-wallpaper-dir <dir>` sets the wallpaper folder. `mb-wallpaper-image <file>` sets one image and stops the slideshow.
