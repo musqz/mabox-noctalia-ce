@@ -60,8 +60,6 @@ sudo pacman -S umbriel-git
 ```
 
 - Log out and pick *Umbriel CE* at the login screen. *Noctalia CE* stays the default.
-- Umbriel keys first, then the CE keys that are free. `W-A-k` lists them.
-- Own keys go in `~/.config/mabox-noctalia-ce/umbriel-user.toml`.
 - Details: [docs/umbriel.md](docs/umbriel.md).
 
 ## Update
