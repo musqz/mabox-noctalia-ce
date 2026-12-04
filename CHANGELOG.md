@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Add an Umbriel card to the Configs panel: edit `umbriel-user.toml` and rebuild `umbriel.toml`; the Tiling card hides in the Umbriel CE session.
 
 ## 0.15.0
 - Show the Mabox CE version in the System card of the Status panel.
