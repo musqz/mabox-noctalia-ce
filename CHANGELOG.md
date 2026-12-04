@@ -2,6 +2,8 @@
 
 ## Unreleased
 - Show the Mabox CE version in the System card of the Status panel.
+- Add an *Umbriel CE* login session (needs `umbriel-git`): the CE desktop on the Umbriel compositor, with the CE keys that Umbriel leaves free; put own keys in `~/.config/mabox-noctalia-ce/umbriel-user.toml`.
+- List the Umbriel keys in the Keys panel of the Umbriel CE session, open it with `W-A-k`, and draw the target area of the window placement keys.
 
 ## 0.14.0
 - Open the AI agents panel on *New session*.
