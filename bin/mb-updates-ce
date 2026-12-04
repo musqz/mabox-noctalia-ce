@@ -3,7 +3,7 @@
 #   mb-updates-ce [check]    sync a temporary db, count, update the button, print the count
 #   mb-updates-ce offline    same without network (reuses the last synced db and AUR list)
 #   mb-updates-ce repaint    redraw the button from the last result (used by mb-status-warn)
-#   mb-updates-ce upgrade [all|aur|repo|flatpak|snap|npm|pipx]   upgrade in a terminal, then recount
+#   mb-updates-ce upgrade [all|aur|auronly|repo|flatpak|snap|npm|pipx]   upgrade in a terminal, then recount
 #   mb-updates-ce orphans    list orphaned packages in a terminal and remove them after confirmation
 #   mb-updates-ce mirrors [fasttrack|continent|all|reflector]   refresh the mirror list in a terminal (pacman-mirrors or reflector)
 set -euo pipefail
@@ -151,6 +151,7 @@ upgrade() {
     local what=${1:-all} cmd="" has_snap=0
     systemctl is-active --quiet snapd.socket snapd.service && has_snap=1
     case $what in
+        auronly) command -v yay >/dev/null && cmd='echo "==> AUR only update (yay -a)"; yay -Sua; ' ;;
         all|repo|aur)
             if [[ $what == repo ]] || ! command -v yay >/dev/null; then
                 cmd='echo "==> Repo update (pacman)"; sudo pacman -Syu; '
@@ -207,5 +208,5 @@ case ${1:-check} in
     repaint) paint ;;
     orphans) orphans ;;
     mirrors) mirrors "${2:-fasttrack}" ;;
-    *) echo "usage: ${0##*/} [check|offline|upgrade [all|aur|repo|flatpak|snap|npm|pipx]|orphans|mirrors [fasttrack|continent|all|reflector]]" >&2; exit 2 ;;
+    *) echo "usage: ${0##*/} [check|offline|upgrade [all|aur|auronly|repo|flatpak|snap|npm|pipx]|orphans|mirrors [fasttrack|continent|all|reflector]]" >&2; exit 2 ;;
 esac

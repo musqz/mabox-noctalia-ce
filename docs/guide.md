@@ -99,7 +99,7 @@ The RAM button is a noctalia `sysmon` widget: it shows memory use and has no cli
 
 ### Updates
 
-<p align="center"><img src="img/updates.png" alt="The update panel: Update all, Repo + AUR, Repo only, the mirror buttons and Check now"></p>
+<p align="center"><img src="img/updates.png" alt="The update panel: Update all, Repo only, AUR only, the mirror buttons and Check now"></p>
 
 - Counts repo, AUR, flatpak, snap, npm and pipx updates.
 - The tooltip shows the split, for example `5 updates (2 repo, 1 AUR, 2 flatpak)`.
