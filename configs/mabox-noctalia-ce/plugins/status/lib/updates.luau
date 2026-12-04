@@ -77,7 +77,8 @@ end
 local INFO = {
   { "Checking", {
     "Counts pacman, AUR, Flatpak, Snap, npm and pipx updates.",
-    "Runs 30 s after start, hourly and after each pacman change.",
+    "Runs 30 s after start, every six hours and after ",
+    "each pacman change.",
     "Check now runs it by hand.",
   } },
   { "Updating", {
