@@ -16,12 +16,12 @@ end
 
 local function ownKeys()
   noctalia.runAsync({ "setsid", "-f", "sh", "-c",
-    'touch "$1"; if command -v geany >/dev/null; then exec geany "$1"; fi; exec xdg-open "$1"', "sh", DIR .. "/umbriel-user.toml" })
+    'mkdir -p "${1%/*}"; touch "$1"; if command -v geany >/dev/null; then exec geany "$1"; fi; exec xdg-open "$1"', "sh", DIR .. "/umbriel-user.toml" })
 end
 
 local function rebuild()
   noctalia.runAsync({ "mb-umbriel-config", DIR .. "/umbriel.toml" }, function(r)
-    noctalia.notify("Umbriel", r.code == 0 and "umbriel.toml rebuilt" or "Rebuild failed")
+    noctalia.notify("Umbriel", r.code == 0 and "umbriel.toml rebuilt" or ("Rebuild failed: " .. (r.stderr or "")))
   end)
 end
 
