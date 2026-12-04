@@ -2,7 +2,6 @@
 
 ## Unreleased
 - Show the Mabox CE version in the System card of the Status panel.
-- Use Pix instead of gThumb as the image viewer, with the Set as wallpaper and wallpaper folder scripts in Tools, Scripts; `C-Insert` opens the screenshot in your default image app.
 
 ## 0.14.0
 - Open the AI agents panel on *New session*.
