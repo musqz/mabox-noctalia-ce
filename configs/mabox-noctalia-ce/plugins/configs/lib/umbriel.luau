@@ -21,7 +21,7 @@ end
 
 local function rebuild()
   noctalia.runAsync({ "mb-umbriel-config", DIR .. "/umbriel.toml" }, function(r)
-    noctalia.notify("Umbriel", r.code == 0 and "umbriel.toml rebuilt" or ("Rebuild failed: " .. (r.stderr or "")))
+    noctalia.notify("Umbriel", r.code == 0 and "umbriel.toml rebuilt" or ("Rebuild failed: " .. ((r.stderr or ""):match("([^\n]*)\n*$") or "")))
   end)
 end
 
