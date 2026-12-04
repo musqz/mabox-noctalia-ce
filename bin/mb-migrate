@@ -578,7 +578,7 @@ migrate_48() {
     local c=${XDG_CONFIG_HOME:-$HOME/.config}
     python3 - "$c/mabox-noctalia-ce/rc.xml" "$c/mabox-noctalia-ce/postits.conf" <<'PY'
 import sys
-for path, old, new in ((sys.argv[1], 'gthumb "$f" 2&gt;/dev/null || ', ''), (sys.argv[1], 'pix "$f" 2&gt;/dev/null || ', ''), (sys.argv[2], "viewer gthumb", "viewer pix")):
+for path, old, new in ((sys.argv[1], 'gthumb "$f" 2&gt;/dev/null || ', ''), (sys.argv[2], "viewer gthumb", "viewer pix")):
     try:
         s = open(path, encoding="utf-8").read()
         if old in s:
