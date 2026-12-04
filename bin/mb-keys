@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """mb-keys - list the labwc keybinds of rc.xml for the mabox/keys plugin.
 
-  mb-keys list [--tsv] [--rc FILE]
+  mb-keys list [--tsv] [--rc FILE] [--umbriel]    in an Umbriel session: ~/.config/umbriel/config.toml
   mb-keys profiles --tsv
   mb-keys app NAME --tsv
   mb-keys apps --tsv            the keys of every listed application, grouped as "App · section"
@@ -21,6 +21,8 @@ import tomllib
 import xml.etree.ElementTree as ET
 
 CFG = os.path.join(os.environ["HOME"], ".config", "mabox-noctalia-ce", "rc.xml")
+# the Umbriel CE session sets MB_UMBRIEL_CONFIG to the config it started with
+UMBRIEL_CFG = os.environ.get("MB_UMBRIEL_CONFIG") or os.path.join(os.environ["HOME"], ".config", "umbriel", "config.toml")
 HERE = os.path.dirname(os.path.realpath(__file__))
 SHARE = "/usr/share/mabox-noctalia-ce"
 # a checkout's lists win over the installed ones; the installed script has no ../lists
@@ -312,6 +314,129 @@ def collect(rc):
     return binds
 
 
+# Umbriel chord parts as labwc spec parts, so keys.csv rows of the CE binds still match
+UM_MODS = {"Mod": "W", "Ctrl": "C", "Alt": "A", "Shift": "S"}
+UM_KEYS = {"Comma": ",", "Period": ".", "Minus": "-", "Equal": "=", "Slash": "slash", "Grave": "grave"}
+UM_BASIC = ("window-close", "window-toggle-floating", "window-toggle-fullscreen", "overview-toggle",
+            "workspace-switch", "window-move-to-workspace", "window-focus-left", "window-focus-right",
+            "window-focus-up", "window-focus-down")
+UM_TEXT = {
+    "session-quit": "Quit Umbriel",
+    "shortcuts-inhibit-toggle": "Let the focused app take all keys (toggle)",
+    "window-close": "Close window",
+    "window-focus-left": "Focus left", "window-focus-right": "Focus right",
+    "window-focus-up": "Focus up", "window-focus-down": "Focus down",
+    "window-focus-next": "Focus next window",
+    "window-move-up": "Move window up", "window-move-down": "Move window down",
+    "column-move-left": "Move column left", "column-move-right": "Move column right",
+    "window-toggle-floating": "Toggle floating",
+    "window-focus-switch-floating": "Switch focus between floating and tiled",
+    "window-toggle-pinned": "Toggle pinned",
+    "window-toggle-maximize": "Toggle maximize",
+    "window-toggle-maximize-to-edges": "Maximize to the screen edges",
+    "window-toggle-fullscreen": "Toggle fullscreen",
+    "window-cycle-primary-extent": "Cycle window size: next",
+    "window-cycle-primary-extent-back": "Cycle window size: previous",
+    "window-consume-left": "Pull the window on the left into this column",
+    "window-consume-right": "Pull the window on the right into this column",
+    "window-consume-from-left": "Push this window into the left column",
+    "window-consume-from-right": "Push this window into the right column",
+    "column-toggle-tabbed": "Toggle tabbed column",
+    "column-focus-tab-next": "Next tab", "column-focus-tab-previous": "Previous tab",
+    "overview-toggle": "Overview",
+    "workspace-next": "Next workspace", "workspace-previous": "Previous workspace",
+    "window-move-to-scratchpad": "Send window to the scratchpad",
+    "scratchpad-toggle": "Show or hide the scratchpad",
+    "window-restore-from-scratchpad": "Take window out of the scratchpad",
+    "scratchpad-focus-next": "Next scratchpad window",
+    "cursor-hide": "Hide the mouse pointer",
+    "workspace-set-layout toggle stacking dwindle": "Switch workspace between stacking and tiling",
+    "window-move-to-output-next": "Move window to the next monitor",
+    "spawn kitty": "Terminal (kitty)",
+    "spawn noctalia msg panel-toggle mabox/keys:keys": "Show this hotkey list",
+    "spawn noctalia msg panel-toggle launcher": "Launcher",
+    "spawn noctalia msg volume-up": "Volume up", "spawn noctalia msg volume-down": "Volume down",
+    "spawn noctalia msg volume-mute": "Mute", "spawn noctalia msg media toggle": "Play / pause",
+    "spawn noctalia msg media stop": "Stop", "spawn noctalia msg media next": "Next track",
+    "spawn noctalia msg media previous": "Previous track",
+    "spawn brightness-primary up": "Brightness up", "spawn brightness-primary down": "Brightness down",
+}
+UM_REGION = {"left": "left half", "right": "right half", "top": "top half", "bottom": "bottom half",
+             "top_left": "top left", "top_right": "top right",
+             "bottom_left": "bottom left", "bottom_right": "bottom right"}
+UM_GROUP = {"Show this hotkey list": "Panels", "Terminal (kitty)": "Apps", "Launcher": "Panels", "Volume up": "Media", "Volume down": "Media",
+            "Mute": "Media", "Play / pause": "Media", "Stop": "Media", "Next track": "Media",
+            "Previous track": "Media", "Brightness up": "Media", "Brightness down": "Media"}
+
+
+def um_spec(chord):
+    parts = chord.split("+")
+    key = UM_KEYS.get(parts[-1], parts[-1].lower() if len(parts[-1]) == 1 else parts[-1])
+    return "-".join([UM_MODS.get(m, m) for m in parts[:-1]] + [key])
+
+
+def um_group(act):
+    verb = act.split()[0]
+    if verb.startswith("workspace") or act.startswith("window-move-to-workspace"):
+        return "Workspaces"
+    return "Windows"
+
+
+def collect_umbriel(path):
+    """Binds of an Umbriel config.toml: [keybinds] chord = "action" or { action = "..." }."""
+    with open(path, "rb") as f:
+        conf = tomllib.load(f)
+    table = dict(conf.get("keybinds", {}))
+    # include files add to [keybinds]; optional ones may be missing
+    inc = conf.get("include", {})
+    for name in inc.get("files", []) + inc.get("optional", {}).get("files", []):
+        try:
+            with open(os.path.join(os.path.dirname(path), os.path.expanduser(name)), "rb") as f:
+                table.update(tomllib.load(f).get("keybinds", {}))
+        except (OSError, tomllib.TOMLDecodeError):
+            pass
+    meta = {ident(k): r for k, r in read_csv().items()}
+    # binds of the packaged config are Umbriel's own, so keys.csv (written for the CE binds) skips them
+    try:
+        with open("/usr/share/umbriel/config.toml", "rb") as f:
+            stock = {(c, str(v.get("action") if isinstance(v, dict) else v))
+                     for c, v in tomllib.load(f).get("keybinds", {}).items()}
+    except (OSError, tomllib.TOMLDecodeError):
+        stock = set()
+    binds = []
+    for chord, val in table.items():
+        act = (val.get("action") if isinstance(val, dict) else val) or ""
+        if not act:
+            continue
+        run = act.startswith("spawn ")
+        spec = um_spec(chord)
+        row = meta.get(ident(spec)) if run and (chord, act) not in stock and act not in UM_TEXT else None
+        mods, key = ([], "Super") if chord == "Mod" else split_key(spec)
+        verb = act.split()[0]
+        if run:
+            desc = row[3] if row else UM_TEXT.get(act) or act[6:]
+            group = row[1] if row else UM_GROUP.get(desc, "Other")
+        else:
+            desc = UM_TEXT.get(act) or UM_TEXT.get(verb) or act
+            if verb == "workspace-switch":
+                desc = "Go to workspace " + act.split()[-1]
+            elif verb == "window-move-to-workspace":
+                desc = "Move window to workspace " + act.split()[-1]
+            elif verb == "window-set-region":
+                desc = "Place window: " + UM_REGION.get(act.split()[-1], act.split()[-1])
+            elif verb == "window-modify-primary-extent":
+                desc = "Window size " + act.split()[-1]
+            elif verb == "window-modify-secondary-extent":
+                desc = "Window size (other axis) " + act.split()[-1]
+            group = um_group(act)
+        binds.append({
+            "spec": spec, "mods": mods, "key": key, "group": group,
+            "basic": bool(row and row[2].strip() == "1") if run else verb in UM_BASIC,
+            "desc": desc, "command": act[6:] if run else act, "run": run,
+        })
+    return binds
+
+
 def main(argv):
     if argv and argv[0] == "profiles":
         for r in profiles():
@@ -363,9 +488,10 @@ def main(argv):
     rc = CFG
     if "--rc" in argv:
         rc = os.path.expanduser(argv[argv.index("--rc") + 1])
+    umbriel = "--umbriel" in argv or ("--rc" not in argv and "umbriel" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower())
     try:
-        binds = collect(rc)
-    except (OSError, ET.ParseError) as e:
+        binds = collect_umbriel(UMBRIEL_CFG) if umbriel else collect(rc)
+    except (OSError, ET.ParseError, tomllib.TOMLDecodeError) as e:
         print("mb-keys: " + str(e), file=sys.stderr)
         return 1
     if "--tsv" in argv:
