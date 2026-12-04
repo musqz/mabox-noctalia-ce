@@ -68,7 +68,10 @@ for kb in ET.parse(rc).getroot().iter("keybind"):
     else:
         act = None
     if act:
-        binds[chord(kb.get("key"))] = act
+        try:
+            binds[chord(kb.get("key"))] = act
+        except KeyError:
+            pass
 
 for n, r in NUMPAD.items():
     binds[f"Mod+KP_{n}"] = f"window-set-region {r}"
@@ -76,13 +79,14 @@ binds["Mod+KP_5"] = "window-toggle-maximize"
 # Keys panel, like the CE bind of the old fitts overlay chord
 binds["Mod+Alt+K"] = "spawn noctalia msg panel-toggle mabox/keys:keys"
 
+binds["Mod+Shift+T"] = "window-toggle-floating"
 binds["Mod+Alt+T"] = "workspace-set-layout toggle stacking dwindle"
 
 # Umbriel's own binds win; CE binds only take chords Umbriel leaves free
 sec = re.search(r"^\[keybinds\]\n(.*?)(?=^# =====)", base, re.S | re.M)
 # the floating toggles error in stacking ("needs a tiling layout"), so CE takes Mod+T
 lines = [l for l in sec.group(1).splitlines()
-         if not l.startswith('"XF86') and not re.search(r"action = \"window-(toggle|focus-switch)-floating", l)]
+         if not re.search(r"action = \"window-(toggle|focus-switch)-floating", l)]
 taken = {canon(m.group(1)) for m in (re.match(r'^"([^"]+)"', l) for l in lines) if m}
 lines.append("\n# From the CE rc.xml (mb-umbriel-config)")
 dropped = []
@@ -93,9 +97,6 @@ for k, v in binds.items():
     v = v.replace("\\", "\\\\").replace('"', '\\"')
     rep = "" if k.startswith("XF86") else ", repeat = false"
     lines.append(f'"{k}" = {{ action = "{v}"{rep} }}')
-for k, v in {"XF86AudioRaiseVolume": "volume-up", "XF86AudioLowerVolume": "volume-down"}.items():
-    if k not in binds:
-        lines.append(f'"{k}" = {{ action = "spawn noctalia msg {v}", allow_when_locked = true }}')
 cfg = base.replace(sec.group(1), "\n".join(lines) + "\n\n")
 
 cfg = cfg.replace('# mode = "scrolling"', 'mode = "stacking"', 1)

@@ -361,6 +361,7 @@ UM_TEXT = {
     "spawn noctalia msg media previous": "Previous track",
     "spawn brightness-primary up": "Brightness up", "spawn brightness-primary down": "Brightness down",
 }
+UM_BASIC_TEXT = ("Launcher", "Terminal (kitty)", "Show this hotkey list")
 UM_REGION = {"left": "left half", "right": "right half", "top": "top half", "bottom": "bottom half",
              "top_left": "top left", "top_right": "top right",
              "bottom_left": "bottom left", "bottom_right": "bottom right"}
@@ -431,7 +432,7 @@ def collect_umbriel(path):
             group = um_group(act)
         binds.append({
             "spec": spec, "mods": mods, "key": key, "group": group,
-            "basic": bool(row and row[2].strip() == "1") if run else verb in UM_BASIC,
+            "basic": (bool(row and row[2].strip() == "1") or desc in UM_BASIC_TEXT) if run else verb in UM_BASIC,
             "desc": desc, "command": act[6:] if run else act, "run": run,
         })
     return binds

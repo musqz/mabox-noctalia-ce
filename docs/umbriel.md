@@ -19,6 +19,7 @@ Bar, panels, widgets and autostart are the same. The keys are Umbriel's own, plu
 | `W-A-8` | Window to the next monitor |
 | `W-A-t` | Switch the workspace between stacking and tiling |
 | `W-t` | Terminal |
+| `W-S-t` | Float or tile the window (tiling only) |
 | `W-A-k` | Keys panel |
 
 Stacking is the default: windows float and have a title bar. In tiling the Umbriel keys (`W-h/j/k/l` focus, `W-S-Left/Right` move) apply.
