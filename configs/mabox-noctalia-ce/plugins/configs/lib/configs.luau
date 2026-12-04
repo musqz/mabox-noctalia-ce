@@ -10,6 +10,7 @@ local lockscreen = require("./lockscreen.luau")
 local uiscale = require("./uiscale.luau")
 local solidpanels = require("./solidpanels.luau")
 local postits = require("./postits.luau")
+local tiling = require("./tiling.luau")
 local widgetradius = require("./widgetradius.luau")
 local toml = require("./tomlsection.luau")
 local solid = require("./solid.luau")
@@ -1399,6 +1400,29 @@ render = function()
     end
   end
   table.insert(cards, card(postRows, sync))
+
+  local tileOpen = expanded["Tiling"]
+  row += 1
+  stop("h-tile", 1, function() toggle("Tiling") end)
+  local tileRows = {
+    ui.button({
+      key = "h-tile",
+      selected = kbd.sel("h-tile"),
+      text = "Tiling",
+      glyph = tileOpen and "chevron-down" or "chevron-right",
+      variant = "outline",
+      controlSize = "sm",
+      contentAlign = "start",
+      tooltip = "The monitor mb-tile tiles windows on",
+      onClick = function() toggle("Tiling") end,
+    }),
+  }
+  if tileOpen then
+    for _, w in ipairs(tiling.rows(render)) do
+      table.insert(tileRows, w)
+    end
+  end
+  table.insert(cards, card(tileRows, sync))
 
   local btnOpen = expanded["Bar buttons"]
   row += 1
