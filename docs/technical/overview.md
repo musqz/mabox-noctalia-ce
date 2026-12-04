@@ -19,6 +19,8 @@ Where everything lives: after install and in your home folder.
 | `bin/*` | `/usr/bin/` | package |
 | `lib/mabox-noctalia-ce` | `/usr/bin/mabox-noctalia-ce` | package |
 | `configs/noctalia-ce.desktop` | `/usr/share/wayland-sessions/noctalia-ce.desktop` | package |
+| `lib/mabox-umbriel-ce` | `/usr/bin/mabox-umbriel-ce` | package |
+| `configs/umbriel-ce.desktop` | `/usr/share/wayland-sessions/umbriel-ce.desktop` | package |
 | `configs/mabox-noctalia-ce/` (without `plugins/`) | `/etc/skel/.config/mabox-noctalia-ce/` | package |
 | `configs/noctalia/` | `/usr/share/mabox-noctalia-ce/noctalia/` | package |
 | `configs/backgrounds/noctalia-wallpaper.jpg` | `/usr/share/backgrounds/` | package |
