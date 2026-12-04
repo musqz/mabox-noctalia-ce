@@ -1,7 +1,11 @@
 # Changelog
 
 ## Unreleased
+
+## 0.15.0
 - Show the Mabox CE version in the System card of the Status panel.
+- Add `mb-tile`: tile up to four windows on one monitor, with keys (`W-A-t`, `A-2` to `A-4`) and a Tiling card in the Configs panel that sets the monitor.
+- List `mimeapps.list` under Tools in the Configs panel.
 - Add an *Umbriel CE* login session (needs `umbriel-git`): the CE desktop on the Umbriel compositor, with the CE keys that Umbriel leaves free; put own keys in `~/.config/mabox-noctalia-ce/umbriel-user.toml`.
 - List the Umbriel keys in the Keys panel of the Umbriel CE session, open it with `W-A-k`, and draw the target area of the window placement keys.
 
