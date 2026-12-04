@@ -161,8 +161,8 @@ render = function()
     table.insert(updates, ui.button({ text = "View updates (" .. total .. ")", glyph = "list", variant = "ghost", contentAlign = "start", onClick = function() view = "list" render() end }))
   end
   table.insert(updates, action("Update all", "download", { "upgrade", "all" }, "primary"))
-  table.insert(updates, action("Repo + AUR (yay)", "package", { "upgrade", "aur" }))
-  table.insert(updates, action("Repo only (pacman)", "package", { "upgrade", "repo" }))
+  table.insert(updates, action("Repo only (pacman)", "pacman", { "upgrade", "repo" }))
+  table.insert(updates, action("AUR only (yay -a)", "ghost", { "upgrade", "auronly" }))
   for _, s in ipairs({ { "flatpak", "Flatpak" }, { "snap", "Snap" }, { "npm", "npm" }, { "pipx", "pipx" } }) do
     if (counts[s[1]] or 0) > 0 then
       table.insert(updates, action("Update " .. s[2], "package", { "upgrade", s[1] }))

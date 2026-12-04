@@ -151,6 +151,10 @@ upgrade() {
     local what=${1:-all} cmd="" has_snap=0
     systemctl is-active --quiet snapd.socket snapd.service && has_snap=1
     case $what in
+        auronly)
+            command -v yay >/dev/null && cmd='echo "==> AUR only update (yay -a)"; yay -Sua; ' ;;
+    esac
+    case $what in
         all|repo|aur)
             if [[ $what == repo ]] || ! command -v yay >/dev/null; then
                 cmd='echo "==> Repo update (pacman)"; sudo pacman -Syu; '
