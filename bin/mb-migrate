@@ -502,7 +502,7 @@ PY
     labwc --reconfigure >/dev/null 2>&1 || true
 }
 
-# gThumb: Tools > Scripts > Set as wallpaper (mb-wallpaper-image). An existing scripts.xml keeps its scripts.
+# gThumb (replaced by Pix in migrate_48): Tools > Scripts > Set as wallpaper (mb-wallpaper-image). An existing scripts.xml keeps its scripts.
 migrate_45() {
     local src=${MB_SHARE:-/usr/share/mabox-noctalia-ce}/gthumb/scripts.xml
     local dst=${XDG_CONFIG_HOME:-$HOME/.config}/gthumb/scripts.xml
@@ -571,6 +571,45 @@ new = "".join(f'{m.group(1)}<keybind key="W-{i}"><action name="GoToDesktop" to="
 open(p, "w").write(s[:m.start()] + new + s[m.end():])
 PY
     labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# Pix replaces gThumb; the screenshot key follows the default image app: post-it viewer setting, and the two wallpaper scripts in Tools > Scripts.
+migrate_48() {
+    local c=${XDG_CONFIG_HOME:-$HOME/.config}
+    python3 - "$c/mabox-noctalia-ce/rc.xml" "$c/mabox-noctalia-ce/postits.conf" <<'PY'
+import sys
+for path, old, new in ((sys.argv[1], 'gthumb "$f" 2&gt;/dev/null || ', ''), (sys.argv[2], "viewer gthumb", "viewer pix")):
+    try:
+        s = open(path, encoding="utf-8").read()
+        if old in s:
+            open(path, "w", encoding="utf-8").write(s.replace(old, new))
+    except (FileNotFoundError, UnicodeDecodeError):
+        pass
+PY
+    labwc --reconfigure >/dev/null 2>&1 || true
+    local src=${MB_SHARE:-/usr/share/mabox-noctalia-ce}/pix/scripts.xml
+    [[ -f $src ]] || return 0
+    python3 - "$src" "$c/pix/scripts.xml" <<'PY' || echo "mb-migrate: the Pix wallpaper scripts were not added" >&2
+import os, shutil, sys
+import xml.etree.ElementTree as ET
+src, dst = sys.argv[1:3]
+if not os.path.exists(dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copy(src, dst)
+    sys.exit(0)
+try:
+    tree = ET.parse(dst)
+except ET.ParseError:
+    sys.exit(0)
+root = tree.getroot()
+have = [s.get("command", "") for s in root.iter("script")]
+for s in ET.parse(src).getroot().iter("script"):
+    prog = s.get("command", "").split()[0]
+    if not any(prog in c for c in have):
+        root.append(s)
+ET.indent(tree)
+tree.write(dst, encoding="UTF-8", xml_declaration=True)
+PY
 }
 
 applied=$(cat "$stamp" 2>/dev/null || echo 0)
