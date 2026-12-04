@@ -65,6 +65,8 @@ Windows:
 | `W-A-1` … `W-A-6` | snap to an edge or corner |
 | `W-A-7` | maximize |
 | `W-A-8` | move the window to the other monitor |
+| `W-A-t` | pick up to 4 windows and tile them on one monitor |
+| `A-2` … `A-4` | tile the last 2 to 4 windows you used; the monitor is set in Configs, *Tiling* |
 | `W-KP_1` … `W-KP_9` | snap to a 3x3 area (keypad layout); press again to step through the sizes |
 | drag to an edge | release at a screen edge: half of the screen, the top edge maximizes; at a corner: a quarter |
 | `W-drag` | move a window; keep W held on release to snap to the quarter under the pointer |

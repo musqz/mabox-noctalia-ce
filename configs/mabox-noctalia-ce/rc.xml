@@ -257,6 +257,11 @@
     <keybind key="W-A-7"><action name="Maximize"/></keybind>
     <keybind key="W-A-8"><action name="MoveToOutput" direction="right" wrap="yes"/></keybind>
 
+    <keybind key="W-A-t"><action name="Execute" command="mb-tile"/></keybind>
+    <keybind key="A-2"><action name="Execute" command="mb-tile --last 2"/></keybind>
+    <keybind key="A-3"><action name="Execute" command="mb-tile --last 3"/></keybind>
+    <keybind key="A-4"><action name="Execute" command="mb-tile --last 4"/></keybind>
+
     <keybind key="W-KP_7"><action name="If"><query tiled_region="tl"/><then><action name="SnapToRegion" region="tl3"/></then><else><action name="If"><query tiled_region="tl3"/><then><action name="SnapToRegion" region="tl23"/></then><else><action name="If"><query tiled_region="tl23"/><then><action name="SnapToRegion" region="tl"/></then><else><action name="SnapToRegion" region="tl"/></else></action></else></action></else></action></keybind>
     <keybind key="W-KP_8"><action name="If"><query tiled_region="t"/><then><action name="SnapToRegion" region="t3"/></then><else><action name="If"><query tiled_region="t3"/><then><action name="SnapToRegion" region="t"/></then><else><action name="SnapToRegion" region="t"/></else></action></else></action></keybind>
     <keybind key="W-KP_9"><action name="If"><query tiled_region="tr"/><then><action name="SnapToRegion" region="tr3"/></then><else><action name="If"><query tiled_region="tr3"/><then><action name="SnapToRegion" region="tr23"/></then><else><action name="If"><query tiled_region="tr23"/><then><action name="SnapToRegion" region="tr"/></then><else><action name="SnapToRegion" region="tr"/></else></action></else></action></else></action></keybind>
