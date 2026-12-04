@@ -4,6 +4,8 @@ Binds live in `rc.xml`. Edit it, then reload with `C-S-r`.
 
 `W-k` opens the hotkey list: search, Basics or All, play button runs a bind's command. The search looks through all binds and the hotkeys of every application (shown as *Firefox · Tabs* and so on); with an application picked in the list it searches only that application. `/keys` in the launcher searches the binds and runs the one you pick.
 
+In the Umbriel CE session the panel lists the Umbriel keys and opens with `W-A-k`: see [Umbriel CE](umbriel.md).
+
 <p align="center"><a href="img/keys.png"><img src="img/thumb/keys.png" alt="Hotkey list"></a></p>
 
 The list on the left filters the binds: *Panels*, *Mabox tools*, *Windows*, *Apps*, then the hotkeys of each installed application (Firefox, Geany, GIMP, Inkscape, ...). The panel always opens on *All binds* with the search focused.

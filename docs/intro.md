@@ -22,6 +22,7 @@ Mabox Noctalia CE is a labwc session for Mabox Linux with the Noctalia shell: a 
 - [Screenshots](capture.md): screenshots, recording with pause, and interval shots.
 - [Sessions](sessions.md): save the open applications and switch between sessions.
 - [Tools](tools.md): panels, desktop widgets and scripts.
+- [Umbriel CE](umbriel.md): the same desktop on the Umbriel compositor, a second session to try.
 - [Custom plugins](custom-plugins.md): plugins from users, starting with Ripper.
 - [External tools](external-tools.md): jumpapp-ng, skippy-wl, fittsmon-wl and tabdock.
 - [Snapshot ISO](snapshot.md): build an ISO of your system, then USB or VM.
