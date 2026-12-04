@@ -14,6 +14,7 @@
 - [Screenshots](capture.md)
 - [Sessions](sessions.md)
 - [Tools](tools.md)
+- [Umbriel CE](umbriel.md)
 - [Custom plugins](custom-plugins.md)
 - [External tools](external-tools.md)
 

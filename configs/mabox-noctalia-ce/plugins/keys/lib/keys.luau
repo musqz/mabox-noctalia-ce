@@ -232,11 +232,23 @@ return function(wide, stay)
     ["W-A-7"] = { 0, 0, 100, 100, "Maximize" },
   }
 
+  -- Umbriel: the same regions by command (window-set-region, maximize)
+  local SNAP_UM = {
+    ["window-set-region left"] = { 0, 0, 50, 100 }, ["window-set-region right"] = { 50, 0, 50, 100 },
+    ["window-set-region top"] = { 0, 0, 100, 50 }, ["window-set-region bottom"] = { 0, 50, 100, 50 },
+    ["window-set-region top_left"] = { 0, 0, 50, 50 }, ["window-set-region top_right"] = { 50, 0, 50, 50 },
+    ["window-set-region bottom_left"] = { 0, 50, 50, 50 }, ["window-set-region bottom_right"] = { 50, 50, 50, 50 },
+    ["window-toggle-maximize"] = { 0, 0, 100, 100 }, ["window-toggle-maximize-to-edges"] = { 0, 0, 100, 100 },
+  }
+
   -- A small screen with the target area filled. Sizes are in pixels (the regions are halves or the whole screen).
   local SCREEN_W, SCREEN_H = 28, 16
   local function snapPreview(b, id)
     local r = SNAP[b.spec]
     if not r or b.command ~= r[5] then
+      r = SNAP_UM[b.command]
+    end
+    if not r then
       return nil
     end
     local function parts(from, size)
@@ -307,7 +319,7 @@ return function(wide, stay)
       return { ui.label({ text = "Loading", color = "on_surface_variant" }) }
     end
     if #binds == 0 and not appView then
-      return { ui.label({ text = failed and "Could not read rc.xml" or "No keybinds found", color = "on_surface_variant" }) }
+      return { ui.label({ text = failed and "Could not read the keybinds" or "No keybinds found", color = "on_surface_variant" }) }
     end
     if #order == 0 then
       return { ui.label({ text = "Nothing matches", color = "on_surface_variant" }) }

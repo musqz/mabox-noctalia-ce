@@ -51,6 +51,19 @@ mb-import-openbox
 
 - Details: [manual](https://musqz.github.io/mabox-noctalia-ce/guide.html#import-from-mabox-openbox).
 
+## Second session: Umbriel CE
+
+Try the same desktop on the Umbriel compositor. Experimental.
+
+```sh
+sudo pacman -S umbriel-git
+```
+
+- Log out and pick *Umbriel CE* at the login screen. *Noctalia CE* stays the default.
+- Umbriel keys first, then the CE keys that are free. `W-A-k` lists them.
+- Own keys go in `~/.config/mabox-noctalia-ce/umbriel-user.toml`.
+- Details: [docs/umbriel.md](docs/umbriel.md).
+
 ## Update
 
 Repo install: `sudo pacman -Syu`.
@@ -88,6 +101,7 @@ rm -rf ~/.config/mabox-noctalia-ce
 - [docs/snapshot.md](docs/snapshot.md): build an ISO, then USB or VM.
 - [docs/bars.md](docs/bars.md): switch bars on and off, set their length and start from shipped bars.
 - [docs/music.md](docs/music.md): music panel, playlists and media keys.
+- [docs/umbriel.md](docs/umbriel.md): the Umbriel CE session.
 - [docs/technical/](docs/technical/): files, paths, commands and config files.
 
 ## Screenshots
