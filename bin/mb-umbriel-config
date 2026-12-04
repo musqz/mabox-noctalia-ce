@@ -42,7 +42,7 @@ def convert(action):
     name, a = action.get("name"), action.attrib
     if name == "Execute":
         cmd = a.get("command") or (action.findtext("command") or "")
-        return f"spawn {cmd.strip()}" if cmd.strip() and not re.match(r"(labwc|skippy-wl|mb-tile)", cmd.strip()) else None
+        return f"spawn {cmd.strip()}" if cmd.strip() and not re.match(r"(\S*/)?(labwc|skippy-wl|mb-tile)\b", cmd.strip()) else None
     if name == "GoToDesktop":
         to = a.get("to", "")
         if to.isdigit():
