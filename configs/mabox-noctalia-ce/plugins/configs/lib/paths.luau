@@ -18,6 +18,7 @@ return {
   "Terminals|foot|foot|~/.config/foot/foot.ini",
   "Terminals|terminator|terminator|~/.config/terminator/config",
   "Terminals|alacritty|alacritty|~/.config/alacritty/alacritty.toml",
+  "Tools|default apps|-|~/.config/mimeapps.list",
   "Tools|mpv|mpv|~/.config/mpv/mpv.conf",
   "Tools|kanshi|kanshi|~/.config/kanshi/config",
   "Tools|skippy-wl|skippy-wl|~/.config/skippy-wl/skippy-wl.rc",
