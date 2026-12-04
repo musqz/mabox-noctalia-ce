@@ -214,41 +214,32 @@ printf '[shell.panel] # panels\nfloating_layer = "top"\n' > "$conf/noctalia/conf
 printf '[shell.panel.sub]\nx = 1\n' > "$conf/noctalia/config.toml"; migrate; chk43 "sub-table only left alone" 0 0
 printf 'broken = [\n' > "$conf/noctalia/config.toml"; migrate || { echo "FAIL migrate_43: stops on an invalid config.toml"; exit 1; }
 
-# migrate_44: the screenshot key opens gThumb (xdg-open as fallback), once.
+# migrate_44/48: the screenshot key opens the default image app (xdg-open), once.
 echo 43 > "$tmp/state/mabox-noctalia-ce/config-version"
 python3 - "$root/configs/mabox-noctalia-ce/rc.xml" "$conf/mabox-noctalia-ce/rc.xml" <<'PY'
-import re, sys
+import sys
 s = open(sys.argv[1]).read()
-old = """bash -c 'f=$(ls -t "$(mb-capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1); gthumb "$f" 2&gt;/dev/null || xdg-open "$f"'"""
+old = """bash -c 'f=$(ls -t "$(mb-capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1); xdg-open "$f"'"""
 assert old in s
 open(sys.argv[2], "w").write(s.replace(old, """bash -c 'viewnior "$(ls -t "$(mb-capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1)"'"""))
 PY
 migrate; migrate
-[[ $(count "viewnior") == 0 && $(count "gthumb \"\$f\"") == 1 ]] || { echo "FAIL migrate_44: screenshot key"; exit 1; }
-! grep -qs 'command="gthumb"' "$conf/mabox-noctalia-ce/menu.xml" || { echo "FAIL migrate_44: adds a gThumb item to the root menu"; exit 1; }
+[[ $(count "viewnior") == 0 && $(count "gthumb") == 0 && $(count "pix") == 0 && $(count "xdg-open \"\$f\"") == 1 ]] || { echo "FAIL migrate_44: screenshot key"; exit 1; }
 valid || { echo "FAIL migrate_44: rc.xml is no longer valid"; exit 1; }
 
-# migrate_45: gThumb gets the wallpaper script once; scripts the user has stay.
-g=$conf/gthumb/scripts.xml
-mb45() { MB_SHARE=$root/configs migrate; }
-echo 44 > "$tmp/state/mabox-noctalia-ce/config-version"
-rm -rf "$conf/gthumb"; mb45; mb45
-[[ $(grep -c 'mb-wallpaper-image' "$g") == 1 && $(grep -c 'mb-wallpaper-dir' "$g") == 1 ]] || { echo "FAIL migrate_45: fresh copy"; exit 1; }
+# migrate_48: Pix gets the wallpaper scripts once; scripts the user has stay; viewer setting follows.
+g=$conf/pix/scripts.xml
+mb48() { echo 47 > "$tmp/state/mabox-noctalia-ce/config-version"; MB_SHARE=$root/configs migrate; }
+rm -rf "$conf/pix"; mb48; mb48
+[[ $(grep -c 'mb-wallpaper-image' "$g") == 1 && $(grep -c 'mb-wallpaper-dir' "$g") == 1 ]] || { echo "FAIL migrate_48: fresh copy"; exit 1; }
 printf '<?xml version="1.0" encoding="UTF-8"?>\n<scripts version="1.1">\n  <script display-name="Mine" id="x1" command="echo %%F"/>\n</scripts>\n' > "$g"
-mb45; mb45
-[[ $(grep -c 'mb-wallpaper-image' "$g") == 1 && $(grep -c 'display-name="Mine"' "$g") == 1 ]] || { echo "FAIL migrate_45: existing scripts"; exit 1; }
-python3 -c "import sys, xml.dom.minidom as m; m.parse(sys.argv[1])" "$g" || { echo "FAIL migrate_45: scripts.xml is no longer valid"; exit 1; }
-printf 'broken <' > "$g"; mb45
-[[ $(<"$g") == 'broken <' ]] || { echo "FAIL migrate_45: touched an invalid scripts.xml"; exit 1; }
-
-# migrate_46: gThumb gets the wallpaper dir script once; scripts the user has stay.
-echo 45 > "$tmp/state/mabox-noctalia-ce/config-version"
-printf '<?xml version="1.0" encoding="UTF-8"?>\n<scripts version="1.1">\n  <script display-name="Mine" id="x1" command="echo %%F"/>\n</scripts>\n' > "$g"
-mb45; echo 45 > "$tmp/state/mabox-noctalia-ce/config-version"; mb45
-[[ $(grep -c 'mb-wallpaper-dir' "$g") == 1 && $(grep -c 'display-name="Mine"' "$g") == 1 ]] || { echo "FAIL migrate_46: existing scripts"; exit 1; }
-python3 -c "import sys, xml.dom.minidom as m; m.parse(sys.argv[1])" "$g" || { echo "FAIL migrate_46: scripts.xml is no longer valid"; exit 1; }
-printf 'broken <' > "$g"; echo 45 > "$tmp/state/mabox-noctalia-ce/config-version"; mb45
-[[ $(<"$g") == 'broken <' ]] || { echo "FAIL migrate_46: touched an invalid scripts.xml"; exit 1; }
+mb48; mb48
+[[ $(grep -c 'mb-wallpaper-image' "$g") == 1 && $(grep -c 'mb-wallpaper-dir' "$g") == 1 && $(grep -c 'display-name="Mine"' "$g") == 1 ]] || { echo "FAIL migrate_48: existing scripts"; exit 1; }
+python3 -c "import sys, xml.dom.minidom as m; m.parse(sys.argv[1])" "$g" || { echo "FAIL migrate_48: scripts.xml is no longer valid"; exit 1; }
+printf 'broken <' > "$g"; mb48
+[[ $(<"$g") == 'broken <' ]] || { echo "FAIL migrate_48: touched an invalid scripts.xml"; exit 1; }
+printf 'viewer gthumb\n' > "$conf/mabox-noctalia-ce/postits.conf"; mb48
+[[ $(<"$conf/mabox-noctalia-ce/postits.conf") == 'viewer pix' ]] || { echo "FAIL migrate_48: viewer setting"; exit 1; }
 
 echo ok
 

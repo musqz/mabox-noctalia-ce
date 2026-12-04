@@ -19,7 +19,7 @@ optdepends=('pastel: wallpaper colors for the Cava panel (mb-cava-theme)'
             'fastfetch: system summary button in the System panel'
             'kitty: terminal keybind'
             'pavucontrol: volume control keybind'
-            'gthumb: image viewer, used by the screenshot viewer keybind'
+            'pix: image viewer and wallpaper scripts'
             'luciole-git: file manager used by mb-files (opened first)'
             'pcmanfm-qt: file manager used by mb-files (menus fit the screen, folders open as tabs)'
             'kimageformats: AVIF thumbnails in pcmanfm-qt'
@@ -60,7 +60,7 @@ package() {
   install -Dm644 "$root/configs/backgrounds/noctalia-wallpaper.jpg" -t "$pkgdir/usr/share/backgrounds"
   install -Dm644 "$root"/configs/file-manager/actions/* -t "$pkgdir/usr/share/file-manager/actions"
   install -Dm755 "$root"/configs/luciole/scripts/* -t "$pkgdir/usr/share/mabox-noctalia-ce/luciole-scripts"
-  install -Dm644 "$root"/configs/gthumb/scripts.xml -t "$pkgdir/usr/share/mabox-noctalia-ce/gthumb"
+  install -Dm644 "$root"/configs/pix/scripts.xml -t "$pkgdir/usr/share/mabox-noctalia-ce/pix"
   install -Dm644 "$root/configs/noctalia-ce.desktop" \
     "$pkgdir/usr/share/wayland-sessions/noctalia-ce.desktop"
 

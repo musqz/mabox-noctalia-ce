@@ -526,7 +526,7 @@ print("#" + str(len(out)))
 for kind, _, name in out[:int(sys.argv[4])]:
     print("df"[kind] + name)]]
 
--- Thumbnails come from the shared freedesktop cache (gThumb and the file managers fill it); missing ones are made with PIL.
+-- Thumbnails come from the shared freedesktop cache (Pix and the file managers fill it); missing ones are made with PIL.
 local THUMBS = [[import hashlib, os, sys
 from urllib.parse import quote
 base = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "thumbnails")

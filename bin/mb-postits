@@ -355,7 +355,7 @@ class Note:
     def on_drop(self, view, ctx, x, y, data, info, time):
         paths = []
         cands = [Gio.File.new_for_uri(u).get_path() for u in data.get_uris() or []]
-        if not cands:  # gThumb drags the path as plain text
+        if not cands:  # some viewers drag the path as plain text
             cands = [t.strip()[7:] if t.strip().startswith("file://") else t.strip() for t in (data.get_text() or "").splitlines()]
         for path in cands:
             if path and os.path.isfile(path) and (Gio.content_type_guess(path, None)[0] or "").startswith("image/"):
@@ -946,7 +946,7 @@ def conf_viewer():
         with open(CONF, encoding="utf-8") as f:
             for line in f.read().split("\n"):
                 kind, _, name = line.strip().partition(" ")
-                if kind == "viewer" and name.strip() in ("gthumb", "luciole"):
+                if kind == "viewer" and name.strip() in ("pix", "luciole"):
                     return name.strip()
     except (OSError, UnicodeDecodeError):
         pass

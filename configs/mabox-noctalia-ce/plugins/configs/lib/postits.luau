@@ -37,7 +37,7 @@ local function setAgenda(on)
   noctalia.writeFile(CONF .. "/postits.conf", table.concat(out, "\n") .. (#out > 0 and "\n" or ""))
 end
 
-local VIEWERS = { { "", "Default" }, { "gthumb", "gThumb" }, { "luciole", "Luciole" } }
+local VIEWERS = { { "", "Default" }, { "pix", "Pix" }, { "luciole", "Luciole" } }
 
 local function viewerIndex()
   for _, l in ipairs(lines()) do
