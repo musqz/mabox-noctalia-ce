@@ -612,6 +612,21 @@ tree.write(dst, encoding="UTF-8", xml_declaration=True)
 PY
 }
 
+# Tiling keys: W-A-t picks windows, A-2..A-4 tile the last 2..4 used. A key the user already bound stays.
+migrate_49() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml key cmd
+    [[ -f $f ]] && grep -q "</keyboard>" "$f" || return 0
+    while read -r key cmd; do
+        grep -q "key=\"$key\"" "$f" || sed -i "s#</keyboard>#    <keybind key=\"$key\"><action name=\"Execute\" command=\"$cmd\"/></keybind>\n  </keyboard>#" "$f"
+    done <<'KEYS'
+W-A-t mb-tile
+A-2 mb-tile --last 2
+A-3 mb-tile --last 3
+A-4 mb-tile --last 4
+KEYS
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
 applied=$(cat "$stamp" 2>/dev/null || echo 0)
 last=$(compgen -A function migrate_ | wc -l)
 for ((n = applied + 1; n <= last; n++)); do "migrate_$n"; done

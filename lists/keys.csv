@@ -69,6 +69,10 @@ W-A-5,Windows,0,Snap bottom left
 W-A-6,Windows,0,Snap bottom right
 W-A-7,Windows,0,Maximize
 W-A-8,Windows,0,Move window to the next monitor
+W-A-t,Windows,0,Tile the windows you pick (up to 4)
+A-2,Windows,0,Tile the last 2 windows used
+A-3,Windows,0,Tile the last 3 windows used
+A-4,Windows,0,Tile the last 4 windows used
 W-KP_7,Windows,0,Snap top left (press again: 1/3 then 2/3 width)
 W-KP_8,Windows,0,Snap top half (press again: 1/3 centred)
 W-KP_9,Windows,0,Snap top right (press again: 1/3 then 2/3 width)

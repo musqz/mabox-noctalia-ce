@@ -249,3 +249,10 @@ printf '<labwc_config><keyboard>\n    <keybind key="W-2"><action name="Execute" 
 migrate; echo 46 > "$tmp/state/mabox-noctalia-ce/config-version"; migrate
 [[ $(count 'toggle="yes"') == 4 && $(count 'workspace-switch') == 0 && $(count 'command="mine"') == 1 ]] || { echo "FAIL migrate_47: workspace keys"; exit 1; }
 valid || { echo "FAIL migrate_47: rc.xml is no longer valid"; exit 1; }
+
+# migrate_49: the tiling keys are added once, and a key the user already bound stays.
+echo 48 > "$tmp/state/mabox-noctalia-ce/config-version"
+printf '<labwc_config><keyboard>\n    <keybind key="A-3"><action name="Execute" command="mine"/></keybind>\n</keyboard></labwc_config>\n' > "$conf/mabox-noctalia-ce/rc.xml"
+migrate; echo 48 > "$tmp/state/mabox-noctalia-ce/config-version"; migrate
+[[ $(count 'key="A-3"') == 1 && $(count 'command="mine"') == 1 && $(count 'mb-tile') == 3 ]] || { echo "FAIL migrate_49: tiling keys"; exit 1; }
+valid || { echo "FAIL migrate_49: rc.xml is no longer valid"; exit 1; }
