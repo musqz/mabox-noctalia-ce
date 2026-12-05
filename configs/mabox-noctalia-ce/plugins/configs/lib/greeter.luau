@@ -1,5 +1,5 @@
 --!nonstrict
--- Noctalia Greeter card: choices go to greeter.conf, Apply writes them to greeter.toml with pkexec. Only shown when the greeter is installed.
+-- Noctalia Greeter card: choices go to greeter.conf, Apply writes them to greeter.toml with pkexec. Only shown when greetd is the active login manager.
 local M = {}
 
 local CONF = (noctalia.getenv("HOME") or "") .. "/.config/mabox-noctalia-ce/greeter.conf"
@@ -54,7 +54,7 @@ function M.probe(render)
   load()
   probed = false
   outputs = {}
-  noctalia.runAsync({ "sh", "-c", "test -d /var/lib/noctalia-greeter && command -v mb-greeter" }, function(result)
+  noctalia.runAsync({ "sh", "-c", "test -d /var/lib/noctalia-greeter && readlink -f /etc/systemd/system/display-manager.service | grep -q greetd && command -v mb-greeter" }, function(result)
     M.installed = (result.stdout or "") ~= ""
     render()
   end)
