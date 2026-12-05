@@ -44,6 +44,12 @@ local function save()
   noctalia.writeFile(CONF, table.concat(out, "\n") .. "\n")
 end
 
+local function set(k, v)
+  load()
+  vals[k] = v
+  save()
+end
+
 function M.probe(render)
   load()
   noctalia.runAsync({ "sh", "-c", "test -d /var/lib/noctalia-greeter && command -v mb-greeter" }, function(result)
@@ -65,8 +71,7 @@ local function step(f, d)
       at = i
     end
   end
-  vals[f.id] = '"' .. f.list[(at - 1 + d) % #f.list + 1] .. '"'
-  save()
+  set(f.id, '"' .. f.list[(at - 1 + d) % #f.list + 1] .. '"')
 end
 
 local function on(t)
@@ -96,8 +101,7 @@ local function pickWallpaper(render)
   noctalia.runAsync({ "sh", "-c", PICK }, function(r)
     local p = string.match(r.stdout or "", "^([^\n|]+)")
     if p then
-      vals["wallpaper.file"] = '"' .. p .. '"'
-      save()
+      set("wallpaper.file", '"' .. p .. '"')
       render()
     end
   end)
@@ -126,8 +130,7 @@ local function stepMonitor(d)
     end
   end
   local new = list[(at - 1 + d) % #list + 1]
-  vals["output.name"] = new == "" and "unset" or ('"' .. new .. '"')
-  save()
+  set("output.name", new == "" and "unset" or ('"' .. new .. '"'))
 end
 
 -- The password prompt closes the panel, so Apply runs detached and the shell sends the notification.
@@ -142,6 +145,7 @@ local function apply()
 end
 
 function M.rows(render)
+  load()
   if not probed then
     probed = true
     noctalia.runAsync({ "sh", "-c", "wlr-randr 2>/dev/null | sed -n 's/^\\([^ ][^ ]*\\) .*/\\1/p'" }, function(result)
@@ -156,8 +160,7 @@ function M.rows(render)
     table.insert(rows, ui.row({ gap = 8, align = "center" }, {
       ui.label({ text = t.text, flexGrow = 1, tooltip = t.tip }),
       ui.toggle({ key = "grt-" .. t.id, checked = on(t), onChange = function(v)
-        vals[t.id] = v and "true" or "false"
-        save()
+        set(t.id, v and "true" or "false")
         render()
       end }),
     }))
@@ -174,7 +177,7 @@ function M.rows(render)
     ui.label({ text = "Wallpaper", flexGrow = 1, tooltip = "Image for the login screen, copied to the greeter folder on Apply. Synced: follow Noctalia" }),
     ui.label({ text = wallpaper(), width = 110, fontWeight = "bold", color = "primary" }),
     ui.button({ key = "gr-wp-pick", glyph = "photo", variant = "ghost", controlSize = "sm", tooltip = "Choose an image", onClick = function() pickWallpaper(render) end }),
-    ui.button({ key = "gr-wp-sync", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Follow the Noctalia wallpaper again (Apply, then Sync)", onClick = function() vals["wallpaper.file"] = "unset" save() render() end }),
+    ui.button({ key = "gr-wp-sync", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Follow the Noctalia wallpaper again (Apply, then Sync)", onClick = function() set("wallpaper.file", "unset") render() end }),
   }))
   table.insert(rows, ui.row({ gap = 8, align = "center" }, {
     ui.label({ text = "Sync with Noctalia", flexGrow = 1, tooltip = "Copy the current wallpaper, colours and monitor layout to the login screen (noctalia msg greeter-sync)" }),
