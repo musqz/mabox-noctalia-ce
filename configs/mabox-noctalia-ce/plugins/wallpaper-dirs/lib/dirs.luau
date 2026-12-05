@@ -46,8 +46,8 @@ function M.browse(start, fromPanel)
   noctalia.runAsync({ "setsid", "-f", "sh", "-c", BROWSE, "sh", start, file(), fromPanel and "panel" or "" })
 end
 
--- The folder in use, read from Noctalia's state file: no process, so it cannot fail when many config-get calls run at once.
-function M.currentSync()
+-- Raw value of key in [section] of Noctalia's state file: no process, so it cannot fail when many config-get calls run at once.
+local function stateValue(section, key)
   local base = noctalia.getenv("XDG_STATE_HOME")
   if not base or base == "" then
     base = noctalia.getenv("HOME") .. "/.local/state"
@@ -58,15 +58,21 @@ function M.currentSync()
     if string.match(line, "^%s*%[%[") then
       inside = false
     elseif h then
-      inside = h == "wallpaper"
+      inside = h == section
     elseif inside then
-      local v = string.match(line, '^directory%s*=%s*"(.-)"') or string.match(line, "^directory%s*=%s*'(.-)'")
+      local v = string.match(line, "^%s*" .. key .. "%s*=%s*(.-)%s*$")
       if v then
         return v
       end
     end
   end
-  return ""
+  return nil
+end
+
+-- The folder in use.
+function M.currentSync()
+  local v = stateValue("wallpaper", "directory") or ""
+  return string.match(v, '^"(.-)"') or string.match(v, "^'(.-)'") or ""
 end
 
 -- config-get prints the value single-quoted.
@@ -76,27 +82,10 @@ function M.current(cb)
   end)
 end
 
--- [wallpaper.automation] value read from the state file: like currentSync it cannot fail when many config-get calls run at once.
+-- Slideshow setting from the state file (nil when not set there).
 function M.autoSync(key)
-  local base = noctalia.getenv("XDG_STATE_HOME")
-  if not base or base == "" then
-    base = noctalia.getenv("HOME") .. "/.local/state"
-  end
-  local inside = false
-  for line in string.gmatch(noctalia.readFile(base .. "/noctalia/settings.toml") or "", "[^\n]+") do
-    local h = string.match(line, "^%s*%[([^%]]+)%]%s*$")
-    if string.match(line, "^%s*%[%[") then
-      inside = false
-    elseif h then
-      inside = h == "wallpaper.automation"
-    elseif inside then
-      local v = string.match(line, "^%s*" .. key .. "%s*=%s*[\"']?([%w_]*)")
-      if v then
-        return v
-      end
-    end
-  end
-  return nil
+  local v = stateValue("wallpaper.automation", key)
+  return v and string.match(v, "^[\"']?([%w_]*)") or nil
 end
 
 function M.intervalSync()
