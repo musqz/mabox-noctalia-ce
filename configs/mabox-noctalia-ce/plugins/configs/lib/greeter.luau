@@ -19,6 +19,8 @@ local TOGGLES = {
 
 M.installed = false
 local vals = {}
+local outputs = {}
+local probed = false
 
 local function load()
   vals = {}
@@ -73,6 +75,33 @@ local function on(t)
   return v == "true"
 end
 
+local function monitor()
+  local v = vals["output.name"]
+  return v and string.match(v, '^"(.*)"$') or ""
+end
+
+local function stepMonitor(d)
+  local list = { "" }
+  local cur = monitor()
+  local seen = cur == ""
+  for _, o in ipairs(outputs) do
+    table.insert(list, o)
+    seen = seen or o == cur
+  end
+  if not seen then
+    table.insert(list, cur)
+  end
+  local at = 1
+  for i, n in ipairs(list) do
+    if n == cur then
+      at = i
+    end
+  end
+  local new = list[(at - 1 + d) % #list + 1]
+  vals["output.name"] = new == "" and "unset" or ('"' .. new .. '"')
+  save()
+end
+
 local function apply()
   noctalia.runAsync({ "mb-greeter", "apply" }, function(r)
     noctalia.notify("Greeter", r.code == 0 and "greeter.toml updated, applies at the next login screen" or ("Apply failed: " .. ((r.stderr or ""):match("([^\n]*)\n*$") or "")))
@@ -80,6 +109,15 @@ local function apply()
 end
 
 function M.rows(render)
+  if not probed then
+    probed = true
+    noctalia.runAsync({ "sh", "-c", "wlr-randr 2>/dev/null | sed -n 's/^\\([^ ][^ ]*\\) .*/\\1/p'" }, function(result)
+      for l in string.gmatch(result.stdout or "", "[^\n]+") do
+        table.insert(outputs, l)
+      end
+      render()
+    end)
+  end
   local rows = {}
   for _, t in ipairs(TOGGLES) do
     table.insert(rows, ui.row({ gap = 8, align = "center" }, {
@@ -99,6 +137,12 @@ function M.rows(render)
       ui.button({ key = "grm-" .. f.id, glyph = "chevron-right", variant = "ghost", controlSize = "sm", onClick = function() step(f, 1) render() end }),
     }))
   end
+  table.insert(rows, ui.row({ gap = 8, align = "center" }, {
+    ui.label({ text = "Monitor", flexGrow = 1, tooltip = "Show the login screen on one monitor only. Auto: the greeter decides. Applies after a restart of greetd" }),
+    ui.button({ key = "grl-mon", glyph = "chevron-left", variant = "ghost", controlSize = "sm", onClick = function() stepMonitor(-1) render() end }),
+    ui.label({ text = monitor() == "" and "Auto" or monitor(), width = 110, fontWeight = "bold", color = "primary" }),
+    ui.button({ key = "grm-mon", glyph = "chevron-right", variant = "ghost", controlSize = "sm", onClick = function() stepMonitor(1) render() end }),
+  }))
   table.insert(rows, ui.row({ gap = 8, align = "center" }, {
     ui.label({ text = "Apply", flexGrow = 1, tooltip = "Write the choices to /var/lib/noctalia-greeter/greeter.toml (asks for your password)" }),
     ui.button({ key = "gr-apply", glyph = "check", variant = "ghost", controlSize = "sm", tooltip = "Write greeter.toml", onClick = apply }),

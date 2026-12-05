@@ -2,7 +2,7 @@
 # Write the greeter settings from ~/.config/mabox-noctalia-ce/greeter.conf into
 # /var/lib/noctalia-greeter/greeter.toml (asks for the admin password).
 #   mb-greeter apply
-# conf lines: section.key = <toml value>, e.g. clock.position = "top-left"
+# conf lines: section.key = <toml value> (or unset to remove the key), e.g. clock.position = "top-left"
 set -euo pipefail
 
 conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/greeter.conf
@@ -41,6 +41,8 @@ for sec, keys in want.items():
     for key, val in keys.items():
         r = section_range(sec)
         if r is None:
+            if val == "unset":
+                continue
             while lines and lines[-1] == "":
                 lines.pop()
             lines += ["", "[" + sec + "]", key + " = " + val, ""]
@@ -48,10 +50,14 @@ for sec, keys in want.items():
         a, b = r
         for i in range(a + 1, b):
             if re.match(r'^\s*' + key + r'\s*=', lines[i]):
-                lines[i] = key + " = " + val
+                if val == "unset":
+                    del lines[i]
+                else:
+                    lines[i] = key + " = " + val
                 break
         else:
-            lines.insert(a + 1, key + " = " + val)
+            if val != "unset":
+                lines.insert(a + 1, key + " = " + val)
 
 with open(target, "w") as f:
     f.write("\n".join(lines).rstrip("\n") + "\n")
