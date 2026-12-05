@@ -2,8 +2,8 @@
 # Write the greeter settings from ~/.config/mabox-noctalia-ce/greeter.conf into
 # /var/lib/noctalia-greeter/greeter.toml (asks for the admin password).
 #   mb-greeter apply
-# wallpaper.file = "<image>" copies the image next to greeter.toml and sets [appearance.wallpaper] path.
 # conf lines: section.key = <toml value> (or unset to remove the key), e.g. clock.position = "top-left"
+# wallpaper.file = "<image>" copies the image next to greeter.toml and sets [appearance.wallpaper] path.
 set -euo pipefail
 
 conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/greeter.conf
@@ -12,42 +12,75 @@ target=/var/lib/noctalia-greeter/greeter.toml
 if [[ ${1:-} == --root ]]; then
   [[ $EUID -eq 0 ]] || { echo "mb-greeter: --root needs root" >&2; exit 1; }
   py=$(cat <<'PY'
-import glob, os, re, shutil, sys
+import glob, grp, os, pwd, re, shutil, sys, tempfile
 
 target = sys.argv[1]
+folder = os.path.dirname(target)
+uid = int(os.environ.get("PKEXEC_UID", "0"))
+
+ALLOWED = {
+    ("clock", "enabled"), ("clock", "position"),
+    ("appearance", "hide_logo"), ("appearance", "power_buttons_position"),
+    ("appearance", "scheme_selector_position"),
+    ("appearance.wallpaper", "fill_mode"), ("output", "name"), ("wallpaper", "file"),
+}
+
+try:
+    owner = (pwd.getpwnam("greeter").pw_uid, grp.getgrnam("greeter").gr_gid)
+except KeyError:
+    sys.exit("mb-greeter: user or group 'greeter' not found")
+
 want = {}
 for line in sys.stdin:
     m = re.match(r'^\s*([a-z_.]+)\.([a-z_]+)\s*=\s*(.+?)\s*$', line)
-    if m:
-        want.setdefault(m.group(1), {})[m.group(2)] = m.group(3)
+    if not m:
+        continue
+    sec, key, val = m.groups()
+    if (sec, key) not in ALLOWED:
+        sys.exit("mb-greeter: key not allowed: " + sec + "." + key)
+    if (sec, key) != ("wallpaper", "file") and not re.fullmatch(r'true|false|unset|"[A-Za-z0-9_.-]+"', val):
+        sys.exit("mb-greeter: value not allowed for " + sec + "." + key + ": " + val)
+    want.setdefault(sec, {})[key] = val
+
+def clear_wallpapers():
+    for old in glob.glob(os.path.join(folder, "wallpaper-ce.*")):
+        os.remove(old)
 
 wp = want.pop("wallpaper", {}).get("file")
 if wp == "unset":
+    clear_wallpapers()
     want.setdefault("appearance.wallpaper", {})["path"] = "unset"
 elif wp:
     src = wp.strip('"')
     ext = os.path.splitext(src)[1].lower()
-    if ext not in (".jpg", ".jpeg", ".png", ".webp", ".jxl") or not os.path.isfile(src):
-        sys.exit("mb-greeter: not a usable image: " + src)
-    dest = os.path.join(os.path.dirname(target), "wallpaper-ce" + ext)
-    for old in glob.glob(os.path.join(os.path.dirname(target), "wallpaper-ce.*")):
-        os.remove(old)
-    shutil.copyfile(src, dest)
+    if ext not in (".jpg", ".jpeg", ".png", ".webp", ".jxl"):
+        sys.exit("mb-greeter: not an image type: " + src)
+    # Read as the invoking user so a symlink to a root-only file cannot be copied out.
+    os.seteuid(uid)
+    try:
+        with open(src, "rb") as f:
+            data = f.read()
+    except OSError as e:
+        sys.exit("mb-greeter: cannot read " + src + ": " + str(e))
+    finally:
+        os.seteuid(0)
+    clear_wallpapers()
+    dest = os.path.join(folder, "wallpaper-ce" + ext)
+    with open(dest, "wb") as f:
+        f.write(data)
     os.chmod(dest, 0o644)
-    shutil.chown(dest, "greeter", "greeter")
+    os.chown(dest, *owner)
     want.setdefault("appearance.wallpaper", {})["path"] = '"' + dest + '"'
 
 try:
     lines = open(target).read().split("\n")
 except FileNotFoundError:
     lines = []
-    open(target, "w").close()
-    os.system("chown greeter:greeter " + target)
 
 def section_range(name):
     start = None
     for i, l in enumerate(lines):
-        h = re.match(r'^\s*\[([^\]]+)\]\s*$', l)
+        h = re.match(r'^\s*\[\[?([^\]]+)\]\]?\s*$', l)
         if h and start is not None:
             return start, i
         if h and h.group(1).strip() == name:
@@ -76,8 +109,12 @@ for sec, keys in want.items():
             if val != "unset":
                 lines.insert(a + 1, key + " = " + val)
 
-with open(target, "w") as f:
+fd, tmp = tempfile.mkstemp(dir=folder, prefix=".greeter.toml.")
+with os.fdopen(fd, "w") as f:
     f.write("\n".join(lines).rstrip("\n") + "\n")
+os.chmod(tmp, os.stat(target).st_mode & 0o777 if os.path.exists(target) else 0o644)
+os.chown(tmp, *owner)
+os.replace(tmp, target)
 PY
 )
   exec python3 -I -c "$py" "$target"

@@ -52,6 +52,8 @@ end
 
 function M.probe(render)
   load()
+  probed = false
+  outputs = {}
   noctalia.runAsync({ "sh", "-c", "test -d /var/lib/noctalia-greeter && command -v mb-greeter" }, function(result)
     M.installed = (result.stdout or "") ~= ""
     render()
@@ -82,7 +84,7 @@ local function on(t)
   return v == "true"
 end
 
-local PICK = [[yad --file --center --width=1000 --height=650 --title="Greeter wallpaper" --file-filter="Images | *.jpg *.jpeg *.png *.webp *.jxl" --filename="$HOME/Pictures/"]]
+local PICK = [[yad --file --center --width=1000 --height=650 --title="Greeter wallpaper" --file-filter="Images | *.jpg *.jpeg *.png *.webp *.jxl" --separator="\n" --filename="$HOME/Pictures/"]]
 local SYNC = [[if out=$(noctalia msg greeter-sync 2>&1); then
   notify-send Greeter "Synced wallpaper, colours and monitor layout"
 else
@@ -99,8 +101,10 @@ end
 
 local function pickWallpaper(render)
   noctalia.runAsync({ "sh", "-c", PICK }, function(r)
-    local p = string.match(r.stdout or "", "^([^\n|]+)")
-    if p then
+    local p = string.match(r.stdout or "", "^([^\n]+)")
+    if p and string.find(p, '["\\]') then
+      noctalia.notify("Greeter", "Pick an image without quotes or backslashes in its path")
+    elseif p then
       set("wallpaper.file", '"' .. p .. '"')
       render()
     end
