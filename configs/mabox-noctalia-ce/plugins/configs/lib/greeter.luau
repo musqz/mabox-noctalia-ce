@@ -160,7 +160,7 @@ function M.rows(render)
     table.insert(rows, ui.row({ gap = 8, align = "center" }, {
       ui.label({ text = t.text, flexGrow = 1, tooltip = t.tip }),
       ui.toggle({ key = "grt-" .. t.id, checked = on(t), onChange = function(v)
-        set(t.id, v and "true" or "false")
+        set(t.id, (v == true or v == "true") and "true" or "false")
         render()
       end }),
     }))
