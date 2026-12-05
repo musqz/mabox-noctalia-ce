@@ -76,8 +76,8 @@ function M.current(cb)
   end)
 end
 
--- Interval in minutes read from the state file: like currentSync it cannot fail when many config-get calls run at once.
-function M.intervalSync()
+-- [wallpaper.automation] value read from the state file: like currentSync it cannot fail when many config-get calls run at once.
+function M.autoSync(key)
   local base = noctalia.getenv("XDG_STATE_HOME")
   if not base or base == "" then
     base = noctalia.getenv("HOME") .. "/.local/state"
@@ -90,13 +90,18 @@ function M.intervalSync()
     elseif h then
       inside = h == "wallpaper.automation"
     elseif inside then
-      local v = tonumber(string.match(line, "^%s*interval_seconds%s*=%s*(%d+)"))
+      local v = string.match(line, "^%s*" .. key .. "%s*=%s*[\"']?([%w_]*)")
       if v then
-        return math.max(1, math.floor(v / 60 + 0.5))
+        return v
       end
     end
   end
   return nil
+end
+
+function M.intervalSync()
+  local v = tonumber(M.autoSync("interval_seconds"))
+  return v and math.max(1, math.floor(v / 60 + 0.5)) or nil
 end
 
 -- Slideshow interval in minutes; the config stores seconds.
@@ -113,7 +118,7 @@ function M.setInterval(minutes, cb)
   end)
 end
 
--- config-get prints strings single-quoted and booleans bare.
+-- Fallback when the state file has no value yet (config.toml or built-in default); config-get prints strings single-quoted.
 function M.getAuto(key, cb)
   noctalia.runAsync({ "noctalia", "msg", "config-get", "wallpaper.automation." .. key }, function(r)
     cb(r.exitCode == 0 and string.match(r.stdout or "", "^%s*'?([%w_]+)'?%s*$") or nil)

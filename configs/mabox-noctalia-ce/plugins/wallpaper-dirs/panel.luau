@@ -432,8 +432,9 @@ function onOpen()
   current = dirs.currentSync()
   kbd.clear()
   draft = nil
-  auto = false
-  order = nil
+  local enabled = dirs.autoSync("enabled")
+  auto = enabled == "true"
+  order = dirs.autoSync("order")
   items = dirs.load()
   minutes = dirs.intervalSync()
   loadTransition()
@@ -443,14 +444,18 @@ function onOpen()
   note = nil
   armed = nil
   render()
-  dirs.getAuto("enabled", function(v)
-    auto = v == "true"
-    render()
-  end)
-  dirs.getAuto("order", function(v)
-    order = v
-    render()
-  end)
+  if enabled == nil then
+    dirs.getAuto("enabled", function(v)
+      auto = v == "true"
+      render()
+    end)
+  end
+  if order == nil then
+    dirs.getAuto("order", function(v)
+      order = v
+      render()
+    end)
+  end
   dirs.interval(function(m)
     minutes = m or minutes
     render()
