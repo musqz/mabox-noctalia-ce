@@ -12,6 +12,7 @@ local solidpanels = require("./solidpanels.luau")
 local postits = require("./postits.luau")
 local tiling = require("./tiling.luau")
 local umbriel = require("./umbriel.luau")
+local greeter = require("./greeter.luau")
 local widgetradius = require("./widgetradius.luau")
 local toml = require("./tomlsection.luau")
 local solid = require("./solid.luau")
@@ -461,6 +462,7 @@ refresh = function()
       render()
     end)
     umbriel.probe(render)
+    greeter.probe(render)
     noctalia.runAsync({ "sh", "-c", "command -v fittsmon-wl" }, function(result)
       hasFitts = (result.stdout or "") ~= ""
       render()
@@ -1451,6 +1453,31 @@ render = function()
       end
     end
     table.insert(cards, card(umbRows, sync))
+  end
+
+  if greeter.installed then
+    local grOpen = expanded["Greeter"]
+    row += 1
+    stop("h-greeter", 1, function() toggle("Greeter") end)
+    local grRows = {
+      ui.button({
+        key = "h-greeter",
+        selected = kbd.sel("h-greeter"),
+        text = "Greeter",
+        glyph = grOpen and "chevron-down" or "chevron-right",
+        variant = "outline",
+        controlSize = "sm",
+        contentAlign = "start",
+        tooltip = "Login screen: clock, logo and button positions",
+        onClick = function() toggle("Greeter") end,
+      }),
+    }
+    if grOpen then
+      for _, w in ipairs(greeter.rows(render)) do
+        table.insert(grRows, w)
+      end
+    end
+    table.insert(cards, card(grRows, sync))
   end
 
   local btnOpen = expanded["Bar buttons"]
