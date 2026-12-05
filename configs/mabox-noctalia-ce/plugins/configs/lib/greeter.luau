@@ -102,10 +102,15 @@ local function stepMonitor(d)
   save()
 end
 
+-- The password prompt closes the panel, so Apply runs detached and the shell sends the notification.
+local APPLY = [[if out=$(mb-greeter apply 2>&1); then
+  notify-send Greeter "greeter.toml updated, applies at the next login"
+else
+  notify-send Greeter "Apply failed: $(printf '%s' "$out" | tail -n 1)"
+fi]]
+
 local function apply()
-  noctalia.runAsync({ "mb-greeter", "apply" }, function(r)
-    noctalia.notify("Greeter", r.code == 0 and "greeter.toml updated, applies at the next login screen" or ("Apply failed: " .. ((r.stderr or ""):match("([^\n]*)\n*$") or "")))
-  end)
+  noctalia.runAsync({ "setsid", "-f", "sh", "-c", APPLY })
 end
 
 function M.rows(render)
