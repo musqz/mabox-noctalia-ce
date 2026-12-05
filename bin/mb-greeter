@@ -2,6 +2,7 @@
 # Write the greeter settings from ~/.config/mabox-noctalia-ce/greeter.conf into
 # /var/lib/noctalia-greeter/greeter.toml (asks for the admin password).
 #   mb-greeter apply
+# wallpaper.file = "<image>" copies the image next to greeter.toml and sets [appearance.wallpaper] path.
 # conf lines: section.key = <toml value> (or unset to remove the key), e.g. clock.position = "top-left"
 set -euo pipefail
 
@@ -11,7 +12,7 @@ target=/var/lib/noctalia-greeter/greeter.toml
 if [[ ${1:-} == --root ]]; then
   [[ $EUID -eq 0 ]] || { echo "mb-greeter: --root needs root" >&2; exit 1; }
   py=$(cat <<'PY'
-import os, re, sys
+import glob, os, re, shutil, sys
 
 target = sys.argv[1]
 want = {}
@@ -19,6 +20,22 @@ for line in sys.stdin:
     m = re.match(r'^\s*([a-z_.]+)\.([a-z_]+)\s*=\s*(.+?)\s*$', line)
     if m:
         want.setdefault(m.group(1), {})[m.group(2)] = m.group(3)
+
+wp = want.pop("wallpaper", {}).get("file")
+if wp == "unset":
+    want.setdefault("appearance.wallpaper", {})["path"] = "unset"
+elif wp:
+    src = wp.strip('"')
+    ext = os.path.splitext(src)[1].lower()
+    if ext not in (".jpg", ".jpeg", ".png", ".webp", ".jxl") or not os.path.isfile(src):
+        sys.exit("mb-greeter: not a usable image: " + src)
+    dest = os.path.join(os.path.dirname(target), "wallpaper-ce" + ext)
+    for old in glob.glob(os.path.join(os.path.dirname(target), "wallpaper-ce.*")):
+        os.remove(old)
+    shutil.copyfile(src, dest)
+    os.chmod(dest, 0o644)
+    shutil.chown(dest, "greeter", "greeter")
+    want.setdefault("appearance.wallpaper", {})["path"] = '"' + dest + '"'
 
 try:
     lines = open(target).read().split("\n")

@@ -11,6 +11,8 @@ local FIELDS = {
     list = { "bottom-right", "bottom-left", "top-left", "top-right", "hidden" } },
   { id = "appearance.scheme_selector_position", text = "Scheme picker", default = "top-right", tip = "Where the colour scheme picker sits",
     list = { "top-right", "top-left", "bottom-left", "bottom-right", "hidden" } },
+  { id = "appearance.wallpaper.fill_mode", text = "Wallpaper fit", default = "crop", tip = "How the wallpaper fills the screen",
+    list = { "crop", "fit", "center", "stretch", "repeat", "span" } },
 }
 local TOGGLES = {
   { id = "clock.enabled", text = "Clock", default = true, tip = "Show the clock on the login screen" },
@@ -73,6 +75,32 @@ local function on(t)
     return t.default
   end
   return v == "true"
+end
+
+local PICK = [[yad --file --center --width=1000 --height=650 --title="Greeter wallpaper" --file-filter="Images | *.jpg *.jpeg *.png *.webp *.jxl" --filename="$HOME/Pictures/"]]
+local SYNC = [[if out=$(noctalia msg greeter-sync 2>&1); then
+  notify-send Greeter "Synced wallpaper, colours and monitor layout"
+else
+  notify-send Greeter "Sync failed: $(printf '%s' "$out" | tail -n 1)"
+fi]]
+
+local function wallpaper()
+  local v = vals["wallpaper.file"]
+  if not v or v == "unset" then
+    return v == "unset" and "Synced" or "Unchanged"
+  end
+  return string.match(v, '([^/]*)"?$'):gsub('"$', "")
+end
+
+local function pickWallpaper(render)
+  noctalia.runAsync({ "sh", "-c", PICK }, function(r)
+    local p = string.match(r.stdout or "", "^([^\n|]+)")
+    if p then
+      vals["wallpaper.file"] = '"' .. p .. '"'
+      save()
+      render()
+    end
+  end)
 end
 
 local function monitor()
@@ -142,6 +170,16 @@ function M.rows(render)
       ui.button({ key = "grm-" .. f.id, glyph = "chevron-right", variant = "ghost", controlSize = "sm", onClick = function() step(f, 1) render() end }),
     }))
   end
+  table.insert(rows, ui.row({ gap = 8, align = "center" }, {
+    ui.label({ text = "Wallpaper", flexGrow = 1, tooltip = "Image for the login screen, copied to the greeter folder on Apply. Synced: follow Noctalia" }),
+    ui.label({ text = wallpaper(), width = 110, fontWeight = "bold", color = "primary" }),
+    ui.button({ key = "gr-wp-pick", glyph = "photo", variant = "ghost", controlSize = "sm", tooltip = "Choose an image", onClick = function() pickWallpaper(render) end }),
+    ui.button({ key = "gr-wp-sync", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Follow the Noctalia wallpaper again (Apply, then Sync)", onClick = function() vals["wallpaper.file"] = "unset" save() render() end }),
+  }))
+  table.insert(rows, ui.row({ gap = 8, align = "center" }, {
+    ui.label({ text = "Sync with Noctalia", flexGrow = 1, tooltip = "Copy the current wallpaper, colours and monitor layout to the login screen (noctalia msg greeter-sync)" }),
+    ui.button({ key = "gr-sync", glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Sync now", onClick = function() noctalia.runAsync({ "setsid", "-f", "sh", "-c", SYNC }) end }),
+  }))
   table.insert(rows, ui.row({ gap = 8, align = "center" }, {
     ui.label({ text = "Monitor", flexGrow = 1, tooltip = "Show the login screen on one monitor only. Auto: the greeter decides. Applies after a restart of greetd" }),
     ui.button({ key = "grl-mon", glyph = "chevron-left", variant = "ghost", controlSize = "sm", onClick = function() stepMonitor(-1) render() end }),
