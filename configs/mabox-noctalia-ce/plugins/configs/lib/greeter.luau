@@ -1,0 +1,109 @@
+--!nonstrict
+-- Noctalia Greeter card: choices go to greeter.conf, Apply writes them to greeter.toml with pkexec. Only shown when the greeter is installed.
+local M = {}
+
+local CONF = (noctalia.getenv("HOME") or "") .. "/.config/mabox-noctalia-ce/greeter.conf"
+
+local FIELDS = {
+  { id = "clock.position", text = "Clock position", default = "above-panel", tip = "Where the clock sits on the login screen",
+    list = { "above-panel", "top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right" } },
+  { id = "appearance.power_buttons_position", text = "Power buttons", default = "bottom-right", tip = "Where the shutdown and reboot buttons sit",
+    list = { "bottom-right", "bottom-left", "top-left", "top-right", "hidden" } },
+  { id = "appearance.scheme_selector_position", text = "Scheme picker", default = "top-right", tip = "Where the colour scheme picker sits",
+    list = { "top-right", "top-left", "bottom-left", "bottom-right", "hidden" } },
+}
+local TOGGLES = {
+  { id = "clock.enabled", text = "Clock", default = true, tip = "Show the clock on the login screen" },
+  { id = "appearance.hide_logo", text = "Hide logo", default = false, tip = "Hide the Noctalia logo on the login screen" },
+}
+
+M.installed = false
+local vals = {}
+
+local function load()
+  vals = {}
+  for l in string.gmatch(noctalia.readFile(CONF) or "", "[^\n]+") do
+    local k, v = string.match(l, "^%s*([%w_.]+)%s*=%s*(.-)%s*$")
+    if k then
+      vals[k] = v
+    end
+  end
+end
+
+local function save()
+  local out = {}
+  for k, v in pairs(vals) do
+    table.insert(out, k .. " = " .. v)
+  end
+  table.sort(out)
+  noctalia.mkdirAll(string.match(CONF, "^(.*)/[^/]*$"))
+  noctalia.writeFile(CONF, table.concat(out, "\n") .. "\n")
+end
+
+function M.probe(render)
+  load()
+  noctalia.runAsync({ "sh", "-c", "test -d /var/lib/noctalia-greeter && command -v mb-greeter" }, function(result)
+    M.installed = (result.stdout or "") ~= ""
+    render()
+  end)
+end
+
+local function choice(f)
+  local v = vals[f.id]
+  return v and string.match(v, '^"(.*)"$') or f.default
+end
+
+local function step(f, d)
+  local cur = choice(f)
+  local at = 1
+  for i, n in ipairs(f.list) do
+    if n == cur then
+      at = i
+    end
+  end
+  vals[f.id] = '"' .. f.list[(at - 1 + d) % #f.list + 1] .. '"'
+  save()
+end
+
+local function on(t)
+  local v = vals[t.id]
+  if v == nil then
+    return t.default
+  end
+  return v == "true"
+end
+
+local function apply()
+  noctalia.runAsync({ "mb-greeter", "apply" }, function(r)
+    noctalia.notify("Greeter", r.code == 0 and "greeter.toml updated, applies at the next login screen" or ("Apply failed: " .. ((r.stderr or ""):match("([^\n]*)\n*$") or "")))
+  end)
+end
+
+function M.rows(render)
+  local rows = {}
+  for _, t in ipairs(TOGGLES) do
+    table.insert(rows, ui.row({ gap = 8, align = "center" }, {
+      ui.label({ text = t.text, flexGrow = 1, tooltip = t.tip }),
+      ui.toggle({ key = "grt-" .. t.id, checked = on(t), onChange = function(v)
+        vals[t.id] = v and "true" or "false"
+        save()
+        render()
+      end }),
+    }))
+  end
+  for _, f in ipairs(FIELDS) do
+    table.insert(rows, ui.row({ gap = 8, align = "center" }, {
+      ui.label({ text = f.text, flexGrow = 1, tooltip = f.tip }),
+      ui.button({ key = "grl-" .. f.id, glyph = "chevron-left", variant = "ghost", controlSize = "sm", onClick = function() step(f, -1) render() end }),
+      ui.label({ text = choice(f), width = 110, fontWeight = "bold", color = "primary" }),
+      ui.button({ key = "grm-" .. f.id, glyph = "chevron-right", variant = "ghost", controlSize = "sm", onClick = function() step(f, 1) render() end }),
+    }))
+  end
+  table.insert(rows, ui.row({ gap = 8, align = "center" }, {
+    ui.label({ text = "Apply", flexGrow = 1, tooltip = "Write the choices to /var/lib/noctalia-greeter/greeter.toml (asks for your password)" }),
+    ui.button({ key = "gr-apply", glyph = "check", variant = "ghost", controlSize = "sm", tooltip = "Write greeter.toml", onClick = apply }),
+  }))
+  return rows
+end
+
+return M

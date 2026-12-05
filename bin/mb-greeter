@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Write the greeter settings from ~/.config/mabox-noctalia-ce/greeter.conf into
+# /var/lib/noctalia-greeter/greeter.toml (asks for the admin password).
+#   mb-greeter apply
+# conf lines: section.key = <toml value>, e.g. clock.position = "top-left"
+set -euo pipefail
+
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/greeter.conf
+target=/var/lib/noctalia-greeter/greeter.toml
+
+if [[ ${1:-} == --root ]]; then
+  [[ $EUID -eq 0 ]] || { echo "mb-greeter: --root needs root" >&2; exit 1; }
+  py=$(cat <<'PY'
+import os, re, sys
+
+target = sys.argv[1]
+want = {}
+for line in sys.stdin:
+    m = re.match(r'^\s*([a-z_.]+)\.([a-z_]+)\s*=\s*(.+?)\s*$', line)
+    if m:
+        want.setdefault(m.group(1), {})[m.group(2)] = m.group(3)
+
+try:
+    lines = open(target).read().split("\n")
+except FileNotFoundError:
+    lines = []
+    open(target, "w").close()
+    os.system("chown greeter:greeter " + target)
+
+def section_range(name):
+    start = None
+    for i, l in enumerate(lines):
+        h = re.match(r'^\s*\[([^\]]+)\]\s*$', l)
+        if h and start is not None:
+            return start, i
+        if h and h.group(1).strip() == name:
+            start = i
+    return (start, len(lines)) if start is not None else None
+
+for sec, keys in want.items():
+    for key, val in keys.items():
+        r = section_range(sec)
+        if r is None:
+            while lines and lines[-1] == "":
+                lines.pop()
+            lines += ["", "[" + sec + "]", key + " = " + val, ""]
+            continue
+        a, b = r
+        for i in range(a + 1, b):
+            if re.match(r'^\s*' + key + r'\s*=', lines[i]):
+                lines[i] = key + " = " + val
+                break
+        else:
+            lines.insert(a + 1, key + " = " + val)
+
+with open(target, "w") as f:
+    f.write("\n".join(lines).rstrip("\n") + "\n")
+PY
+)
+  exec python3 -I -c "$py" "$target"
+fi
+
+[[ ${1:-} == apply ]] || { echo "usage: mb-greeter apply" >&2; exit 1; }
+[[ -s $conf ]] || { echo "mb-greeter: nothing to apply ($conf is empty)" >&2; exit 1; }
+[[ -d /var/lib/noctalia-greeter ]] || { echo "mb-greeter: noctalia-greeter is not installed" >&2; exit 1; }
+pkexec "$(readlink -f "$0")" --root < "$conf"
