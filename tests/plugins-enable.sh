@@ -17,7 +17,7 @@ esac
 STUB
 chmod +x "$tmp/bin/noctalia"
 
-run() { FAKE_STATE=$tmp/plugins FAKE_LOG=$tmp/log XDG_STATE_HOME=$tmp/state PATH="$tmp/bin:$PATH" "$root/bin/mb-plugins-enable"; }
+run() { FAKE_STATE=$tmp/plugins FAKE_LOG=$tmp/log XDG_STATE_HOME=$tmp/state PATH="$tmp/bin:$PATH" "$root/lib/scripts/mb-plugins-enable"; }
 enabled() { sort "$tmp/log" 2>/dev/null | tr '\n' ' '; }
 check() { [[ "$(enabled)" == "$2" ]] || { echo "FAIL $1: enabled [$(enabled)] expected [$2]"; exit 1; }; }
 
@@ -36,7 +36,7 @@ conf=$tmp/conf
 mkdir -p "$conf/mabox-noctalia-ce" "$tmp/state2"
 printf 'noctalia &\n(sleep 3 && noctalia msg plugins source add mabox path /usr/share/mabox-noctalia-ce/plugins) >/dev/null 2>&1 &\necho after\n' > "$conf/mabox-noctalia-ce/autostart"
 for _ in 1 2; do
-    HOME=$tmp XDG_STATE_HOME=$tmp/state2 XDG_CONFIG_HOME=$conf bash "$root/bin/mb-migrate"
+    HOME=$tmp XDG_STATE_HOME=$tmp/state2 XDG_CONFIG_HOME=$conf bash "$root/lib/scripts/mb-migrate"
     rm -f "$tmp/state2/mabox-noctalia-ce/config-version"
 done
 [[ $(grep -c mb-plugins-enable "$conf/mabox-noctalia-ce/autostart") == 1 ]] || { echo "FAIL migrate_6: expected one mb-plugins-enable line"; exit 1; }

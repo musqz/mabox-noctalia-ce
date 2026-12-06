@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 cfg="$HOME/.config/mabox-noctalia-ce"
+export MABOX_CE_SESSION=noctalia
+export PATH="$HOME/bin:/usr/lib/mabox-noctalia-ce:/usr/lib/mabox-ce:$PATH"
+systemctl --user import-environment PATH MABOX_CE_SESSION 2>/dev/null || true
 mkdir -p "$HOME/.config"
 [[ -d $cfg ]] || cp -rn /etc/skel/.config/mabox-noctalia-ce "$HOME/.config/"
 cp -rn /usr/share/mabox-noctalia-ce/noctalia "$HOME/.config/"
@@ -10,6 +13,5 @@ mkdir -p "$HOME/.icons" "$HOME/.local/share/mabox-noctalia-ce"
 mkdir -p "$HOME/.local/share/themes/noctalia/openbox-3"
 conf="$HOME/.config/qt6ct/qt6ct.conf"
 [[ -e $conf ]] || { mkdir -p "${conf%/*}"; printf '[Appearance]\ncolor_scheme_path=%s/.config/qt6ct/colors/noctalia.conf\ncustom_palette=true\nstyle=Fusion\n' "$HOME" > "$conf"; }
-export PATH="$HOME/bin:$PATH"
 export QT_QPA_PLATFORMTHEME=qt6ct
 exec labwc -C "$cfg"

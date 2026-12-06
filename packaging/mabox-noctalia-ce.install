@@ -4,5 +4,6 @@ post_install() {
 
 
 post_upgrade() {
-  echo "Config defaults may have changed: run mb-reset-wl -h for the options, mb-reset-wl to list them, mb-reset-wl <item> to reset one, then log out and in."
+  echo "Log out and back in to use the new version: the scripts moved to /usr/lib/mabox-noctalia-ce."
+  echo "Config defaults may have changed: run /usr/lib/mabox-noctalia-ce/mb-reset-wl -h for the options, mb-reset-wl to list them, mb-reset-wl <item> to reset one, then log out and in."
 }

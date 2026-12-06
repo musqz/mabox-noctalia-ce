@@ -34,7 +34,7 @@ HEADER = re.compile(r"^\s*\[([^\[\]]+)\]\s*(#.*)?$")
 CROP_W = 420
 SHIPPED = "mb-"
 HERE = os.path.dirname(os.path.realpath(__file__))
-LOOK_DIRS = (os.path.join(HERE, "..", "lists", "bars"), "/usr/share/mabox-noctalia-ce/bars")
+LOOK_DIRS = (os.path.join(HERE, "..", "..", "lists", "bars"), "/usr/share/mabox-noctalia-ce/bars")
 
 
 def die(msg):
