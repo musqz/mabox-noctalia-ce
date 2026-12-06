@@ -8,7 +8,7 @@ trap 'rm -rf "$tmp"' EXIT
 conf=$tmp/conf
 mkdir -p "$conf/mabox-noctalia-ce" "$tmp/state"
 migrate() {
-    HOME=$tmp XDG_STATE_HOME=$tmp/state XDG_CONFIG_HOME=$conf bash "$root/lib/scripts/mb-migrate"
+    HOME=$tmp XDG_STATE_HOME=$tmp/state XDG_CONFIG_HOME=$conf bash "$root/bin/mb-migrate"
     rm -f "$tmp/state/mabox-noctalia-ce/config-version"
 }
 count() { grep -c "$1" "$conf/mabox-noctalia-ce/rc.xml" || true; }

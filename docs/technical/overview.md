@@ -6,7 +6,7 @@ Where everything lives: after install and in your home folder.
 |---|---|
 | [Install map](#install-map) | repo path → installed path |
 | [Live paths](#live-paths) | config, state, data, logs in `$HOME` |
-| [Tools in `lib/scripts/`](#tools-in-libscripts) | every helper, what calls it |
+| [Tools in `bin/`](#tools-in-bin) | every helper, what calls it |
 | [Plugins](#plugins) | every Mabox plugin: entries, keys and data |
 | [Services](#services) | systemd user units |
 | [Packages](#packages) | where the package lists live |
@@ -16,7 +16,7 @@ Where everything lives: after install and in your home folder.
 
 | Repo | Installed to | By |
 |---|---|---|
-| `lib/scripts/*` | `/usr/lib/mabox-noctalia-ce/` | package; the session puts it in `PATH`, `mabox-ce <tool>` runs it elsewhere |
+| `bin/*` | `/usr/bin/` | package |
 | `lib/mabox-noctalia-ce` | `/usr/bin/mabox-noctalia-ce` | package |
 | `configs/noctalia-ce.desktop` | `/usr/share/wayland-sessions/noctalia-ce.desktop` | package |
 | `lib/mabox-umbriel-ce` | `/usr/bin/mabox-umbriel-ce` | package |
@@ -50,29 +50,27 @@ First session start (`mabox-noctalia-ce`) copies the skel config to `~/.config/m
 
 Notes data: `~/.local/state/noctalia/plugins/data/mabox/notes/notes/*.md`. To sync it, write another folder path into `…/mabox/notes/path`.
 
-## Tools in `lib/scripts/`
-
-Tools marked (common) come from `mabox-ce-common` and are installed in `/usr/lib/mabox-ce/`.
+## Tools in `bin/`
 
 <div class="keys">
 
 | Tool | Does | Called by |
 |---|---|---|
 | `mb-updates-ce` | counts pacman, AUR, flatpak, snap, npm, pipx updates for the bar button | autostart, systemd units, `config.toml` |
-| `mb-colorpick` (common) | click a pixel, print `#RRGGBB` | Colors plugin |
+| `mb-colorpick` | click a pixel, print `#RRGGBB` | Colors plugin |
 | `mb-calendar-setup` | local calendar: radicale user service + vdir path | run by hand |
 | `mb-convert` | convert media with ffmpeg / magick | Luciole scripts |
 | `mb-sysreport` | system info with user, host, addresses, ids and serials removed; `overview`, `hardware`, `logs`, `report [--save]` | System plugin |
-| `mpv-play-stream` (common) | play a copied URL in mpv | `C-S-1` |
+| `mpv-play-stream` | play a copied URL in mpv | `C-S-1` |
 | `mb-wallpaper-dir` | set the Noctalia wallpaper folder | file manager action "Set wallpaper dir" |
-| `mb-files` (common) | open Luciole, else pcmanfm-qt, else pcmanfm through XWayland | Places, `W-f`, root menu, Recolor, Status |
+| `mb-files` | open Luciole, else pcmanfm-qt, else pcmanfm through XWayland | Places, `W-f`, root menu, Recolor, Status |
 | `mb-wallpaper-image` | set one image as the wallpaper, stop the slideshow | file manager action "Set as wallpaper" |
-| `brightness-primary` (common) | brightness up/down on the main monitor (`BRIGHTNESS_OUTPUT`) | brightness keys |
+| `brightness-primary` | brightness up/down on the main monitor (`BRIGHTNESS_OUTPUT`) | brightness keys |
 | `q-term-toggle [right\|left]` | show/hide a quake terminal, right half or left half | keybinds `F12`, `C-grave` in `rc.xml` |
 | `screenrec-toggle` | start/stop recording with `wl-screenrec`; options `-o` output, `-f` fps, `-c` mp4/mkv, `-a` none/system/mic, `--pause`, `--stop` | bar button, root menu, `rc.xml` |
 | `mb-shots-interval` | start/stop screenshots of one monitor or an area every N seconds | run by hand |
 | `mb-screenshot-menu` | root-menu list of screenshot delays (3, 5, 10, 30 s) | root menu, Screenshot |
-| `capture-stop` (common) | stop a running recording and interval screenshots | `W-S-x`, stop button in the bar while recording |
+| `capture-stop` | stop a running recording and interval screenshots | `W-S-x`, stop button in the bar while recording |
 | `mb-gifmaker` | make a GIF from the interval screenshots (`gifski`) | run by hand |
 
 </div>
@@ -137,7 +135,7 @@ Pinned windows are the layers `pinned-left` and `pinned-right`, shown and hidden
 | List | Contents |
 |---|---|
 | `lists/pacman.txt` | repo packages (`labwc`, `noctalia`, `kanshi`, …) |
-| `lists/github.txt` | built from source with `makepkg`; only `mabox-ce` (mabox-ce-common) is enabled |
+| `lists/github.txt` | built from source with `makepkg`; all entries disabled |
 | `packaging/PKGBUILD` | `depends` and `optdepends` of `mabox-noctalia-ce` itself |
 
 ## Handy commands

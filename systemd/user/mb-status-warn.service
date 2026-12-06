@@ -4,6 +4,5 @@ Description=Color the status bar button when a disc is nearly full
 [Service]
 Type=oneshot
 KillMode=process
-Environment=PATH=%h/bin:/usr/lib/mabox-noctalia-ce:/usr/lib/mabox-ce:/usr/local/bin:/usr/bin
-ExecStart=/usr/lib/mabox-noctalia-ce/mb-status-warn
+ExecStart=/usr/bin/mb-status-warn
 SyslogIdentifier=mb-status-warn
