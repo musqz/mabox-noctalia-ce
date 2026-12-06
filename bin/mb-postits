@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Sticky notes on the desktop as small layer-shell windows. Run again to close them.
-# Usage: mb-postits [--front] [--tasks LIST] [--agenda]
+# Usage: mb-postits [--front] [--demo] [--tasks LIST] [--agenda]
 import datetime
 import glob
 import json
@@ -24,8 +24,12 @@ try:
 except ImportError:
     signal_add = GLib.unix_signal_add
 
+DEMO = "--demo" in sys.argv
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "mb-postits")
-LAYOUT = os.path.join(STATE, "layout.json")
+LAYOUT = os.path.join(STATE, "layout-demo.json" if DEMO else "layout.json")
+RUNTIME = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+DEMO_SRC = next((d for d in ("/usr/share/mabox-noctalia-ce/postits-demo", os.path.realpath(os.path.join(os.path.dirname(__file__), "../lib/demo/postits"))) if os.path.isdir(d)), "")
+DEMO_DIR = os.path.join(RUNTIME, "mb-postits-demo")
 MIN_W, MIN_H = 140, 100
 DATA = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "noctalia/plugins/data/mabox/notes")
 COLORS = {  # same names and values as plugins/notes/lib/notes.luau
@@ -101,6 +105,8 @@ def save_layout(layout):
 
 
 def notes_dir():
+    if DEMO:
+        return DEMO_DIR
     try:
         with open(os.path.join(DATA, "path")) as f:
             custom = f.read().strip()
@@ -916,6 +922,8 @@ CONF = os.path.expanduser("~/.config/mabox-noctalia-ce/postits.conf")  # the Tod
 def conf_keys():
     """Window keys switched on in postits.conf: lines 'tasks LIST' and 'agenda'."""
     keys = set()
+    if DEMO:
+        return keys
     try:
         with open(CONF, encoding="utf-8") as f:
             for line in f.read().split("\n"):
@@ -1273,7 +1281,7 @@ class CloseChip(Gtk.Window):
 
 
 def main():
-    pidfile = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mb-postits.pid")
+    pidfile = os.path.join(RUNTIME, "mb-postits-demo.pid" if DEMO else "mb-postits.pid")
     try:
         with open(pidfile) as f:
             pid = int(f.read())
@@ -1284,7 +1292,17 @@ def main():
             return 0
     except (OSError, ValueError):
         pass
-    layer = GtkLayerShell.Layer.TOP if "--front" in sys.argv else GtkLayerShell.Layer.BOTTOM
+    if DEMO:
+        shutil.rmtree(DEMO_DIR, ignore_errors=True)
+        os.makedirs(DEMO_DIR)
+        for name in os.listdir(DEMO_SRC):
+            src = os.path.join(DEMO_SRC, name)
+            if name.endswith(".md"):
+                with open(src, encoding="utf-8") as f:
+                    text = f.read().replace("@DIR@", DEMO_SRC)
+                with open(os.path.join(DEMO_DIR, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+    layer = GtkLayerShell.Layer.TOP if "--front" in sys.argv or DEMO else GtkLayerShell.Layer.BOTTOM
     with open(pidfile, "w") as f:
         f.write(str(os.getpid()))
     shown = {}  # note path -> (Note, Postit)
@@ -1365,7 +1383,7 @@ def main():
                     continue
                 win = Postit(os.path.basename(path), note.title(), note.widget, COLORS["yellow"], layout, layer, opened[0])
                 win.set_head_color(COLORS.get(note.fields.get("color")))
-                opened[0] += 1
+                opened[0] += 8 if DEMO else 1  # demo notes spread out instead of stacking
                 win.on_close = lambda p=path: hide(p)
                 win.on_close_all = quit_all
                 win.on_remove = note.switch_off
