@@ -52,6 +52,7 @@ printf '%b' "$(printf '%s' "$c" | sed 's/%\(..\)/\\x\1/g')"
 
 -- Plugins with a pinned window.
 local widgets = {}
+local switches = {}
 local PINNED_PLUGINS = { { "colors", "Colors" }, { "notes", "Notes" }, { "status", "Status" }, { "configs", "Configs" }, { "places", "Places" }, { "crypto", "Crypto" } }
 
 -- Ids of the plugins that declare a [[desktop_widget]] in their plugin.toml.
@@ -438,6 +439,28 @@ refresh = function()
       end
     end
     render()
+    noctalia.runAsync({ "sh", "-c", WIDGET_IDS }, function(r)
+      widgets = {}
+      for id in string.gmatch(r.stdout or "", "[^\n]+") do
+        widgets[id] = true
+      end
+      render()
+      noctalia.runAsync({ "mb-widget", "list" }, function(w)
+        switches = {}
+        local at = {}
+        for line in string.gmatch(w.stdout or "", "[^\n]+") do
+          local name, state = string.match(line, "^%S-:?([^:%s]+) %((%a+)%)$")
+          if name then
+            if not at[name] then
+              at[name] = #switches + 1
+              table.insert(switches, { name = name, on = false })
+            end
+            switches[at[name]].on = switches[at[name]].on or state == "on"
+          end
+        end
+        render()
+      end)
+    end)
   end)
   noctalia.runAsync({ "sh", "-c", BUTTONS }, function(result)
     buttons = {}
@@ -479,13 +502,6 @@ refresh = function()
       render()
     end)
   end
-  noctalia.runAsync({ "sh", "-c", WIDGET_IDS }, function(result)
-    widgets = {}
-    for id in string.gmatch(result.stdout or "", "[^\n]+") do
-      widgets[id] = true
-    end
-    render()
-  end)
 end
 
 local RELOAD = [[
@@ -1157,6 +1173,15 @@ render = function()
     }),
   }
   if widOpen then
+    for _, w in ipairs(switches) do
+      table.insert(widRows, ui.row({ gap = 8, align = "center" }, {
+        ui.label({ text = w.name == "today" and "Todo today" or (string.upper(string.sub(w.name, 1, 1)) .. string.sub(w.name, 2)), flexGrow = 1, color = "on_surface" }),
+        ui.toggle({ checked = w.on, onChange = function(v)
+          w.on = v == true or v == "true"
+          noctalia.runAsync({ "mb-widget", w.on and "on" or "off", w.name }, function() refresh() end)
+        end }),
+      }))
+    end
     for _, w in ipairs(widgetradius.rows(render, pinned)) do
       table.insert(widRows, w)
     end
