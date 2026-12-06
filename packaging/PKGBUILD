@@ -43,7 +43,7 @@ optdepends=('umbriel-git: the Umbriel CE session (Mabox repo)'
             'python-pillow: Places thumbnails the file managers have not made yet')
 install=mabox-noctalia-ce.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('74c4ba3c2c16cd5aaf04b0ff7cfab8696d64cca6c6196c3b58a493042a560822')
 
 package() {
   local root="$srcdir/$pkgname-$pkgver"
