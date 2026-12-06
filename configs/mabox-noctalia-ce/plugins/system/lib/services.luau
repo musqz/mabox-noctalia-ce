@@ -343,6 +343,7 @@ return function(render, terminal, flags)
       if scope == "system" then
         table.insert(items, ui.label({ text = "System service: changes affect the whole machine. Stop, Restart, Start and Reset failed ask for the unit name in a terminal and use sudo. Edit changes a drop-in with sudo.", fontSize = 11, color = "error" }))
       end
+      local actions = {}
       local buttons = {
         ui.button({ glyph = "refresh", variant = "outline", controlSize = "sm", tooltip = "Reload status", onClick = function() fetchStatus(u.name) end }),
       }
@@ -360,7 +361,7 @@ return function(render, terminal, flags)
             onClick = function() editUnit(u.name, path) end }))
         end
         local function btn(text, glyph, verb, flag, target)
-          table.insert(buttons, ui.button({ text = text, glyph = glyph, variant = "outline", controlSize = "sm",
+          table.insert(actions, ui.button({ text = text, glyph = glyph, variant = "outline", controlSize = "sm",
             tooltip = "Opens a terminal that shows the command and asks first", onClick = function() action(verb, target or u.name, flag) end }))
         end
         if scope == "timers" then
@@ -368,7 +369,7 @@ return function(render, terminal, flags)
           btn(isRunning(u) and "Stop" or "Start", isRunning(u) and "player-stop" or "player-play", isRunning(u) and "stop" or "start")
           btn("Enable", "toggle-right", "enable", "--now")
           btn("Disable", "toggle-left", "disable", "--now")
-          table.insert(buttons, ui.button({ text = "Repair", glyph = "tool", variant = "outline", controlSize = "sm",
+          table.insert(actions, ui.button({ text = "Repair", glyph = "tool", variant = "outline", controlSize = "sm",
             tooltip = "daemon-reload, reset-failed, enable --now, status: asks first",
             onClick = function() terminal("sh", "-c", REPAIR_TIMER, "sh", u.name) end }))
         else
@@ -384,6 +385,9 @@ return function(render, terminal, flags)
         end
       end
       table.insert(items, ui.row({ gap = 6 }, buttons))
+      if #actions > 0 then
+        table.insert(items, ui.row({ gap = 6 }, actions))
+      end
     end
     return ui.column({ key = "u" .. scope .. u.name, fill = "surface_variant", radius = 10, padding = 10, gap = 6, border = u.active == "failed" and "error" or (scope == "system" and "secondary" or "primary"), borderWidth = scope == "system" and 2 or 1 }, items)
   end
