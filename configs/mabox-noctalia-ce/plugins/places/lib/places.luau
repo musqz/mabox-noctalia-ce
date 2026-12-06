@@ -1533,6 +1533,7 @@ render = function()
         ui.label({ text = hotkey("mb-pinned places"), color = "outline_variant", flexGrow = 1 }),
         ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("places", pinned) end }),
       }),
+      ui.column({ gap = 8, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       ui.row({ gap = 6, align = "center" }, {
         ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = reload }),
         editButton,
@@ -1546,6 +1547,7 @@ render = function()
       searchRow(),
       treeSearchRow(),
       pathLine(),
+      }),
     }
   else
     head = {
@@ -1563,9 +1565,7 @@ render = function()
         end }),
         ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
-      searchRow(),
-      treeSearchRow(),
-      pathLine(),
+      ui.column({ gap = 8, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, { searchRow(), treeSearchRow(), pathLine() }),
     }
   end
   loadLayout()
