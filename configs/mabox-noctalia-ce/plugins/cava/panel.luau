@@ -434,7 +434,7 @@ local function generalCard()
 end
 
 local function configRow()
-  return ui.row({ key = "cfg-row", gap = 6, align = "center" }, {
+  return ui.row({ key = "cfg-row", gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
     ui.button({ text = "Edit config", variant = "outline", controlSize = "sm", onClick = function()
       noctalia.runAsync({ "sh", "-c", 'xdg-open "$HOME/.config/cava/config"' })
       panel.close()
@@ -522,7 +522,8 @@ local function spectrumHeader()
     return headerNode
   end
   -- The whole cava window is scaled down to the panel, so the bar count and proportions match the real ones.
-  local scale = SPECTRUM_WIDTH / cavaWidth
+  local inner = SPECTRUM_WIDTH - 18
+  local scale = inner / cavaWidth
   local ideal = math.max(1, math.floor((cavaWidth + bs * CELL_PX) / ((bw + bs) * CELL_PX)))
   local count = math.min(MAX_BARS, ideal)
   -- Too many bars to draw: make them wider so the header still fills the width.
@@ -530,7 +531,7 @@ local function spectrumHeader()
   local barPx = math.max(1, math.floor(bw * unit))
   -- A spacing of 1 or more always shows at least 1 px.
   local gapPx = bs > 0 and math.max(1, math.floor(bs * unit + 0.5)) or 0
-  while barPx > 1 and count * barPx + (count - 1) * gapPx > SPECTRUM_WIDTH do
+  while barPx > 1 and count * barPx + (count - 1) * gapPx > inner do
     barPx -= 1
   end
   local bands = #stops == 1 and 1 or SPECTRUM_BANDS
@@ -553,7 +554,9 @@ local function spectrumHeader()
     table.insert(bars, ui.column({ key = "b-" .. i, gap = 0, justify = "end", height = SPECTRUM_HEIGHT }, segs))
   end
   headerKey = key
-  headerNode = ui.row({ key = "spectrum", gap = gapPx, align = "end", justify = "center", height = SPECTRUM_HEIGHT }, bars)
+  headerNode = ui.row({ key = "spectrum", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1, justify = "center" }, {
+    ui.row({ key = "spectrum-bars", gap = gapPx, align = "end", justify = "center", height = SPECTRUM_HEIGHT }, bars),
+  })
   return headerNode
 end
 
@@ -575,7 +578,7 @@ render = function()
     }
   end
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12 }, {
-    ui.row({ gap = 6, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Cava" }),
       ui.label({ text = hotkey("mabox/cava:main"), color = "outline_variant", flexGrow = 1 }),

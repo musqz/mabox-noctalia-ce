@@ -795,7 +795,7 @@ function render()
   })
 
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12 }, {
-    ui.row({ gap = 8, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Recolor" }),
       ui.label({ text = hotkey("mabox/recolor:main"), color = "outline_variant", flexGrow = 1 }),

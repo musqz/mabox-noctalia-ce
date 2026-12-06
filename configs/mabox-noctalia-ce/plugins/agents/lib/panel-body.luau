@@ -120,7 +120,7 @@ end
 
 local function detail(s)
   if not s then
-    return ui.column({ width = 300, fill = "surface_variant", radius = 8, padding = 10 }, {
+    return ui.column({ width = 300, fill = "surface_variant", radius = 10, padding = 10, border = "primary", borderWidth = 1 }, {
       ui.label({ text = "Select a session", color = "on_surface_variant" }),
     })
   end
@@ -128,7 +128,7 @@ local function detail(s)
   if (s.n or 0) > 0 then
     meta = meta .. "  ·  " .. s.n .. (s.n == 1 and " prompt" or " prompts")
   end
-  return ui.column({ width = 300, fill = "surface_variant", radius = 8, padding = 10, gap = 8 }, {
+  return ui.column({ width = 300, fill = "surface_variant", radius = 10, padding = 10, gap = 8, border = "primary", borderWidth = 1 }, {
     ui.label({ text = s.title, maxLines = 2 }),
     ui.label({ text = meta .. "  ·  " .. os.date("%x %H:%M", s.ts), fontSize = 11, color = "on_surface_variant" }),
     field("Folder", s.dir),
@@ -228,7 +228,7 @@ local function newView()
       table.insert(rows, projectRow(p, sec.id == "fav"))
     end
     if sec.id == "fav" or #items > 0 then
-      table.insert(frames, ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 4 }, {
+      table.insert(frames, ui.column({ fill = "surface_variant", radius = 10, padding = 10, gap = 4, border = "primary", borderWidth = 1 }, {
         ui.row({ gap = 8, align = "center" }, {
           ui.label({ text = sec.title, fontSize = 13, flexGrow = 1 }),
           sec.id == "fav" and ui.button({ text = "Add folder", glyph = "folder-plus", variant = "ghost", controlSize = "sm", onClick = pickFolder }) or ui.box({ width = 0 }),
@@ -261,7 +261,7 @@ local function settingsView()
   for _, t in ipairs(data and data.terminals or {}) do
     table.insert(chips, chip(t, current == t, function() setTerminal(t) end))
   end
-  return ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 6 }, {
+  return ui.column({ fill = "surface_variant", radius = 10, padding = 10, gap = 6, border = "primary", borderWidth = 1 }, {
     ui.label({ text = "Terminal", fontSize = 13 }),
     ui.row({ gap = 4, align = "center" }, chips),
     ui.label({ text = "Auto uses $TERMINAL, then the first installed one. Reopening a session only focuses its window with foot, kitty and alacritty.", fontSize = 11, color = "on_surface_variant" }),
@@ -275,7 +275,7 @@ function render()
     table.insert(chips, chip(LABEL[a] or a, agent == a, function() agent = a render() end))
   end
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, {
-    ui.row({ gap = 8, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "AI agents" }),
       ui.label({ text = hotkey("mabox/agents:main"), color = "outline_variant", flexGrow = 1 }),

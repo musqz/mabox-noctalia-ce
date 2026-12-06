@@ -981,7 +981,7 @@ render = function()
   if not pinned then
     table.insert(titleItems, ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
   end
-  local title = ui.row({ gap = 6, align = "center" }, titleItems)
+  local title = ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, titleItems)
   local top = ui.row({ gap = 6, align = "center" }, {
     ui.spacer({ flexGrow = 1 }),
     ui.button({ key = "collapse", selected = kbd.sel("collapse"), glyph = "chevrons-up", variant = "ghost", controlSize = "sm", tooltip = "Collapse all sections", onClick = collapseAll }),

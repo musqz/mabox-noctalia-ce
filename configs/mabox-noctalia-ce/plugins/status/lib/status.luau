@@ -573,7 +573,7 @@ end
 local function settingsCards()
   local cards = {}
   local function card(items)
-    table.insert(cards, ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 4 }, items))
+    table.insert(cards, ui.column({ fill = "surface_variant", radius = 10, padding = 10, gap = 4, border = "primary", borderWidth = 1 }, items))
   end
   if has("expac") then
     local count = tonumber(S.big_pkgs) or 10
@@ -692,7 +692,7 @@ render = function()
   if not pinned then
     table.insert(titleItems, ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
   end
-  local title = ui.row({ gap = 6, align = "center" }, titleItems)
+  local title = ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, titleItems)
   local top = ui.row({ gap = 6, align = "center" }, {
     ui.spacer({ flexGrow = 1 }),
     viewBtn,
@@ -709,7 +709,7 @@ render = function()
       local items = {}
       build(items)
       if #items > 0 then
-        table.insert(rows, ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 2 }, items))
+        table.insert(rows, ui.column({ fill = "surface_variant", radius = 10, padding = 10, gap = 2, border = "primary", borderWidth = 1 }, items))
       end
     end
     if #rows == 0 then

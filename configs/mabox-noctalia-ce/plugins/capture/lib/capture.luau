@@ -298,7 +298,7 @@ end
 -- Rows
 
 local function card(children)
-  return ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 4 }, children)
+  return ui.column({ fill = "surface_variant", radius = 10, padding = 10, gap = 4, border = "primary", borderWidth = 1 }, children)
 end
 
 local function heading(text)
@@ -569,7 +569,7 @@ render = function()
   if not pinned then
     table.insert(titleItems, ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
   end
-  local title = ui.row({ gap = 6, align = "center" }, titleItems)
+  local title = ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, titleItems)
   local shot, interval, rec, recentCard
   local body
   if showSettings then

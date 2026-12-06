@@ -229,7 +229,7 @@ function render()
   end
 
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12, height = 620 }, {
-    ui.row({ gap = 8, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Autostart", flexGrow = 1 }),
       ui.button({ key = "refresh", glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Read the file again", onClick = refresh }),

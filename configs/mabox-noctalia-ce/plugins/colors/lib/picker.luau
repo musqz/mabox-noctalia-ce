@@ -597,7 +597,7 @@ render = function()
       table.insert(tools, tool("delete", { glyph = "trash", text = "Delete", tooltip = "Delete palette", variant = "ghost", controlSize = "sm", onClick = deletePalette }))
     end
     local body = {
-      ui.row({ gap = 6, align = "center" }, {
+      ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Colors" }),
         ui.spacer({ flexGrow = 1 }),
@@ -633,7 +633,7 @@ render = function()
   end
 
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12, height = 592 }, {
-    ui.row({ gap = 8, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Colors" }),
       ui.label({ text = hotkey("mabox/colors:picker"), color = "outline_variant", flexGrow = 1 }),

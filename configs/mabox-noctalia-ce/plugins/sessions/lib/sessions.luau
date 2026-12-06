@@ -210,7 +210,7 @@ end
 
 render = function()
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 10, flexGrow = 1 }, {
-    ui.row({ gap = 8, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Sessions" }),
       ui.label({ text = hotkey("mabox/sessions:main"), color = "outline_variant", flexGrow = 1 }),

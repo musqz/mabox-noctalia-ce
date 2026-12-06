@@ -887,7 +887,7 @@ local function card(c, key, forceOpen, filter, src)
       end
     end
   end
-  return ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 2 }, rows), shown
+  return ui.column({ fill = "surface_variant", radius = 10, padding = 10, gap = 2, border = "primary", borderWidth = 1 }, rows), shown
 end
 
 local function runSearch()
@@ -1000,7 +1000,7 @@ local function finderBody()
         ui.button({ text = (added[st.url] or have[st.url]) and "Added" or "Add", glyph = (added[st.url] or have[st.url]) and "check" or "plus", variant = "outline", controlSize = "sm", enabled = not (added[st.url] or have[st.url]) and target ~= "", tooltip = target ~= "" and ("Add to " .. target) or "Select a group or type a new group name first", onClick = function() addFound(st, target) end }),
       }))
     end
-    table.insert(out, ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 2 }, rows))
+    table.insert(out, ui.column({ fill = "surface_variant", radius = 10, padding = 10, gap = 2, border = "primary", borderWidth = 1 }, rows))
   end
   return out
 end
@@ -1283,7 +1283,7 @@ end
 render = function()
   local content = body()
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12, height = 592 }, {
-    ui.row({ gap = 8, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Music" }),
       ui.label({ text = hotkey("mabox/music:player"), color = "outline_variant" }),

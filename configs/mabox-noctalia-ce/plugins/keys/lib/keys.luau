@@ -342,7 +342,7 @@ return function(wide, stay)
         table.insert(rows, bindRow(b, "b" .. g .. n .. b.spec, y, at, n))
         y = y + (twoLines(b) and 1.7 or 1)
       end
-      table.insert(cols[at], ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 4 }, rows))
+      table.insert(cols[at], ui.column({ fill = "surface_variant", radius = 10, padding = 10, gap = 4, border = "primary", borderWidth = 1 }, rows))
       heights[at] = y + 1
     end
     local out = {}
@@ -392,7 +392,7 @@ return function(wide, stay)
     local searching = noctalia.string.trim(query) ~= ""
     local content = body() -- registers the stops that reveal() and the input focus check
     panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12, height = 592 }, {
-      ui.row({ gap = 8, align = "center" }, {
+      ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Keys" }),
         ui.label({ text = hotkey("mabox/keys:keys"), color = "outline_variant", flexGrow = 1 }),

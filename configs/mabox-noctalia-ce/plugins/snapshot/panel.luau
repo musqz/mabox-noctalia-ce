@@ -774,7 +774,7 @@ end
 render = function()
   if excl and not explain and not settings and not usb then
     panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), key = "root-excl", gap = 8, padding = 12, height = 660 }, {
-      ui.row({ gap = 6, align = "center" }, {
+      ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Exclude list", flexGrow = 1 }),
         ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Read the files again", onClick = function()
@@ -797,7 +797,7 @@ render = function()
   end
   if usb and not explain and not settings then
     panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), key = "root-usb", gap = 8, padding = 12, height = 660 }, {
-      ui.row({ gap = 6, align = "center" }, {
+      ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "ISOs", flexGrow = 1 }),
         outdir and ui.button({ glyph = "folder", variant = "ghost", controlSize = "sm", tooltip = "Open the ISO folder", onClick = function()
@@ -829,7 +829,7 @@ render = function()
       render()
     end })
   end
-  local top = ui.row({ gap = 6, align = "center" }, {
+  local top = ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
     logo(),
     ui.label({ text = explain and ("Explain: " .. explain.name) or (settings and "Snapshot settings" or "Snapshot"), flexGrow = 1 }),
     nav,

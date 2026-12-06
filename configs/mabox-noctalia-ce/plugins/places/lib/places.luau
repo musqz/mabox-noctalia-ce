@@ -1527,7 +1527,7 @@ render = function()
   end })
   if pinned then
     head = {
-      ui.row({ gap = 8, align = "center" }, {
+      ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Places" }),
         ui.label({ text = hotkey("mb-pinned places"), color = "outline_variant", flexGrow = 1 }),
@@ -1549,7 +1549,7 @@ render = function()
     }
   else
     head = {
-      ui.row({ gap = 8, align = "center" }, {
+      ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Places" }),
         ui.label({ text = hotkey("mabox/places:main"), color = "outline_variant", flexGrow = 1 }),
