@@ -404,8 +404,10 @@ function render()
             ui.scroll({ key = "list", gap = 0, flexGrow = 1, revealKey = reveal }, rows),
           }),
         }),
-        ui.label({ text = hoverPath or "", fontSize = 12, color = "on_surface_variant", maxLines = 1 }),
-        (preview and ui.image({ path = preview, width = 324, height = 150, fit = "contain", radius = 6 }) or ui.box({ height = 150 })),
+        ui.column(card("hover"), {
+          ui.label({ text = hoverPath or "", fontSize = 12, color = "on_surface_variant", maxLines = 1 }),
+          (preview and ui.image({ path = preview, width = 314, height = 150, fit = "contain", radius = 6 }) or ui.box({ height = 150 })),
+        }),
       }),
     }),
   }))

@@ -333,7 +333,9 @@ local ISO_ROW, ISO_GAP, ISO_SHOWN = 60, 8, 6
 
 local function usbView()
   local rows = {
-    ui.label({ text = "ISOs" .. (outdir and (" in " .. outdir) or "") .. ". USB erases the stick and adds a persistence partition. More options: mabox-persistence-usb write --help in a terminal.", fontSize = 11, color = "on_surface_variant" }),
+    ui.column(card("iso-note"), {
+      ui.label({ text = "ISOs" .. (outdir and (" in " .. outdir) or "") .. ". USB erases the stick and adds a persistence partition. More options: mabox-persistence-usb write --help in a terminal.", fontSize = 11, color = "on_surface_variant" }),
+    }),
   }
   local list = {}
   for i, iso in ipairs(isos) do
@@ -847,7 +849,6 @@ render = function()
     elseif version == nil then
       table.insert(rows, ui.label({ text = "mabox-snapshot is not installed.", color = "primary" }))
     else
-      table.insert(rows, ui.label({ text = "mabox-snapshot " .. version .. (outdir and ("  ->  " .. outdir) or ""), fontSize = 11, color = "on_surface_variant" }))
       if quoted and older(version, "0.3.4") then
         table.insert(rows, ui.label({ text = "Config has encrypt = \"false\" with quotes: builds in reset mode fail. Remove the quotes or update to 0.3.4.", fontSize = 11, color = "primary" }))
       end

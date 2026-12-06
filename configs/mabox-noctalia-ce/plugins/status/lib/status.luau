@@ -681,7 +681,7 @@ render = function()
   local titleItems = {
     logo(),
     ui.label({ text = settingsView and "Status settings" or (running and "Status  (updating)" or "Status") }),
-    ui.label({ text = hotkey(pinned and "mb-pinned status" or "mabox/status:main"), color = "outline_variant" }),
+    ui.label({ text = (running or settingsView) and "" or hotkey(pinned and "mb-pinned status" or "mabox/status:main"), color = "outline_variant" }),
     ui.spacer({ flexGrow = 1 }),
   }
   if not pinned then
