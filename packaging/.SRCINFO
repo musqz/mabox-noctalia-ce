@@ -67,6 +67,6 @@ pkgbase = mabox-noctalia-ce
 	optdepends = python-pywalfox: Firefox theme template
 	optdepends = python-pillow: Places thumbnails the file managers have not made yet
 	source = mabox-noctalia-ce-0.16.0.tar.gz::https://github.com/musqz/mabox-noctalia-ce/archive/refs/tags/v0.16.0.tar.gz
-	sha256sums = SKIP
+	sha256sums = 74c4ba3c2c16cd5aaf04b0ff7cfab8696d64cca6c6196c3b58a493042a560822
 
 pkgname = mabox-noctalia-ce
