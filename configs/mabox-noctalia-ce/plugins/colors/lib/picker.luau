@@ -672,7 +672,7 @@ render = function()
       end })),
       ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
-    ui.row({ gap = 8, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       ring("pick", ui.button({ text = "Pick from screen", glyph = "color-picker", variant = "primary", onClick = pickFromScreen })),
       ring("select", ui.button({ text = "Add from selector", glyph = "palette", onClick = addFromSelector })),
       ui.spacer({ flexGrow = 1 }),
