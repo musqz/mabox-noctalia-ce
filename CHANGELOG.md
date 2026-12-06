@@ -10,6 +10,7 @@
 - Remove the version and folder line from the Snapshot panel.
 - Show the widget switches and plugin rows in the Widgets card of the Configs panel.
 - Add `mb-postits --demo`: three example post-its with a fake link and image; toggle them from the close button menu.
+- Remove the `/ag` launcher prefix; start and resume AI agent sessions from the AI agents panel (`S-W-a`).
 
 ## 0.15.0
 - Show the Mabox CE version in the System card of the Status panel.
