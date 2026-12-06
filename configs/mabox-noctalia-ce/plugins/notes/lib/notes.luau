@@ -660,7 +660,7 @@ end
 local function editor()
   local n = current
   local items = {
-    ui.row({ gap = 6, align = "center" }, {
+    ui.row({ gap = 6, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       ui.button({ glyph = "arrow-left", text = "Back", variant = "ghost", controlSize = "sm", selected = editField == "head" and editHead == 1, onClick = function()
         finishEdit()
         render()
@@ -670,9 +670,9 @@ local function editor()
       ui.button({ glyph = "copy", text = "Copy", variant = "ghost", controlSize = "sm", selected = editField == "head" and editHead == 2, onClick = function() copyNote({ body = n.body, title = displayTitle(n) }) end }),
       ui.button({ glyph = "trash", text = "Delete", variant = "ghost", controlSize = "sm", selected = editField == "head" and editHead == 3, onClick = deleteNote }),
     }),
-    ui.row({ gap = 6, align = "center" }, editorDots(n)),
+    ui.row({ gap = 6, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, editorDots(n)),
   }
-  table.insert(items, ui.row({ gap = 6, align = "center" }, {
+  table.insert(items, ui.row({ gap = 6, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
     ui.label({ text = "Title", color = "on_surface_variant", width = 40 }),
     ui.input({ key = "title" .. n.id .. editNonce, focus = editField == "title", value = n.name or "", placeholder = "default: first line", controlSize = "sm", flexGrow = 1, onChange = function(text)
       n.name = text
@@ -984,7 +984,7 @@ render = function()
       ui.button({ key = "close", glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 12, flexGrow = 1 }, {
-      ui.column({ gap = 4, width = 160 }, { ui.column({ gap = 4, flexGrow = 1 }, side), toolRow(onSide) }),
+      ui.column({ gap = 4, width = 160, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, { ui.column({ gap = 4, flexGrow = 1 }, side), toolRow(onSide) }),
       ui.column({ gap = 8, flexGrow = 1 }, right),
     }),
   }))
