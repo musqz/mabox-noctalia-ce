@@ -15,7 +15,7 @@ Small windows on the desktop that show a note, a todo list or the agenda. Click 
 | `--front` | show the post-its above windows (without it: on the desktop, under windows; `W-A-y` uses it) |
 | `--tasks LIST` | add a post-it with the open tasks of `~/.todo/LIST.txt` |
 | `--agenda` | add a post-it with the next events from `~/caldir` |
-| `--demo` | show three example post-its (fake link and image); run again to close them. Your notes stay untouched |
+| `--demo` | show three example post-its (fake link and image); run again to close them, or use *Toggle demo post-its* in the menu of the close button. Your notes stay untouched |
 
 Lists and the agenda switched on in `~/.config/mabox-noctalia-ce/postits.conf` open with `W-A-y` too. One line each: `tasks LIST FILTER` or `agenda`. FILTER is `all`, `overdue`, `today`, `tomorrow`, `week`, `later` or `nodate`. Changes show within a second while the post-its run.
 

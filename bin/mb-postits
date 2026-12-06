@@ -1445,6 +1445,7 @@ def main():
             add("Text smaller", lambda: [x.set_font(x.font - 1) for x in wins])
             menu.append(Gtk.SeparatorMenuItem())
             add("Toggle Notes", lambda: subprocess.Popen(["mb-pinned", "notes"]))
+            add("Toggle demo post-its", lambda: subprocess.Popen([os.path.realpath(__file__), "--demo"], start_new_session=True))
             add("Remove all from screen", lambda: ([n.switch_off() for n in notes], [remove_extra(k) for k in [k for k, (b, _) in shown.items() if not isinstance(b, Note)]]))
             if notes:
                 menu.append(delete_item(f"Delete {len(notes)} note{'s' if len(notes) != 1 else ''}…", lambda: [n.delete() for n in notes]))
