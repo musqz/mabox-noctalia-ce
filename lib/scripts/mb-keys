@@ -25,10 +25,10 @@ CFG = os.path.join(os.environ["HOME"], ".config", "mabox-noctalia-ce", "rc.xml")
 UMBRIEL_CFG = os.environ.get("MB_UMBRIEL_CONFIG") or os.path.join(os.environ["HOME"], ".config", "umbriel", "config.toml")
 HERE = os.path.dirname(os.path.realpath(__file__))
 SHARE = "/usr/share/mabox-noctalia-ce"
-# a checkout's lists win over the installed ones; the installed script has no ../lists
-CSV_PATHS = (os.path.join(HERE, "..", "lists", "keys.csv"), SHARE + "/keys.csv")
-PROFILE_PATHS = (os.path.join(HERE, "..", "lists", "keys-profiles.csv"), SHARE + "/keys-profiles.csv")
-APPKEY_DIRS = (os.path.join(HERE, "..", "lists", "appkeys"), SHARE + "/appkeys")
+# a checkout's lists win over the installed ones; an installed script has none at ../../lists
+CSV_PATHS = (os.path.join(HERE, "..", "..", "lists", "keys.csv"), SHARE + "/keys.csv")
+PROFILE_PATHS = (os.path.join(HERE, "..", "..", "lists", "keys-profiles.csv"), SHARE + "/keys-profiles.csv")
+APPKEY_DIRS = (os.path.join(HERE, "..", "..", "lists", "appkeys"), SHARE + "/appkeys")
 TERMINALS = ("Terminator", "Kitty", "Xterm", "Foot")  # profiles of terminals, see "focused"
 GEANY_CONF = os.path.join(os.environ["HOME"], ".config", "geany", "keybindings.conf")
 YAZI_KEYMAP = os.path.join(os.environ["HOME"], ".config", "yazi", "keymap.toml")

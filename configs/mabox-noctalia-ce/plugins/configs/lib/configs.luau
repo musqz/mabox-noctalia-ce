@@ -219,7 +219,7 @@ local moving = false
 local armCount = 0
 local plugins = {}
 local failed = {}
--- Plugins with a pinned window; keep in step with `plugins` in bin/mb-pinned.
+-- Plugins with a pinned window; keep in step with `plugins` in lib/scripts/mb-pinned.
 local PINNABLE = { colors = true, notes = true, status = true, configs = true, capture = true, places = true, crypto = true }
 local stopped = {}
 local expanded = {}

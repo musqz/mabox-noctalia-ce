@@ -10,6 +10,7 @@
 set -euo pipefail
 
 dir=$(dirname "$(readlink -f "$0")")
+export PATH="/usr/lib/mabox-noctalia-ce:/usr/lib/mabox-ce:$PATH"
 data="${XDG_DATA_HOME:-$HOME/.local/share}/mabox-noctalia-ce"
 state="$data/installed"
 plugins=/usr/share/mabox-noctalia-ce/plugins

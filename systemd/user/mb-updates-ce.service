@@ -3,5 +3,6 @@ Description=Check pending package updates for the noctalia bar
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/mb-updates-ce check
+Environment=PATH=%h/bin:/usr/lib/mabox-noctalia-ce:/usr/lib/mabox-ce:/usr/local/bin:/usr/bin
+ExecStart=/usr/lib/mabox-noctalia-ce/mb-updates-ce check
 SyslogIdentifier=mb-updates-ce
