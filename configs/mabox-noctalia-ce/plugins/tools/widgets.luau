@@ -49,7 +49,9 @@ render = function()
       end }),
     }))
   end
-  body[#body + 1] = ui.column({ gap = 8, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, list)
+  if #list > 0 then
+    body[#body + 1] = ui.column({ gap = 8, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, list)
+  end
   body[#body + 1] = ui.button({
     text = "Edit layout",
     variant = "outline",
