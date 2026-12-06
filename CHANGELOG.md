@@ -6,7 +6,7 @@
 - Add an Umbriel card to the Configs panel: edit `umbriel-user.toml` and rebuild `umbriel.toml`; the Tiling card hides in the Umbriel CE session.
 - Add a Greeter card to the Configs panel (greetd with Noctalia Greeter): set the clock, logo, power buttons, scheme picker, monitor and wallpaper of the login screen, or sync them from Noctalia.
 - Show the right slideshow state (on/off, Random/Alphabetical) when the Wallpaper folders panel opens.
-- Frame the title rows, toolbars and sections of the panels and give the title row buttons an outline.
+- Frame the title rows, toolbars, sections and the widget switches of the panels and give the title row buttons an outline.
 - Remove the version and folder line from the Snapshot panel.
 
 ## 0.15.0
