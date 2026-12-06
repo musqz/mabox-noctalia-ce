@@ -910,10 +910,11 @@ local function toolRow(on)
     ui.button({ key = "pcolor", glyph = "palette", variant = selecting and recolor and "primary" or "ghost", controlSize = "sm", selected = on(4), tooltip = "Select notes and give them a colour", onClick = paletteClick }),
     ui.button({ key = "pmove", glyph = "arrows-up-down", variant = moving and "primary" or "ghost", controlSize = "sm", selected = on(5), enabled = not selecting and not isFiltered(), tooltip = "Arrows on every note", onClick = moveClick }),
   }
+  local delBtn = nil
   if selecting and not recolor then
     local count = countSelected()
     table.insert(items, ui.spacer({ flexGrow = 1 }))
-    table.insert(items, ui.button({
+    delBtn = ui.button({
       key = "pdel",
       glyph = "trash",
       text = confirming and `Sure? {count}` or `{count}`,
@@ -923,9 +924,18 @@ local function toolRow(on)
       selected = zone == "sel" and selCursor == 7,
       tooltip = "Delete the selected notes",
       onClick = selectActions()[7],
-    }))
+    })
+    if pinned then
+      table.insert(items, delBtn)
+      delBtn = nil
+    end
   end
-  return ui.row({ gap = 6, align = "center", flexGrow = pinned and 1 or nil }, items)
+  local row = ui.row({ gap = 6, align = "center", flexGrow = pinned and 1 or nil }, items)
+  -- The 160 px sidebar has no room for the delete button beside the three icons.
+  if delBtn then
+    return ui.column({ gap = 6 }, { row, delBtn })
+  end
+  return row
 end
 
 render = function()
