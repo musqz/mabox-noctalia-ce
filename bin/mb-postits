@@ -28,7 +28,7 @@ DEMO = "--demo" in sys.argv
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "mb-postits")
 LAYOUT = os.path.join(STATE, "layout-demo.json" if DEMO else "layout.json")
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
-DEMO_SRC = next((d for d in ("/usr/share/mabox-noctalia-ce/postits-demo", os.path.realpath(os.path.join(os.path.dirname(__file__), "../lib/demo/postits"))) if os.path.isdir(d)), "")
+DEMO_SRC = next((d for d in ("/usr/share/mabox-noctalia-ce/postits-demo", os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "../lib/demo/postits"))) if os.path.isdir(d)), "")
 DEMO_DIR = os.path.join(RUNTIME, "mb-postits-demo")
 MIN_W, MIN_H = 140, 100
 DATA = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "noctalia/plugins/data/mabox/notes")
@@ -1292,6 +1292,9 @@ def main():
             return 0
     except (OSError, ValueError):
         pass
+    if DEMO and not DEMO_SRC:
+        subprocess.run(["notify-send", "mb-postits", "Demo notes not found"])
+        return 1
     if DEMO:
         shutil.rmtree(DEMO_DIR, ignore_errors=True)
         os.makedirs(DEMO_DIR)
@@ -1323,8 +1326,8 @@ def main():
         layout = load_layout()
 
         args = sys.argv[1:]
-        cli = {"tasks:" + args[i + 1] + ":all" for i, a in enumerate(args) if a in ("--tasks", "--task") and i + 1 < len(args) and "/" not in args[i + 1]}
-        if "--agenda" in args:
+        cli = set() if DEMO else {"tasks:" + args[i + 1] + ":all" for i, a in enumerate(args) if a in ("--tasks", "--task") and i + 1 < len(args) and "/" not in args[i + 1]}
+        if "--agenda" in args and not DEMO:
             cli.add("agenda")
 
         def close(key):
@@ -1444,7 +1447,8 @@ def main():
             add("Text bigger", lambda: [x.set_font(x.font + 1) for x in wins])
             add("Text smaller", lambda: [x.set_font(x.font - 1) for x in wins])
             menu.append(Gtk.SeparatorMenuItem())
-            add("Toggle Notes", lambda: subprocess.Popen(["mb-pinned", "notes"]))
+            if not DEMO:
+                add("Toggle Notes", lambda: subprocess.Popen(["mb-pinned", "notes"]))
             add("Toggle demo post-its", lambda: subprocess.Popen([os.path.realpath(__file__), "--demo"], start_new_session=True))
             add("Remove all from screen", lambda: ([n.switch_off() for n in notes], [remove_extra(k) for k in [k for k, (b, _) in shown.items() if not isinstance(b, Note)]]))
             if notes:
