@@ -656,7 +656,7 @@ render = function()
     for _, node in ipairs(right) do
       table.insert(body, node)
     end
-    table.insert(body, ui.row({ gap = 4, fill = "#0d0d0d", radius = 10, padding = 8 }, tools))
+    table.insert(body, ui.row({ gap = 4, fill = "surface", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, tools))
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, body))
     return
   end

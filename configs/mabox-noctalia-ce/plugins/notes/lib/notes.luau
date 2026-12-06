@@ -969,7 +969,7 @@ render = function()
       table.insert(children, ui.column({ gap = 8, flexGrow = 0, fill = "surface_variant", radius = 10, padding = 6, border = "primary", borderWidth = 1 }, block))
     end
     table.insert(children, ui.scroll({ gap = 0, flexGrow = 1, key = "list", revealKey = cursorId and ("n" .. cursorId) or nil }, noteRows()))
-    table.insert(children, ui.row({ fill = "#0d0d0d", radius = 10, padding = 8 }, { toolRow() }))
+    table.insert(children, ui.row({ fill = "surface", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, { toolRow() }))
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, children))
     return
   end
