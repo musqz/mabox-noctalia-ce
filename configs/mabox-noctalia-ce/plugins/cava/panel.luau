@@ -579,7 +579,7 @@ render = function()
       logo(),
       ui.label({ text = "Cava" }),
       ui.label({ text = hotkey("mabox/cava:main"), color = "outline_variant", flexGrow = 1 }),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.column({ gap = 10 }, rows),
   }))

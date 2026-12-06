@@ -173,7 +173,7 @@ function render()
       end }),
       ui.button({ key = "new", glyph = "plus", text = "New", variant = "ghost", selected = kbd.sel("new"), onClick = function() startEdit(nil) end }),
       KEEP("insert", "snippets", "snippets-keep", stay),
-      ui.button({ key = "close", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ key = "close", glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     err and ui.label({ text = err, color = "error" }) or ui.box({ height = 0 }),
     ui.scroll({ key = "list", gap = 0, height = 340, revealKey = kbd.reveal() }, list),

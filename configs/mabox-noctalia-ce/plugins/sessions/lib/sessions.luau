@@ -220,7 +220,7 @@ render = function()
           noctalia.runAsync({ "mb-session", "login", S.login and "on" or "off" })
           render()
         end }),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.scroll({ gap = 8, flexGrow = 1, key = "list" }, { S.card() }),
   }))

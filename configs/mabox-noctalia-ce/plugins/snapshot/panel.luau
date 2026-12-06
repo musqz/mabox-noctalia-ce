@@ -789,7 +789,7 @@ render = function()
           end
           render()
         end }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+        ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
       ui.scroll({ key = "ex-page", gap = 10, flexGrow = 1 }, { excludesView() }),
     }))
@@ -809,7 +809,7 @@ render = function()
           doomed = nil
           render()
         end }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+        ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
       ui.scroll({ key = "usb-page", gap = 10, flexGrow = 1 }, { usbView() }),
     }))
@@ -823,7 +823,7 @@ render = function()
       render()
     end })
   else
-    nav = ui.button({ glyph = settings and "arrow-left" or "settings", variant = "ghost", controlSize = "sm", tooltip = settings and "Back" or "Settings", onClick = function()
+    nav = ui.button({ glyph = settings and "arrow-left" or "settings", variant = "outline", controlSize = "sm", tooltip = settings and "Back" or "Settings", onClick = function()
       settings = not settings
       saved = nil
       render()
@@ -833,7 +833,7 @@ render = function()
     logo(),
     ui.label({ text = explain and ("Explain: " .. explain.name) or (settings and "Snapshot settings" or "Snapshot"), flexGrow = 1 }),
     nav,
-    ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+    ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
   })
   local body
   if settings and not explain then

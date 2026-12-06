@@ -104,7 +104,7 @@ render = function()
       diff = nil
       refresh()
     end }),
-    kbtn("close", 1, 2, { glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+    kbtn("close", 1, 2, { glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
   })
   local body
   if diff then

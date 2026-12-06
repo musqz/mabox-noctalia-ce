@@ -776,7 +776,7 @@ function render()
       ui.label({ text = "Wallgen" }),
       ui.label({ text = hotkey("mabox/recolor:wallgen"), color = "outline_variant", flexGrow = 1 }),
       switch("wallgen"),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     body,
     err and ui.label({ text = err, color = "error" }) or note and ui.label({ text = note, color = "primary", maxLines = 2 }) or ui.box({ height = 0 }),

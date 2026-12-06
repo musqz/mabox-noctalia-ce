@@ -701,7 +701,7 @@ exec xdg-open "$d"]]
         logo(),
         ui.label({ text = "System" }),
         ui.label({ text = hotkey("mabox/system:system"), color = "outline_variant", flexGrow = 1 }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+        ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
       ui.row({ gap = 8, height = 528 }, {
         sidebar(),

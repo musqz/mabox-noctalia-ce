@@ -601,7 +601,7 @@ render = function()
         logo(),
         ui.label({ text = "Colors" }),
         ui.spacer({ flexGrow = 1 }),
-        ring("close", ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("colors", pinned) end })),
+        ring("close", ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("colors", pinned) end })),
       }),
       ui.row({ gap = 6, align = "center" }, {
         ring("pick", ui.button({ glyph = "color-picker", text = "Pick", variant = "primary", controlSize = "sm", tooltip = "Pick from screen", onClick = pickFromScreen })),
@@ -637,11 +637,11 @@ render = function()
       logo(),
       ui.label({ text = "Colors" }),
       ui.label({ text = hotkey("mabox/colors:picker"), color = "outline_variant", flexGrow = 1 }),
-      ring("pin", ui.button({ glyph = "pin", variant = "ghost", controlSize = "sm", tooltip = "Pin window", onClick = function()
+      ring("pin", ui.button({ glyph = "pin", variant = "outline", controlSize = "sm", tooltip = "Pin window", onClick = function()
         panel.close()
         pinSide.toggle("colors")
       end })),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 8, align = "center" }, {
       ring("pick", ui.button({ text = "Pick from screen", glyph = "color-picker", variant = "primary", onClick = pickFromScreen })),

@@ -800,7 +800,7 @@ function render()
       ui.label({ text = "Recolor" }),
       ui.label({ text = hotkey("mabox/recolor:main"), color = "outline_variant", flexGrow = 1 }),
       switch("main"),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ key = "columns", gap = 10, align = "start" }, {
       ui.column({ key = "col-left", gap = 10, flexGrow = 1, minWidth = 380, height = 600 }, pathsOpen and { pathsHead, srcCard, outCard } or {

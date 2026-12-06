@@ -1531,7 +1531,7 @@ render = function()
         logo(),
         ui.label({ text = "Places" }),
         ui.label({ text = hotkey("mb-pinned places"), color = "outline_variant", flexGrow = 1 }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("places", pinned) end }),
+        ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("places", pinned) end }),
       }),
       ui.row({ gap = 6, align = "center" }, {
         ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = reload }),
@@ -1557,11 +1557,11 @@ render = function()
         collapseButton,
         usageButton,
         ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = reload }),
-        ui.button({ glyph = "pin", variant = "ghost", controlSize = "sm", tooltip = "Pin window", onClick = function()
+        ui.button({ glyph = "pin", variant = "outline", controlSize = "sm", tooltip = "Pin window", onClick = function()
           panel.close()
           pinSide.toggle("places")
         end }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+        ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
       searchRow(),
       treeSearchRow(),

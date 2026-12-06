@@ -928,7 +928,7 @@ render = function()
         logo(),
         ui.label({ text = "Notes" }),
         ui.label({ text = hotkey("mb-pinned notes"), color = "outline_variant", flexGrow = 1 }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 6, tooltip = "Close", onClick = function() pinSide.close("notes", pinned) end }),
+        ui.button({ glyph = "x", variant = "outline", controlSize = "sm", selected = zone == "top" and topCursor == 6, tooltip = "Close", onClick = function() pinSide.close("notes", pinned) end }),
       }),
       ui.row({ gap = 6, align = "center" }, {
         ui.button({ glyph = "plus", text = "New", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 1, tooltip = "New note in the notes window", onClick = function() openMain("new") end }),
@@ -980,8 +980,8 @@ render = function()
       ui.label({ text = hotkey("mabox/notes:main"), color = "outline_variant", flexGrow = 1 }),
       ui.button({ key = "postits", glyph = "sticker", variant = "ghost", controlSize = "sm", tooltip = "show/hide postits " .. hotkey("mb-postits --front"), onClick = togglePostits }),
       ui.button({ key = "reload", glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Re-read notes from disk", onClick = reload }),
-      ui.button({ key = "pin", glyph = "pin", variant = "ghost", controlSize = "sm", tooltip = "Pin window", onClick = pinWindow }),
-      ui.button({ key = "close", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ key = "pin", glyph = "pin", variant = "outline", controlSize = "sm", tooltip = "Pin window", onClick = pinWindow }),
+      ui.button({ key = "close", glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 12, flexGrow = 1 }, {
       ui.column({ gap = 4, width = 160 }, { ui.column({ gap = 4, flexGrow = 1 }, side), toolRow(onSide) }),

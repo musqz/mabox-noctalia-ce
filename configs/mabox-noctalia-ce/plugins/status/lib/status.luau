@@ -675,8 +675,8 @@ render = function()
     stop("t-swap", 1, 3, function() pinSide.swap("status", pinned) end)
   end
   stop("t-pin", 1, 4, pinOrClose)
-  local pinBtn = ring("t-pin", ui.button({ glyph = pinned and "x" or "pin", variant = "ghost", controlSize = "sm", tooltip = pinned and "Close" or "Pin window", onClick = pinOrClose }))
-  local viewBtn = ring("t-view", ui.button({ glyph = settingsView and "arrow-left" or "settings", variant = "ghost", controlSize = "sm", tooltip = settingsView and "Back" or "Settings", onClick = switchView }))
+  local pinBtn = ring("t-pin", ui.button({ glyph = pinned and "x" or "pin", variant = "outline", controlSize = "sm", tooltip = pinned and "Close" or "Pin window", onClick = pinOrClose }))
+  local viewBtn = ring("t-view", ui.button({ glyph = settingsView and "arrow-left" or "settings", variant = "outline", controlSize = "sm", tooltip = settingsView and "Back" or "Settings", onClick = switchView }))
   local refreshBtn = ring("t-refresh", ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Refresh", onClick = doRefresh }))
   local titleItems = {
     logo(),
@@ -690,7 +690,7 @@ render = function()
   end
   table.insert(titleItems, pinBtn)
   if not pinned then
-    table.insert(titleItems, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
+    table.insert(titleItems, ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
   end
   local title = ui.row({ gap = 6, align = "center" }, titleItems)
   local top = ui.row({ gap = 6, align = "center" }, {

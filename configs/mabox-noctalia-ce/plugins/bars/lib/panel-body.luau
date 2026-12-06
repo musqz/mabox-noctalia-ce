@@ -381,8 +381,8 @@ function render()
         ui.toggle({ key = "sp" .. (solidOn and "1" or "0"), checked = solidOn, onChange = function() setSolidWish(not solidOn) end }),
         ui.label({ text = "Solid panels", color = solidOn and "primary" or "on_surface" }),
       }),
-      ui.button({ key = "set", glyph = "settings", text = "Bar settings", variant = "ghost", controlSize = "sm", tooltip = "Noctalia's own bar settings", onClick = function() noctalia.runAsync({ "noctalia", "msg", "settings-open", "bar" }) panel.close() end }),
-      ui.button({ key = "close", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ key = "set", glyph = "settings", text = "Bar settings", variant = "outline", controlSize = "sm", tooltip = "Noctalia's own bar settings", onClick = function() noctalia.runAsync({ "noctalia", "msg", "settings-open", "bar" }) panel.close() end }),
+      ui.button({ key = "close", glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     (err and not renaming) and ui.label({ text = err, color = "error" }) or ui.label({ text = busy and "Working..." or note or "Switch bars on and off, as many as you like", color = note and "primary" or "on_surface_variant", fontSize = 12 }),
     ui.scroll({ key = "body", gap = 10, flexGrow = 1 }, {

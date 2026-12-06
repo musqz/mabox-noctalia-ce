@@ -35,7 +35,7 @@ render = function()
     ui.row({ gap = 8, align = "center" }, {
       logo(),
       ui.label({ text = "Mabox widgets", flexGrow = 1 }),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
   }
   for _, w in ipairs(rows) do
