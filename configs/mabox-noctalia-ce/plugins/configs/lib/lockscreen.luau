@@ -44,7 +44,7 @@ local function set(key, value, render, apply)
 end
 
 -- setsid: runAsync ends a long command, which closed the file dialog (same as the Logo picker).
-local PICK = [[p=$(yad --file --center --width=1000 --height=650 --title="Lock screen wallpaper" --file-filter="Images | *.jpg *.jpeg *.png *.webp" --filename="$HOME/Pictures/")
+local PICK = [[p=$(yad --file --center --width=1000 --height=650 --title="Lock screen wallpaper" --file-filter="Images | *.jpg *.jpeg *.png *.webp *.avif" --filename="$HOME/Pictures/")
 p=$(printf %s "$p" | tr -d "'|")
 if [ -n "$p" ]; then noctalia msg config-set lockscreen.wallpaper "'$p'" >/dev/null || notify-send -a Configs "Lock screen" "Could not use that file"; fi]]
 
