@@ -109,8 +109,7 @@ Reload the Todo plugin after `todo`: `noctalia msg plugins disable mabox/todo; n
 - Reload noctalia config: `noctalia msg config-reload`.
 - Restart noctalia: `pkill noctalia; setsid noctalia >/dev/null 2>&1 &`.
 - Reload labwc: `C-S-r`.
-- Scripts in `lib/scripts/` run from `/usr/lib/mabox-noctalia-ce` after a package install. While testing, copy: `sudo install -Dm755 lib/scripts/<script> /usr/lib/mabox-noctalia-ce/<script>`.
-- Scripts shared with the other CE sessions live in `mabox-ce-common`.
+- Scripts in `bin/` run from `/usr/bin` after a package install. While testing, copy: `sudo install -Dm755 bin/<script> /usr/bin/<script>`.
 - Bar widget shows `--`: enable `[system.monitor]`.
 - `snap` hangs: start `snapd`, or ignore it; the update check skips it.
 - Add, delay, switch off and remove startup programs in the Autostart panel (root menu or `/autostart`). Changes apply at next login. The panel edits `~/.config/mabox-noctalia-ce/autostart.local`; the same file opens in Geany.

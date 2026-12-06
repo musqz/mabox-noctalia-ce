@@ -3,4 +3,3 @@
 #fittsmon-wl-gui  https://github.com/musqz/fittsmon-wl-gui
 #skippy-wl        https://github.com/musqz/skippy-wl
 #tabdock          https://github.com/musqz/tabdock
-mabox-ce         https://github.com/musqz/mabox-ce-common

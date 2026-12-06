@@ -5,6 +5,5 @@ StartLimitIntervalSec=0
 [Service]
 Type=oneshot
 ExecStartPre=/usr/bin/sleep 15
-Environment=PATH=%h/bin:/usr/lib/mabox-noctalia-ce:/usr/lib/mabox-ce:/usr/local/bin:/usr/bin
-ExecStart=/usr/lib/mabox-noctalia-ce/mb-updates-ce offline
+ExecStart=/usr/bin/mb-updates-ce offline
 SyslogIdentifier=mb-updates-ce

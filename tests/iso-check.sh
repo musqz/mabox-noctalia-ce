@@ -32,9 +32,9 @@ else
 
     # One extraction of what the repo installs: the commands, the session launcher, the key lists, the plugins,
     # the noctalia files and the skel. Not compared: systemd units, file-manager actions and file modes.
-    paths=(usr/share/mabox-noctalia-ce etc/skel/.config/mabox-noctalia-ce usr/bin/mabox-noctalia-ce usr/bin/mabox-ce usr/lib/mabox-ce)
-    for f in "$root"/lib/scripts/*; do
-        [[ -f $f ]] && paths+=("usr/lib/mabox-noctalia-ce/$(basename "$f")")
+    paths=(usr/share/mabox-noctalia-ce etc/skel/.config/mabox-noctalia-ce usr/bin/mabox-noctalia-ce)
+    for f in "$root"/bin/*; do
+        [[ -f $f ]] && paths+=("usr/bin/$(basename "$f")")
     done
     unsquashfs -n -f -d "$tmp/fs" "$sfs" "${paths[@]}" >"$tmp/unsquashfs.log" 2>&1 || true
     if [[ ! -d $tmp/fs ]]; then
@@ -48,21 +48,16 @@ fi
 problems=0
 report() { echo "$1"; problems=$((problems + 1)); }
 
-for f in "$root"/lib/scripts/*; do
+for f in "$root"/bin/*; do
     [[ -f $f ]] || continue
     name=$(basename "$f")
-    if [[ -L $fs/usr/lib/mabox-noctalia-ce/$name ]]; then
-        report "SYMLINK  usr/lib/mabox-noctalia-ce/$name (a stopgap link, not the installed package file)"
-    elif [[ ! -f $fs/usr/lib/mabox-noctalia-ce/$name ]]; then
-        report "MISSING  usr/lib/mabox-noctalia-ce/$name"
-    elif ! cmp -s "$f" "$fs/usr/lib/mabox-noctalia-ce/$name"; then
-        report "DIFFERS  usr/lib/mabox-noctalia-ce/$name"
+    if [[ -L $fs/usr/bin/$name ]]; then
+        report "SYMLINK  usr/bin/$name (a stopgap link, not the installed package file)"
+    elif [[ ! -f $fs/usr/bin/$name ]]; then
+        report "MISSING  usr/bin/$name"
+    elif ! cmp -s "$f" "$fs/usr/bin/$name"; then
+        report "DIFFERS  usr/bin/$name"
     fi
-done
-
-[[ -x $fs/usr/bin/mabox-ce ]] || report "MISSING  usr/bin/mabox-ce (mabox-ce-common)"
-for name in brightness-primary capture-stop mb-colorpick mb-crypto mb-files mb-fitts mb-iso-next mpv-play-stream; do
-    [[ -f $fs/usr/lib/mabox-ce/$name ]] || report "MISSING  usr/lib/mabox-ce/$name (mabox-ce-common)"
 done
 
 compare() { # label repo-dir iso-dir [diff -x args...]
