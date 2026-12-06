@@ -771,12 +771,12 @@ function render()
   body = ui.column({ key = "body", gap = 10 }, { ui.row({ key = "tabs", gap = 6, align = "center" }, tabs), page, actionRow })
 
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12 }, {
-    ui.row({ gap = 8, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Wallgen" }),
       ui.label({ text = hotkey("mabox/recolor:wallgen"), color = "outline_variant", flexGrow = 1 }),
       switch("wallgen"),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     body,
     err and ui.label({ text = err, color = "error" }) or note and ui.label({ text = note, color = "primary", maxLines = 2 }) or ui.box({ height = 0 }),

@@ -32,10 +32,10 @@ end
 
 render = function()
   local body = {
-    ui.row({ gap = 8, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Mabox widgets", flexGrow = 1 }),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
   }
   for _, w in ipairs(rows) do

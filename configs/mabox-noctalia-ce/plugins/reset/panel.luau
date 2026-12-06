@@ -94,7 +94,7 @@ end
 
 render = function()
   kbd.begin()
-  local top = ui.row({ gap = 6, align = "center" }, {
+  local top = ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
     logo(),
     ui.label({ text = diff and ("Diff: " .. diff.name) or "Reset configs", flexGrow = 1 }),
     kbtn("back", 1, 1, { glyph = diff and "arrow-left" or "refresh", variant = "ghost", controlSize = "sm", tooltip = diff and "Back" or "Refresh", onClick = function()
@@ -104,7 +104,7 @@ render = function()
       diff = nil
       refresh()
     end }),
-    kbtn("close", 1, 2, { glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+    kbtn("close", 1, 2, { glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
   })
   local body
   if diff then
@@ -120,7 +120,7 @@ render = function()
     if note then
       table.insert(rows, ui.label({ text = note, fontSize = 11, color = "on_surface_variant" }))
     end
-    body = ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 4 }, rows)
+    body = ui.column({ fill = "surface_variant", radius = 10, padding = 10, gap = 4, border = "primary", borderWidth = 1 }, rows)
   end
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, { top, body }))
 end

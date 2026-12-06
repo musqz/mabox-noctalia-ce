@@ -165,13 +165,13 @@ local function header()
     table.insert(btns, pinSide.panelButton("crypto", "main"))
     table.insert(btns, ui.button({ glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("crypto", pinned) end }))
   else
-    table.insert(btns, ui.button({ glyph = "pin", variant = "ghost", controlSize = "sm", tooltip = "Pin window", onClick = function()
+    table.insert(btns, ui.button({ glyph = "pin", variant = "outline", controlSize = "sm", tooltip = "Pin window", onClick = function()
       panel.close()
       pinSide.toggle("crypto")
     end }))
   end
-  table.insert(btns, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("crypto", pinned) end }))
-  return ui.row({ gap = 8, align = "center" }, btns)
+  table.insert(btns, ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("crypto", pinned) end }))
+  return ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, btns)
 end
 
 render = function()

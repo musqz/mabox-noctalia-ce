@@ -200,7 +200,7 @@ render = function()
     })
   end
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12 }, {
-    ui.row({ gap = 8, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Equalizer" }),
       ui.label({ text = hotkey("mabox/equalizer:main"), color = "outline_variant", flexGrow = 1 }),
@@ -213,7 +213,7 @@ render = function()
           eq.save(state)
         end)
       end }),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     body,
   }))

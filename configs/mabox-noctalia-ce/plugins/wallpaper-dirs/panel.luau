@@ -359,14 +359,14 @@ function render()
     end }),
   })
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12 }, {
-    ui.row({ gap = 8, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Wallpaper folders" }),
       ui.label({ text = hotkey("mabox/wallpaper-dirs:dirs"), color = "outline_variant", flexGrow = 1 }),
       ui.button({ key = "recolor", glyph = "wand", variant = "ghost", controlSize = "sm", tooltip = "Recolor or generate wallpapers",
         onClick = function() noctalia.runAsync({ "setsid", "-f", "sh", "-c", "noctalia msg panel-close; sleep 0.2; noctalia msg panel-open mabox/recolor:main" }) end }),
       ui.button({ key = "add", glyph = "folder-open", text = "Add folder", variant = "ghost", controlSize = "sm", selected = kbd.sel("add"), onClick = addFolder }),
-      ui.button({ key = "close", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ key = "close", glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     err and ui.label({ text = err, color = "error" }) or note and ui.label({ text = note, color = "primary" }) or ui.box({ height = 0 }),
     ui.row({ gap = 8, align = "start" }, {
@@ -404,8 +404,10 @@ function render()
             ui.scroll({ key = "list", gap = 0, flexGrow = 1, revealKey = reveal }, rows),
           }),
         }),
-        ui.label({ text = hoverPath or "", fontSize = 12, color = "on_surface_variant", maxLines = 1 }),
-        (preview and ui.image({ path = preview, width = 324, height = 150, fit = "contain", radius = 6 }) or ui.box({ height = 150 })),
+        ui.column(card("hover"), {
+          ui.label({ text = hoverPath or "", fontSize = 12, color = "on_surface_variant", maxLines = 1 }),
+          (preview and ui.image({ path = preview, width = 314, height = 150, fit = "contain", radius = 6 }) or ui.box({ height = 150 })),
+        }),
       }),
     }),
   }))

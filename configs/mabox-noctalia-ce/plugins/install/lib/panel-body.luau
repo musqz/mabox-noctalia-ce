@@ -119,11 +119,11 @@ render = function()
     })
   end
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12, height = 700 }, {
-    ui.row({ gap = 6, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Install apps" }),
       ui.label({ text = hotkey("mabox/install:main"), color = "outline_variant", flexGrow = 1 }),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 8, align = "center" }, {
       ui.input({ key = "search", value = query, focus = true, placeholder = "filter apps", controlSize = "sm", flexGrow = 1, onChange = function(text)

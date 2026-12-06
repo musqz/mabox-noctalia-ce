@@ -660,7 +660,7 @@ end
 local function editor()
   local n = current
   local items = {
-    ui.row({ gap = 6, align = "center" }, {
+    ui.row({ gap = 6, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       ui.button({ glyph = "arrow-left", text = "Back", variant = "ghost", controlSize = "sm", selected = editField == "head" and editHead == 1, onClick = function()
         finishEdit()
         render()
@@ -670,9 +670,9 @@ local function editor()
       ui.button({ glyph = "copy", text = "Copy", variant = "ghost", controlSize = "sm", selected = editField == "head" and editHead == 2, onClick = function() copyNote({ body = n.body, title = displayTitle(n) }) end }),
       ui.button({ glyph = "trash", text = "Delete", variant = "ghost", controlSize = "sm", selected = editField == "head" and editHead == 3, onClick = deleteNote }),
     }),
-    ui.row({ gap = 6, align = "center" }, editorDots(n)),
+    ui.row({ gap = 6, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, editorDots(n)),
   }
-  table.insert(items, ui.row({ gap = 6, align = "center" }, {
+  table.insert(items, ui.row({ gap = 6, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
     ui.label({ text = "Title", color = "on_surface_variant", width = 40 }),
     ui.input({ key = "title" .. n.id .. editNonce, focus = editField == "title", value = n.name or "", placeholder = "default: first line", controlSize = "sm", flexGrow = 1, onChange = function(text)
       n.name = text
@@ -804,7 +804,7 @@ local function selectBar(compact)
   local act = selectActions()
   local function on(i) return zone == "sel" and selCursor == i end
   local movable = count > 0 and not isFiltered()
-  return ui.row({ gap = 6, align = "center" }, {
+  return ui.row({ gap = compact and 0 or 6, align = "center" }, {
     ui.button({ text = "All", variant = "ghost", controlSize = "sm", selected = on(1), onClick = act[1] }),
     ui.button({ text = "None", variant = "ghost", controlSize = "sm", selected = on(2), onClick = act[2] }),
     ui.spacer({ flexGrow = 1 }),
@@ -812,15 +812,6 @@ local function selectBar(compact)
     ui.button({ glyph = "arrow-up", variant = "ghost", controlSize = "sm", tooltip = "Move up", enabled = movable, selected = on(4), onClick = act[4] }),
     ui.button({ glyph = "arrow-down", variant = "ghost", controlSize = "sm", tooltip = "Move down", enabled = movable, selected = on(5), onClick = act[5] }),
     ui.button({ glyph = "arrow-bar-down", variant = "ghost", controlSize = "sm", tooltip = "Move to bottom", enabled = movable, selected = on(6), onClick = act[6] }),
-    ui.button({
-      glyph = "trash",
-      text = confirming and (compact and `Sure? {count}` or `Confirm delete ({count})`) or (compact and `{count}` or `Delete ({count})`),
-      variant = "destructive",
-      controlSize = "sm",
-      enabled = count > 0,
-      selected = on(7),
-      onClick = act[7],
-    }),
   })
 end
 
@@ -914,21 +905,37 @@ end
 
 local function toolRow(on)
   on = on or function() return false end
-  return ui.row({ gap = 6, align = "center" }, {
+  local items = {
     ui.button({ key = "pbin", glyph = "trash", variant = selecting and not recolor and "primary" or "ghost", controlSize = "sm", selected = on(3), tooltip = "Select notes to delete or move", onClick = binClick }),
     ui.button({ key = "pcolor", glyph = "palette", variant = selecting and recolor and "primary" or "ghost", controlSize = "sm", selected = on(4), tooltip = "Select notes and give them a colour", onClick = paletteClick }),
     ui.button({ key = "pmove", glyph = "arrows-up-down", variant = moving and "primary" or "ghost", controlSize = "sm", selected = on(5), enabled = not selecting and not isFiltered(), tooltip = "Arrows on every note", onClick = moveClick }),
-  })
+  }
+  if selecting and not recolor then
+    local count = countSelected()
+    table.insert(items, ui.spacer({ flexGrow = 1 }))
+    table.insert(items, ui.button({
+      key = "pdel",
+      glyph = "trash",
+      text = confirming and `Sure? {count}` or `{count}`,
+      variant = "destructive",
+      controlSize = "sm",
+      enabled = count > 0,
+      selected = zone == "sel" and selCursor == 7,
+      tooltip = "Delete the selected notes",
+      onClick = selectActions()[7],
+    }))
+  end
+  return ui.row({ gap = 6, align = "center", flexGrow = pinned and 1 or nil }, items)
 end
 
 render = function()
   if pinned then
     local children = {
-      ui.row({ gap = 6, align = "center" }, {
+      ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Notes" }),
         ui.label({ text = hotkey("mb-pinned notes"), color = "outline_variant", flexGrow = 1 }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 6, tooltip = "Close", onClick = function() pinSide.close("notes", pinned) end }),
+        ui.button({ glyph = "x", variant = "outline", controlSize = "sm", selected = zone == "top" and topCursor == 6, tooltip = "Close", onClick = function() pinSide.close("notes", pinned) end }),
       }),
       ui.row({ gap = 6, align = "center" }, {
         ui.button({ glyph = "plus", text = "New", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 1, tooltip = "New note in the notes window", onClick = function() openMain("new") end }),
@@ -940,15 +947,19 @@ render = function()
         ui.button({ glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", selected = zone == "top" and topCursor == 5, tooltip = "Move to the other side", onClick = function() pinSide.swap("notes", pinned) end }),
       }),
     }
+    local block = {}
     local bar = colorBar()
     if bar then
-      table.insert(children, bar)
+      table.insert(block, bar)
     end
     if selecting then
-      table.insert(children, selectBar(true))
+      table.insert(block, selectBar(true))
+    end
+    if #block > 0 then
+      table.insert(children, ui.column({ gap = 8, flexGrow = 0, fill = "surface_variant", radius = 10, padding = 6, border = "primary", borderWidth = 1 }, block))
     end
     table.insert(children, ui.scroll({ gap = 0, flexGrow = 1, key = "list", revealKey = cursorId and ("n" .. cursorId) or nil }, noteRows()))
-    table.insert(children, toolRow())
+    table.insert(children, ui.row({ fill = "#0d0d0d", radius = 10, padding = 8 }, { toolRow() }))
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, children))
     return
   end
@@ -963,28 +974,32 @@ render = function()
     right = { editor() }
   else
     right = { searchBox() }
+    local block = {}
     local bar = colorBar()
     if bar then
-      table.insert(right, bar)
+      table.insert(block, bar)
     end
     if selecting then
-      table.insert(right, selectBar())
+      table.insert(block, selectBar())
+    end
+    if #block > 0 then
+      table.insert(right, ui.column({ gap = 8, flexGrow = 0, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, block))
     end
     table.insert(right, ui.scroll({ gap = 0, flexGrow = 1, key = "list", revealKey = cursorId and ("n" .. cursorId) or nil }, noteRows()))
   end
 
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12, height = 552 }, {
-    ui.row({ gap = 8, align = "center" }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Notes" }),
       ui.label({ text = hotkey("mabox/notes:main"), color = "outline_variant", flexGrow = 1 }),
       ui.button({ key = "postits", glyph = "sticker", variant = "ghost", controlSize = "sm", tooltip = "show/hide postits " .. hotkey("mb-postits --front"), onClick = togglePostits }),
       ui.button({ key = "reload", glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Re-read notes from disk", onClick = reload }),
-      ui.button({ key = "pin", glyph = "pin", variant = "ghost", controlSize = "sm", tooltip = "Pin window", onClick = pinWindow }),
-      ui.button({ key = "close", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ key = "pin", glyph = "pin", variant = "outline", controlSize = "sm", tooltip = "Pin window", onClick = pinWindow }),
+      ui.button({ key = "close", glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 12, flexGrow = 1 }, {
-      ui.column({ gap = 4, width = 160 }, { ui.column({ gap = 4, flexGrow = 1 }, side), toolRow(onSide) }),
+      ui.column({ gap = 4, width = 160, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, { ui.column({ gap = 4, flexGrow = 1 }, side), toolRow(onSide) }),
       ui.column({ gap = 8, flexGrow = 1 }, right),
     }),
   }))

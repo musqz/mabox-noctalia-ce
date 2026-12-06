@@ -573,7 +573,7 @@ end
 local function settingsCards()
   local cards = {}
   local function card(items)
-    table.insert(cards, ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 4 }, items))
+    table.insert(cards, ui.column({ fill = "surface_variant", radius = 10, padding = 10, gap = 4, border = "primary", borderWidth = 1 }, items))
   end
   if has("expac") then
     local count = tonumber(S.big_pkgs) or 10
@@ -675,13 +675,13 @@ render = function()
     stop("t-swap", 1, 3, function() pinSide.swap("status", pinned) end)
   end
   stop("t-pin", 1, 4, pinOrClose)
-  local pinBtn = ring("t-pin", ui.button({ glyph = pinned and "x" or "pin", variant = "ghost", controlSize = "sm", tooltip = pinned and "Close" or "Pin window", onClick = pinOrClose }))
-  local viewBtn = ring("t-view", ui.button({ glyph = settingsView and "arrow-left" or "settings", variant = "ghost", controlSize = "sm", tooltip = settingsView and "Back" or "Settings", onClick = switchView }))
+  local pinBtn = ring("t-pin", ui.button({ glyph = pinned and "x" or "pin", variant = "outline", controlSize = "sm", tooltip = pinned and "Close" or "Pin window", onClick = pinOrClose }))
+  local viewBtn = ring("t-view", ui.button({ glyph = settingsView and "arrow-left" or "settings", variant = "outline", controlSize = "sm", tooltip = settingsView and "Back" or "Settings", onClick = switchView }))
   local refreshBtn = ring("t-refresh", ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Refresh", onClick = doRefresh }))
   local titleItems = {
     logo(),
     ui.label({ text = settingsView and "Status settings" or (running and "Status  (updating)" or "Status") }),
-    ui.label({ text = hotkey(pinned and "mb-pinned status" or "mabox/status:main"), color = "outline_variant" }),
+    ui.label({ text = (running or settingsView) and "" or hotkey(pinned and "mb-pinned status" or "mabox/status:main"), color = "outline_variant" }),
     ui.spacer({ flexGrow = 1 }),
   }
   if not pinned then
@@ -690,9 +690,9 @@ render = function()
   end
   table.insert(titleItems, pinBtn)
   if not pinned then
-    table.insert(titleItems, ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
+    table.insert(titleItems, ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }))
   end
-  local title = ui.row({ gap = 6, align = "center" }, titleItems)
+  local title = ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, titleItems)
   local top = ui.row({ gap = 6, align = "center" }, {
     ui.spacer({ flexGrow = 1 }),
     viewBtn,
@@ -709,7 +709,7 @@ render = function()
       local items = {}
       build(items)
       if #items > 0 then
-        table.insert(rows, ui.column({ fill = "surface_variant", radius = 8, padding = 8, gap = 2 }, items))
+        table.insert(rows, ui.column({ fill = "surface_variant", radius = 10, padding = 10, gap = 2, border = "primary", borderWidth = 1 }, items))
       end
     end
     if #rows == 0 then

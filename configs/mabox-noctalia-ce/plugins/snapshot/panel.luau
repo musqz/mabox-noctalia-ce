@@ -333,7 +333,9 @@ local ISO_ROW, ISO_GAP, ISO_SHOWN = 60, 8, 6
 
 local function usbView()
   local rows = {
-    ui.label({ text = "ISOs" .. (outdir and (" in " .. outdir) or "") .. ". USB erases the stick and adds a persistence partition. More options: mabox-persistence-usb write --help in a terminal.", fontSize = 11, color = "on_surface_variant" }),
+    ui.column(card("iso-note"), {
+      ui.label({ text = "ISOs" .. (outdir and (" in " .. outdir) or "") .. ". USB erases the stick and adds a persistence partition. More options: mabox-persistence-usb write --help in a terminal.", fontSize = 11, color = "on_surface_variant" }),
+    }),
   }
   local list = {}
   for i, iso in ipairs(isos) do
@@ -774,7 +776,7 @@ end
 render = function()
   if excl and not explain and not settings and not usb then
     panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), key = "root-excl", gap = 8, padding = 12, height = 660 }, {
-      ui.row({ gap = 6, align = "center" }, {
+      ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Exclude list", flexGrow = 1 }),
         ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Read the files again", onClick = function()
@@ -789,7 +791,7 @@ render = function()
           end
           render()
         end }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+        ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
       ui.scroll({ key = "ex-page", gap = 10, flexGrow = 1 }, { excludesView() }),
     }))
@@ -797,7 +799,7 @@ render = function()
   end
   if usb and not explain and not settings then
     panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), key = "root-usb", gap = 8, padding = 12, height = 660 }, {
-      ui.row({ gap = 6, align = "center" }, {
+      ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "ISOs", flexGrow = 1 }),
         outdir and ui.button({ glyph = "folder", variant = "ghost", controlSize = "sm", tooltip = "Open the ISO folder", onClick = function()
@@ -809,7 +811,7 @@ render = function()
           doomed = nil
           render()
         end }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+        ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
       ui.scroll({ key = "usb-page", gap = 10, flexGrow = 1 }, { usbView() }),
     }))
@@ -823,17 +825,17 @@ render = function()
       render()
     end })
   else
-    nav = ui.button({ glyph = settings and "arrow-left" or "settings", variant = "ghost", controlSize = "sm", tooltip = settings and "Back" or "Settings", onClick = function()
+    nav = ui.button({ glyph = settings and "arrow-left" or "settings", variant = "outline", controlSize = "sm", tooltip = settings and "Back" or "Settings", onClick = function()
       settings = not settings
       saved = nil
       render()
     end })
   end
-  local top = ui.row({ gap = 6, align = "center" }, {
+  local top = ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
     logo(),
     ui.label({ text = explain and ("Explain: " .. explain.name) or (settings and "Snapshot settings" or "Snapshot"), flexGrow = 1 }),
     nav,
-    ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+    ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
   })
   local body
   if settings and not explain then
@@ -847,7 +849,6 @@ render = function()
     elseif version == nil then
       table.insert(rows, ui.label({ text = "mabox-snapshot is not installed.", color = "primary" }))
     else
-      table.insert(rows, ui.label({ text = "mabox-snapshot " .. version .. (outdir and ("  ->  " .. outdir) or ""), fontSize = 11, color = "on_surface_variant" }))
       if quoted and older(version, "0.3.4") then
         table.insert(rows, ui.label({ text = "Config has encrypt = \"false\" with quotes: builds in reset mode fail. Remove the quotes or update to 0.3.4.", fontSize = 11, color = "primary" }))
       end

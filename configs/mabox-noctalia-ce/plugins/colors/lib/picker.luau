@@ -182,8 +182,9 @@ local function addRecent(hex)
 end
 
 local render
+local openKey
 
--- Persistent panels cannot host ui.select, so the pinned window cycles with < > buttons.
+-- Persistent panels cannot host ui.select, so the pinned window opens its lists inline.
 -- Attached: row/col make the dropdown a keyboard stop; alt+enter picks the next option.
 local function chooser(key, options, index, width, onPick, row, col)
   local n = #options
@@ -198,15 +199,29 @@ local function chooser(key, options, index, width, onPick, row, col)
     end
     return ring(key, ui.select({ key = key, options = options, selectedIndex = index - 1, width = width, placeholder = "Add to palette", onChange = function(idx) onPick(tonumber(idx) + 1) end }))
   end
-  local function prev() step(-1) end
-  local function next() step(1) end
-  stop(key .. "<", row, col, prev)
-  stop(key .. ">", row, col + 1, next)
-  return ui.row({ key = key, gap = 4, align = "center", width = width }, {
-    ring(key .. "<", ui.button({ glyph = "chevron-left", variant = "ghost", controlSize = "sm", onClick = prev })),
-    ui.label({ text = options[index] or "-", maxLines = 1, flexGrow = 1, textAlign = "center" }),
-    ring(key .. ">", ui.button({ glyph = "chevron-right", variant = "ghost", controlSize = "sm", onClick = next })),
-  })
+  -- Pinned: the list opens inline under the button.
+  local open = openKey == key
+  local function toggle()
+    openKey = not open and key or nil
+    render()
+  end
+  stop(key, row, col, toggle)
+  local items = {
+    ring(key, ui.button({ key = key, text = options[index] or "-", glyph = open and "chevron-up" or "chevron-down", variant = "outline", controlSize = "sm", contentAlign = "start", width = width, onClick = toggle })),
+  }
+  if open then
+    local opts = {}
+    for i, name in ipairs(options) do
+      table.insert(opts, ui.button({ key = key .. "o" .. i, text = name, variant = i == index and "primary" or "ghost", controlSize = "sm", contentAlign = "start", onClick = function()
+        openKey = nil
+        onPick(i)
+      end }))
+    end
+    table.insert(items, ui.column({ key = key .. "-box", fill = "surface_variant", radius = 10, padding = 4, border = "primary", borderWidth = 1 }, {
+      ui.scroll({ key = key .. "-list", gap = 2, height = math.min(#options, 6) * 32 }, opts),
+    }))
+  end
+  return ui.column({ key = key .. "-dd", gap = 4, width = width }, items)
 end
 
 local function pasting()
@@ -480,26 +495,40 @@ render = function()
       onClick = function() setProfile(name) end,
     }))
   end
+  -- Actions sit in a bar along the bottom.
+  sideRow += 1
+  local bottomRow, bottomCol = sideRow, 0
+  local actions = {}
+  local function action(id, props)
+    bottomCol += 1
+    if not pinned then
+      stop(id, bottomRow, bottomCol, props.onClick)
+    end
+    props.key = id
+    props.variant = props.variant or "ghost"
+    props.controlSize = "sm"
+    table.insert(actions, ring(id, ui.button(props)))
+  end
+  if profile ~= "Settings" then
+    action("list", { text = "Save as text", glyph = "file-text", onClick = saveList })
+  end
+  action("folder", { text = "Folder", glyph = "folder-open", tooltip = "Open text folder", onClick = openSaveDir })
+  if profile == "Recent" then
+    action("clear", { text = "Clear", glyph = "trash", tooltip = "Clear recent", onClick = clearRecent })
+  elseif profile == "My palettes" then
+    action("new", { text = "New", glyph = "plus", tooltip = "New palette", onClick = function() createPalette({}) end })
+    action("rename", { text = "Rename", glyph = "pencil", tooltip = "Rename palette", onClick = renamePalette })
+    action("delete", { text = "Delete", glyph = "trash", tooltip = "Delete palette", onClick = deletePalette })
+  end
   if (profile == "Recent" or profile == "My palettes") and not pinned then
-    table.insert(profileButtons, ui.separator({ spacing = 4 }))
-    table.insert(profileButtons, ui.input({
+    table.insert(actions, 1, ui.input({
       key = "newname" .. nameNonce,
       value = newName,
       placeholder = "palette name",
       controlSize = "sm",
+      width = 150,
       onChange = function(text) newName = text end,
     }))
-  end
-  if profile ~= "Settings" then
-    table.insert(profileButtons, sideButton("list", { text = "Save as text", glyph = "file-text", onClick = saveList }))
-  end
-  table.insert(profileButtons, sideButton("folder", { text = "Open text folder", glyph = "folder-open", onClick = openSaveDir }))
-  if profile == "Recent" then
-    table.insert(profileButtons, sideButton("clear", { text = "Clear recent", glyph = "trash", onClick = clearRecent }))
-  elseif profile == "My palettes" then
-    table.insert(profileButtons, sideButton("new", { text = "New palette", glyph = "plus", onClick = function() createPalette({}) end }))
-    table.insert(profileButtons, sideButton("rename", { text = "Rename palette", glyph = "pencil", onClick = renamePalette }))
-    table.insert(profileButtons, sideButton("delete", { text = "Delete palette", glyph = "trash", onClick = deletePalette }))
   end
 
   local right = {}
@@ -597,11 +626,11 @@ render = function()
       table.insert(tools, tool("delete", { glyph = "trash", text = "Delete", tooltip = "Delete palette", variant = "ghost", controlSize = "sm", onClick = deletePalette }))
     end
     local body = {
-      ui.row({ gap = 6, align = "center" }, {
+      ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Colors" }),
         ui.spacer({ flexGrow = 1 }),
-        ring("close", ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("colors", pinned) end })),
+        ring("close", ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("colors", pinned) end })),
       }),
       ui.row({ gap = 6, align = "center" }, {
         ring("pick", ui.button({ glyph = "color-picker", text = "Pick", variant = "primary", controlSize = "sm", tooltip = "Pick from screen", onClick = pickFromScreen })),
@@ -610,7 +639,7 @@ render = function()
         pinned and ui.button({ key = "swap", glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("colors", pinned) end }) or ui.spacer({ width = 0 }),
         pinSide.dockButton("colors", pinned, render),
       }),
-      ui.row({ gap = 6, align = "center" }, {
+      ui.row({ gap = 6, align = "start" }, {
         chooser("action", ACTIONS, actionIndex, 130, function(i)
           actionIndex = i
           saveChoice("action", ACTIONS[actionIndex])
@@ -627,21 +656,21 @@ render = function()
     for _, node in ipairs(right) do
       table.insert(body, node)
     end
-    table.insert(body, ui.row({ gap = 4 }, tools))
+    table.insert(body, ui.row({ gap = 4, fill = "#0d0d0d", radius = 10, padding = 8 }, tools))
     pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, body))
     return
   end
 
-  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12, height = 592 }, {
-    ui.row({ gap = 8, align = "center" }, {
+  panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12, height = 640 }, {
+    ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
       ui.label({ text = "Colors" }),
       ui.label({ text = hotkey("mabox/colors:picker"), color = "outline_variant", flexGrow = 1 }),
-      ring("pin", ui.button({ glyph = "pin", variant = "ghost", controlSize = "sm", tooltip = "Pin window", onClick = function()
+      ring("pin", ui.button({ glyph = "pin", variant = "outline", controlSize = "sm", tooltip = "Pin window", onClick = function()
         panel.close()
         pinSide.toggle("colors")
       end })),
-      ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+      ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     ui.row({ gap = 8, align = "center" }, {
       ring("pick", ui.button({ text = "Pick from screen", glyph = "color-picker", variant = "primary", onClick = pickFromScreen })),
@@ -660,9 +689,10 @@ render = function()
       end, 1, 4),
     }),
     ui.row({ gap = 12, flexGrow = 1 }, {
-      ui.column({ gap = 4, width = 160 }, profileButtons),
-      ui.column({ gap = 8, flexGrow = 1 }, right),
+      ui.column({ gap = 4, width = 160, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, profileButtons),
+      ui.column({ gap = 8, flexGrow = 1, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, right),
     }),
+    ui.row({ gap = 6, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, actions),
   }))
 end
 
@@ -677,6 +707,7 @@ local function handleKey(chord)
 end
 
 local function start()
+  openKey = nil
   local savedPath = dataPath("savedir")
   saveDirText = savedPath and noctalia.string.trim(noctalia.readFile(savedPath) or "") or ""
   formatIndex = loadChoice("format", FORMATS, formatIndex)

@@ -1527,12 +1527,13 @@ render = function()
   end })
   if pinned then
     head = {
-      ui.row({ gap = 8, align = "center" }, {
+      ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Places" }),
         ui.label({ text = hotkey("mb-pinned places"), color = "outline_variant", flexGrow = 1 }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("places", pinned) end }),
+        ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("places", pinned) end }),
       }),
+      ui.column({ gap = 8, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       ui.row({ gap = 6, align = "center" }, {
         ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = reload }),
         editButton,
@@ -1546,10 +1547,11 @@ render = function()
       searchRow(),
       treeSearchRow(),
       pathLine(),
+      }),
     }
   else
     head = {
-      ui.row({ gap = 8, align = "center" }, {
+      ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Places" }),
         ui.label({ text = hotkey("mabox/places:main"), color = "outline_variant", flexGrow = 1 }),
@@ -1557,15 +1559,13 @@ render = function()
         collapseButton,
         usageButton,
         ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = reload }),
-        ui.button({ glyph = "pin", variant = "ghost", controlSize = "sm", tooltip = "Pin window", onClick = function()
+        ui.button({ glyph = "pin", variant = "outline", controlSize = "sm", tooltip = "Pin window", onClick = function()
           panel.close()
           pinSide.toggle("places")
         end }),
-        ui.button({ glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
+        ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
       }),
-      searchRow(),
-      treeSearchRow(),
-      pathLine(),
+      ui.column({ gap = 8, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, { searchRow(), treeSearchRow(), pathLine() }),
     }
   end
   loadLayout()
@@ -1590,6 +1590,7 @@ render = function()
   if editing and pinned then
     table.insert(cards, legend())
   end
+  table.insert(cards, ui.box({ key = "end-pad", height = 12 }))
   table.insert(head, ui.scroll({ gap = 8, flexGrow = 1, key = "list", revealKey = revealTo or hitKey }, cards))
   pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1, height = (not pinned) and 712 or nil }, head))
 end
