@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List and resume Claude Code, Codex and Agy sessions for the /ag launcher plugin.
+"""List and resume Claude Code, Codex and Agy sessions for the AI agents panel.
 
 Session formats follow mstio/mst.agent-launchers (MIT).
 

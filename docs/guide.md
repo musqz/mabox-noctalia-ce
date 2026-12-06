@@ -144,7 +144,6 @@ Converter: pick a preset, then files; output lands next to the source and never 
 | `/wp` | wallpaper folders |
 | `/hist`, `/es` | shell history, Espanso snippets |
 | `/music` | the Music panel (first row), music search |
-| `/ag` | AI agent sessions |
 | `/autostart` | the Autostart panel |
 | `/bars` | the Bars panel |
 | `/sessions` | the Sessions panel |

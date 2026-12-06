@@ -5,16 +5,9 @@ plugin_api = 43
 author = "mabox"
 license = "MIT"
 icon = "robot"
-description = "Start Claude Code, Codex or Agy and resume any earlier session (/ag). Backend: mb-agent-sessions."
+description = "Start Claude Code, Codex or Agy and resume any earlier session from a panel. Backend: mb-agent-sessions."
 dependencies = ["python3", "wlrctl"]
-tags = ["launcher", "ai"]
-
-[[launcher_provider]]
-id = "finder"
-entry = "finder.luau"
-prefix = "ag"
-glyph = "robot"
-include_in_global_search = false
+tags = ["ai"]
 
 [[panel]]
 id = "main"
