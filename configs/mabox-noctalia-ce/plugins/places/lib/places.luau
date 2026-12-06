@@ -1590,6 +1590,7 @@ render = function()
   if editing and pinned then
     table.insert(cards, legend())
   end
+  table.insert(cards, ui.box({ key = "end-pad", height = 12 }))
   table.insert(head, ui.scroll({ gap = 8, flexGrow = 1, key = "list", revealKey = revealTo or hitKey }, cards))
   pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1, height = (not pinned) and 712 or nil }, head))
 end
