@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.16.0
 - List AVIF images in the lockscreen picker.
 - Add *Repo only (pacman)* and *AUR only (yay -a)* entries to the updates panel.
 - Add an Umbriel card to the Configs panel: edit `umbriel-user.toml` and rebuild `umbriel.toml`; the Tiling card hides in the Umbriel CE session.
