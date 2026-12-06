@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Move the scripts from `/usr/bin` to `/usr/lib/mabox-noctalia-ce`; the session puts them in `PATH`, outside it use `mabox-ce <script>`. Needs the new `mabox-ce-common` package; log out and in after the upgrade.
 - List AVIF images in the lockscreen picker.
 - Add *Repo only (pacman)* and *AUR only (yay -a)* entries to the updates panel.
 - Add an Umbriel card to the Configs panel: edit `umbriel-user.toml` and rebuild `umbriel.toml`; the Tiling card hides in the Umbriel CE session.
