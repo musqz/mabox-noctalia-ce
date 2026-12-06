@@ -8,6 +8,7 @@
 - Show the right slideshow state (on/off, Random/Alphabetical) when the Wallpaper folders panel opens.
 - Frame the title rows, toolbars, sections and the widget switches of the panels and give the title row buttons an outline.
 - Remove the version and folder line from the Snapshot panel.
+- Show the widget switches and plugin rows in the Widgets card of the Configs panel.
 
 ## 0.15.0
 - Show the Mabox CE version in the System card of the Status panel.
