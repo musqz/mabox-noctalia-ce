@@ -38,8 +38,9 @@ render = function()
       ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
   }
+  local list = {}
   for _, w in ipairs(rows) do
-    table.insert(body, ui.row({ gap = 8, align = "center" }, {
+    table.insert(list, ui.row({ gap = 8, align = "center" }, {
       ui.label({ text = label(w.name), flexGrow = 1, color = "on_surface" }),
       ui.toggle({ checked = w.on, onChange = function(v)
         local want = v == true or v == "true"
@@ -48,9 +49,10 @@ render = function()
       end }),
     }))
   end
+  body[#body + 1] = ui.column({ gap = 8, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, list)
   body[#body + 1] = ui.button({
     text = "Edit layout",
-    variant = "ghost",
+    variant = "outline",
     controlSize = "sm",
     onClick = function()
       panel.close()
