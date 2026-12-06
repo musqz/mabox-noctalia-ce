@@ -215,12 +215,14 @@ function M.view(onCancel)
   if status ~= "" then
     table.insert(body, ui.label({ text = status, color = "error" }))
   end
-  table.insert(body, ui.row({ gap = 6 }, {
-    ui.spacer({ flexGrow = 1 }),
-    ui.button({ text = "Cancel", variant = "ghost", onClick = onCancel }),
-    ui.button({ text = "Add", variant = "primary", glyph = "plus", onClick = add }),
-  }))
-  return body
+  return {
+    ui.column({ gap = 6, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, body),
+    ui.row({ gap = 6, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
+      ui.spacer({ flexGrow = 1 }),
+      ui.button({ text = "Cancel", variant = "ghost", onClick = onCancel }),
+      ui.button({ text = "Add", variant = "primary", glyph = "plus", onClick = add }),
+    }),
+  }
 end
 
 return M

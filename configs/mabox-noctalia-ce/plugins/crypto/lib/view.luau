@@ -171,7 +171,7 @@ local function header()
     end }))
   end
   table.insert(btns, ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("crypto", pinned) end }))
-  return ui.row({ gap = 8, align = "center" }, btns)
+  return ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, btns)
 end
 
 render = function()

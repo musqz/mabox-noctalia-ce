@@ -164,7 +164,7 @@ function render()
   kbd.stop("new", 0, 1, function() startEdit(nil) end)
   local list = rows() -- registers the stops that reveal() and the search focus check
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, {
-    ui.row({ gap = 6, align = "center" }, {
+    ui.row({ gap = 6, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       ui.input({ key = "q", focus = kbd.reveal() == nil, value = query, placeholder = "Search snippets", flexGrow = 1, onChange = function(t)
         query = t
         armed = nil

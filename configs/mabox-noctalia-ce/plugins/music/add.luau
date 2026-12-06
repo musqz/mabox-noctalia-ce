@@ -6,7 +6,7 @@ local solid = require("./lib/solid.luau")
 local addtrack = require("./lib/addtrack.luau")
 
 local function render()
-  local body = { ui.label({ text = "Add track", fontSize = 16 }) }
+  local body = { ui.row({ align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, { ui.label({ text = "Add track", fontSize = 16 }) }) }
   for _, w in ipairs(addtrack.view(function() panel.close() end)) do
     table.insert(body, w)
   end
