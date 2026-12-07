@@ -34,6 +34,12 @@ return function(wide, stay)
     mode = path and string.match(noctalia.readFile(path) or "", "^all") and "all" or "basics"
   end
 
+  -- A ui.input keeps its own text (value only seeds it), so emptying it takes a new key.
+  local function clearSearch()
+    query = ""
+    searchNonce += 1
+  end
+
   local function setMode(m)
     mode = m
     local path = statePath()
@@ -46,7 +52,7 @@ return function(wide, stay)
 
   local function setProfile(name)
     profile = name
-    query = ""
+    clearSearch()
     render()
     loadApp()
   end
@@ -410,12 +416,11 @@ return function(wide, stay)
           end,
         }),
         ui.button({ key = "sclear", glyph = "backspace", variant = "ghost", controlSize = "sm", enabled = query ~= "", tooltip = "Clear the search", onClick = function()
-          query = ""
-          searchNonce += 1
+          clearSearch()
           render()
         end }),
-        ui.button({ text = "Basics", variant = (not searching and mode == "basics") and "primary" or "ghost", controlSize = "sm", onClick = function() query = "" setMode("basics") end }),
-        ui.button({ text = "All", variant = (not searching and mode == "all") and "primary" or "ghost", controlSize = "sm", onClick = function() query = "" setMode("all") end }),
+        ui.button({ text = "Basics", variant = (not searching and mode == "basics") and "primary" or "ghost", controlSize = "sm", onClick = function() clearSearch() setMode("basics") end }),
+        ui.button({ text = "All", variant = (not searching and mode == "all") and "primary" or "ghost", controlSize = "sm", onClick = function() clearSearch() setMode("all") end }),
         KEEP("keys", "keys-wide", "keys-wide-keep", stay),
       }),
       ui.row({ gap = 8, flexGrow = 1 }, {
@@ -445,7 +450,7 @@ return function(wide, stay)
     loadMode()
     profile = ""
     kbd.clear()
-    query = ""
+    clearSearch()
     failed = false
     binds = {}
     appBinds = {}
