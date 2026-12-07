@@ -19,6 +19,9 @@
     "system": { "label": "System" },
     "packages": { "label": "Packages" },
     "time": { "label": "Time" },
-    "memory": { "label": "Memory" }
+    "processor": { "label": "Processor" },
+    "gpu": { "label": "GPU" },
+    "memory": { "label": "Memory" },
+    "processes": { "label": "Processes" }
   }
 }

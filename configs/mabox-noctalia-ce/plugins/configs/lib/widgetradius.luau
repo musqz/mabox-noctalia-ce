@@ -2,8 +2,8 @@
 -- Corner radius of the Mabox desktop widgets that declare the "radius" setting: all together or one kind at a time.
 local M = {}
 
-local TYPES = { ["mabox/info:info"] = "Info", ["mabox/sysinfo:sysinfo"] = "Sysinfo", ["mabox/todo:today"] = "Todo today" }
-local ORDER = { "Info", "Sysinfo", "Todo today" }
+local TYPES = { ["mabox/info:info"] = "Info", ["mabox/sysinfo:sysinfo"] = "Sysinfo", ["mabox/sys-info-graph:sys-info-graph"] = "Sys-info-graph", ["mabox/todo:today"] = "Todo today" }
+local ORDER = { "Info", "Sysinfo", "Sys-info-graph", "Todo today" }
 local STEPS = { 0, 4, 8, 12, 16, 24, 32 }
 local DEFAULT = 8
 
@@ -106,6 +106,31 @@ local function stepper(key, label, ids, now, mixed, render)
   })
 end
 
+-- Noctalia has no font setting type, so the chooser lives here. It runs detached: the panel closes for the dialog.
+local FONT_CMD = [[
+font=$1; shift
+if [ "$font" = pick ]; then
+  out=$(yad --font --separate-output --title="Sys-info-graph font") || exit 0
+  font=${out%%|*}
+  font=$(printf '%s' "$font" | tr -d '"\\')
+fi
+for id in "$@"; do noctalia msg config-set "desktop_widgets.widget.$id.settings.font" "\"$font\""; done
+]]
+
+local function fontRow(ids, pinned)
+  local function run(font)
+    if not pinned and font == "pick" then
+      panel.close()
+    end
+    noctalia.runAsync({ "setsid", "-f", "sh", "-c", FONT_CMD, "sh", font, table.unpack(ids) })
+  end
+  return ui.row({ key = "wr-font", gap = 6, align = "center" }, {
+    ui.label({ text = "Sys-info-graph font", flexGrow = 1, color = "on_surface" }),
+    ui.button({ key = "wr-font-pick", glyph = "typography", text = "Choose", variant = "outline", controlSize = "sm", onClick = function() run("pick") end }),
+    ui.button({ key = "wr-font-reset", glyph = "restore", variant = "ghost", controlSize = "sm", tooltip = "Back to the shell font", onClick = function() run("") end }),
+  })
+end
+
 -- The editor opens over the desktop, so a dropdown panel closes first; a pinned window stays.
 local function editButton(pinned)
   return ui.button({ key = "wr-edit", glyph = "layout-dashboard", text = "Edit layout", variant = "ghost", controlSize = "sm", tooltip = "Place, resize and add desktop widgets (toggle)", onClick = function()
@@ -132,6 +157,9 @@ function M.rows(render, pinned)
   if #present == 0 then
     table.insert(rows, ui.label({ text = "No Mabox desktop widget is placed.", color = "on_surface_variant", fontSize = 12 }))
     return rows
+  end
+  if kinds["Sys-info-graph"] then
+    table.insert(rows, fontRow(kinds["Sys-info-graph"].ids, pinned))
   end
   table.insert(rows, ui.button({ key = "wr-fold", text = "Corner radius", glyph = open and "chevron-down" or "chevron-right", variant = "outline", controlSize = "sm", contentAlign = "start", tooltip = "Corner radius of the widget cards", onClick = function()
     open = not open

@@ -65,7 +65,25 @@ entry = "widget.luau"
   default = true
 
   [[desktop_widget.setting]]
+  key = "processor"
+  type = "bool"
+  label_key = "settings.processor.label"
+  default = true
+
+  [[desktop_widget.setting]]
+  key = "gpu"
+  type = "bool"
+  label_key = "settings.gpu.label"
+  default = true
+
+  [[desktop_widget.setting]]
   key = "memory"
   type = "bool"
   label_key = "settings.memory.label"
+  default = true
+
+  [[desktop_widget.setting]]
+  key = "processes"
+  type = "bool"
+  label_key = "settings.processes.label"
   default = true

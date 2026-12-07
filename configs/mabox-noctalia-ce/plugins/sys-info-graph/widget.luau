@@ -2,14 +2,30 @@
 -- Sys-info-graph desktop widget: dense system overview. A part that is switched off is neither drawn nor collected.
 
 local TICK_MS = 2000
+local HISTORY = 60
 local PAD = 10
 
-local fs = require("./lib/fs.luau")
+local textSize = require("./lib/fs.luau")
+
+-- Settings are read once per render: looking them up for every label overruns the callback's CPU budget.
+local scale, font, cardWidth = 1, "", 360
+
+local function fs(base)
+  return math.max(6, math.floor(base * scale + 0.5))
+end
+
+local function width()
+  return cardWidth
+end
 
 local sys, pkg, mem = {}, {}, {}
 local updates = { list = {}, unchecked = false }
 local ram = nil
 local ticks = 0
+local cpu = { model = "", caches = "", temp = nil, usage = 0, cores = {}, hist = {}, last = {} }
+local gpus = {}
+local procs = {}
+local gpuBusySince, procBusySince = nil, nil
 
 local SYSTEM_CMD = [[
 [ -r /etc/lsb-release ] && . /etc/lsb-release
@@ -35,6 +51,54 @@ for s in repo aur flatpak snap npm pipx; do printf 'upd\t%s %s\n' "$s" "$(cat "$
 ]]
 
 local MEM_CMD = [[udevadm info -p /sys/devices/virtual/dmi/id 2>/dev/null | grep '^E: MEMORY_DEVICE_']]
+
+local CPU_CMD = [[
+printf 'model\t%s\n' "$(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -n1)"
+printf 'caches\t%s\n' "$(LC_ALL=C lscpu -C=NAME,ONE-SIZE 2>/dev/null | awk 'NR>1 {printf "%s%s %s", sep, $1, $2; sep=" · "}')"
+for h in /sys/class/hwmon/hwmon*; do
+  case $(cat "$h/name") in coretemp|k10temp|zenpower|cpu_thermal) printf 'temp\t%s\n' "$h"; break ;; esac
+done
+]]
+
+-- One block per card; a value the driver does not report is left out.
+local GPU_CMD = [[
+emit() { [ -n "$2" ] && printf '%s\t%s\n' "$1" "$2"; }
+for c in /sys/class/drm/card[0-9]*; do
+  case ${c##*/} in *-*) continue ;; esac
+  dev=$c/device
+  pci=$(basename "$(readlink -f "$dev")")
+  echo card
+  emit name "$(lspci -s "$pci" 2>/dev/null | sed 's/^[^ ]* [^:]*: //; s/ (rev [^)]*)$//')"
+  case $(cat "$dev/vendor" 2>/dev/null) in
+    0x10de)
+      command -v nvidia-smi >/dev/null && nvidia-smi -i "$pci" --query-gpu=clocks.sm,utilization.gpu,memory.used,memory.total,temperature.gpu,fan.speed,power.draw --format=csv,noheader,nounits 2>/dev/null |
+        awk -F', ' '{split("clock busy vramUsed vramTotal temp fan power", k, " "); for (i=1; i<=NF; i++) if ($i ~ /^[0-9.]+$/) print k[i] "\t" $i}' ;;
+    *)
+      emit clock "$(cat "$c/gt_cur_freq_mhz" "$dev/tile0/gt0/freq0/cur_freq" 2>/dev/null | head -n1)"
+      emit busy "$(cat "$dev/gpu_busy_percent" 2>/dev/null)"
+      v=$(cat "$dev/mem_info_vram_used" 2>/dev/null) && emit vramUsed "$((v / 1048576))"
+      v=$(cat "$dev/mem_info_vram_total" 2>/dev/null) && emit vramTotal "$((v / 1048576))"
+      for h in "$dev"/hwmon/hwmon*; do
+        v=$(cat "$h/freq1_input" 2>/dev/null) && emit clock "$((v / 1000000))"
+        v=$(cat "$h/temp1_input" 2>/dev/null) && emit temp "$((v / 1000))"
+        v=$(cat "$h/pwm1" 2>/dev/null) && emit fan "$((v * 100 / 255))"
+        v=$(cat "$h/power1_average" "$h/power1_input" 2>/dev/null | head -n1); [ -n "$v" ] && emit power "$((v / 1000000))"
+      done ;;
+  esac
+done
+]]
+
+-- top's second frame has per-interval CPU; the first is since process start.
+local PROC_CMD = [[
+read -r l1 l5 l15 run _ < /proc/loadavg
+printf 'load\t%s %s %s\n' "$l1" "$l5" "$l15"
+printf 'running\t%s\n' "${run%/*}"
+printf 'threads\t%s\n' "${run#*/}"
+set -- /proc/[0-9]*
+printf 'count\t%s\n' "$#"
+LC_ALL=C top -b -n2 -d0.5 -w 100 -o %CPU | awk '/^top -/{n++} n==2 && $1 ~ /^[0-9]+$/ && $12!="top" && $12!="awk" {print "cpu\t"$1" "$9" "$12; exit}'
+LC_ALL=C top -b -n1 -w 100 -o RES | awk 'NR>7 && $1 ~ /^[0-9]+$/ {print "ram\t"$1" "$6" "$12; exit}'
+]]
 
 local function on(key)
   return noctalia.getConfig(key) ~= false
@@ -91,21 +155,96 @@ local function loadModules()
   end)
 end
 
+local function loadProcessor()
+  noctalia.runAsync(CPU_CMD, function(r)
+    local f = fields(r.stdout)
+    cpu.model, cpu.caches, cpu.temp = f.model or "", f.caches or "", f.temp
+  end)
+end
+
+local function loadFrequency()
+  noctalia.runAsync("awk -F: '/^cpu MHz/ {s+=$2; n++} END {if (n) printf \"%.2f GHz\", s/n/1000}' /proc/cpuinfo", function(r)
+    cpu.freq = r.stdout
+  end)
+end
+
+local function sampleCpu()
+  local cores = {}
+  for name, rest in string.gmatch(noctalia.readFile("/proc/stat") or "", "(cpu%d*) +([%d ]+)") do
+    local v = {}
+    for n in string.gmatch(rest, "%d+") do
+      table.insert(v, tonumber(n))
+    end
+    local total = 0
+    for i = 1, math.min(8, #v) do
+      total += v[i]
+    end
+    local idle = (v[4] or 0) + (v[5] or 0)
+    local prev = cpu.last[name]
+    local pct = 0
+    if prev and total > prev.total then
+      pct = math.max(0, math.min(100, 100 * (1 - (idle - prev.idle) / (total - prev.total))))
+    end
+    cpu.last[name] = { total = total, idle = idle }
+    if name == "cpu" then
+      cpu.usage = pct
+    else
+      table.insert(cores, pct)
+    end
+  end
+  cpu.cores = cores
+  table.insert(cpu.hist, cpu.usage / 100)
+  if #cpu.hist > HISTORY then
+    table.remove(cpu.hist, 1)
+  end
+end
+
+local function loadGpu()
+  if gpuBusySince and os.time() - gpuBusySince < 15 then
+    return
+  end
+  gpuBusySince = os.time()
+  noctalia.runAsync(GPU_CMD, function(r)
+    gpuBusySince = nil
+    local out = {}
+    for line in string.gmatch(r.stdout or "", "[^\n]+") do
+      local key, value = string.match(line, "^(%a+)\t(.*)")
+      if line == "card" then
+        table.insert(out, {})
+      elseif key and #out > 0 then
+        out[#out][key] = key == "name" and value or tonumber(value)
+      end
+    end
+    gpus = out
+  end)
+end
+
+local function loadProcs()
+  if procBusySince and os.time() - procBusySince < 15 then
+    return
+  end
+  procBusySince = os.time()
+  noctalia.runAsync(PROC_CMD, function(r)
+    procBusySince = nil
+    local f = fields(r.stdout)
+    for _, key in ipairs({ "cpu", "ram" }) do
+      local pid, value, name = string.match(f[key] or "", "^(%d+) (%S+) (.+)$")
+      f[key] = pid and { pid = pid, value = value, name = name }
+    end
+    procs = f
+  end)
+end
+
 local function label(text, color, props)
   props = props or {}
   props.text = text
   props.color = color or "on_surface"
   props.fontSize = props.fontSize or fs(11)
   props.maxLines = 1
-  local font = noctalia.getConfig("font")
-  if type(font) == "string" and font ~= "" then
+  if font ~= "" then
     props.fontFamily = font
   end
   return ui.label(props)
-end
-
-local function width()
-  return math.max(260, math.min(700, tonumber(noctalia.getConfig("width")) or 360))
 end
 
 local function header(glyph, title)
@@ -211,14 +350,138 @@ local function information(body)
   end
 end
 
+local function section(body, glyph, title)
+  if #body > 0 then
+    table.insert(body, ui.box({ height = fs(6) }))
+  end
+  table.insert(body, header(glyph, title))
+end
+
+-- Threads in a grid of four.
+local function threadBars(body)
+  local cell = math.floor((width() - 2 * PAD - 3 * 8) / 4)
+  local row = {}
+  for i, pct in ipairs(cpu.cores) do
+    table.insert(row, ui.row({ gap = 3, width = cell, align = "center" }, {
+      ui.row({ width = fs(22) }, { label("C" .. i, "on_surface_variant", { fontSize = fs(9) }) }),
+      ui.progress({ progress = pct / 100, fill = "primary", track = "surface_variant", height = fs(7), radius = 2, flexGrow = 1 }),
+      label(string.format("%d%%", pct), "on_surface", { fontSize = fs(9), width = fs(26), textAlign = "end" }),
+    }))
+    if #row == 4 or i == #cpu.cores then
+      table.insert(body, ui.row({ gap = 8 }, row))
+      row = {}
+    end
+  end
+end
+
+local function processor(body)
+  if not on("processor") then
+    return
+  end
+  section(body, "cpu", "PROCESSOR")
+  table.insert(body, line("├", "Model:", cpu.model))
+  table.insert(body, line("├", "Cache:", cpu.caches))
+  local temp = cpu.temp and tonumber(noctalia.readFile(cpu.temp .. "/temp1_input") or "")
+  local max = cpu.temp and tonumber(noctalia.readFile(cpu.temp .. "/temp1_max") or "")
+  local ttext = temp and string.format("%d °C", temp // 1000)
+  if ttext and max then
+    ttext ..= string.format(" · max %d °C", max // 1000)
+  end
+  table.insert(body, line(temp and "├" or "└", "Frequency:", cpu.freq))
+  if ttext then
+    table.insert(body, line("└", "Temp:", ttext))
+  end
+  table.insert(body, ui.graph({ values = { table.unpack(cpu.hist) }, color = "primary", lineWidth = 1.5, fillOpacity = 0.2, height = fs(36) }))
+  table.insert(body, bar(math.floor(cpu.usage + 0.5)))
+  threadBars(body)
+end
+
+local function gpu(body)
+  if not on("gpu") or #gpus == 0 then
+    return
+  end
+  section(body, "device-desktop", "GPU")
+  for _, g in ipairs(gpus) do
+    -- lspci names read "Vendor Chip [Marketing name]"
+    local name = g.name or "unknown"
+    local vendor = string.match(name, "^(%a+)") or ""
+    local short = string.match(name, "%[([^%[%]]+)%]$")
+    table.insert(body, line("├", "Model:", short and (vendor .. " " .. short) or name))
+    local details = {}
+    if g.clock then
+      table.insert(details, string.format("%d MHz", g.clock))
+    end
+    if g.temp then
+      table.insert(details, string.format("%d °C", g.temp))
+    end
+    if g.fan then
+      table.insert(details, string.format("fan %d%%", g.fan))
+    end
+    if g.power then
+      table.insert(details, string.format("%d W", g.power))
+    end
+    table.insert(body, line("└", "Clock:", table.concat(details, " · ")))
+    if g.busy then
+      table.insert(body, label("Usage", "on_surface_variant"))
+      table.insert(body, bar(math.floor(g.busy + 0.5)))
+    end
+    if g.vramUsed and g.vramTotal and g.vramTotal > 0 then
+      table.insert(body, ui.row({ gap = 6 }, {
+        label("VRAM", "on_surface_variant", { flexGrow = 1 }),
+        label(string.format("%.2f GiB / %.1f GiB", g.vramUsed / 1024, g.vramTotal / 1024)),
+      }))
+      table.insert(body, bar(math.floor(100 * g.vramUsed / g.vramTotal + 0.5)))
+    end
+  end
+end
+
+local function topCell(title, p, value)
+  return ui.column({ gap = 1, width = math.floor((width() - 2 * PAD - 12) / 2) }, {
+    label(title, "primary", { fontSize = fs(9), fontWeight = "bold" }),
+    ui.row({ gap = 6 }, {
+      label(p and p.name or "", "on_surface", { flexGrow = 1 }),
+      label(value, "on_surface", { fontWeight = "bold" }),
+    }),
+    label(p and ("PID: " .. p.pid) or "", "on_surface_variant", { fontSize = fs(9) }),
+  })
+end
+
+local function processes(body)
+  if not on("processes") then
+    return
+  end
+  section(body, "activity", "PROCESSES")
+  table.insert(body, ui.row({ gap = 6 }, {
+    label("Processes: " .. (procs.count or ""), "on_surface", { flexGrow = 1 }),
+    label("Running: " .. (procs.running or ""), "on_surface", { flexGrow = 1 }),
+    label("Threads: " .. (procs.threads or "")),
+  }))
+  local l1, l5, l15 = string.match(procs.load or "", "(%S+) (%S+) (%S+)")
+  table.insert(body, ui.row({ gap = 10 }, {
+    label("Load:", "on_surface_variant", { flexGrow = 1 }),
+    label("1m " .. (l1 or "")),
+    label("5m " .. (l5 or "")),
+    label("15m " .. (l15 or "")),
+  }))
+  local c, m = procs.cpu, procs.ram
+  -- top prints resident memory in KiB, or with an m/g suffix
+  local ramText = ""
+  if m then
+    local num, unit = string.match(m.value, "^([%d%.]+)(%a?)$")
+    local kib = (tonumber(num) or 0) * (unit == "g" and 1048576 or unit == "m" and 1024 or 1)
+    ramText = kib >= 1048576 and string.format("%.1f G", kib / 1048576) or string.format("%.1f M", kib / 1024)
+  end
+  table.insert(body, ui.row({ gap = 12 }, {
+    topCell("TOP CPU", c, c and (c.value .. "%") or ""),
+    topCell("TOP RAM", m, ramText),
+  }))
+end
+
 local function memory(body)
   if not on("memory") then
     return
   end
-  if #body > 0 then
-    table.insert(body, ui.box({ height = fs(6) }))
-  end
-  table.insert(body, header("stack-2", "MEMORY"))
+  section(body, "stack-2", "MEMORY")
   if ram then
     table.insert(body, ui.row({ gap = 6 }, {
       label("RAM", "on_surface_variant", { flexGrow = 1 }),
@@ -242,9 +505,16 @@ local function memory(body)
 end
 
 local function render()
+  scale = textSize(1000) / 1000
+  local name = noctalia.getConfig("font")
+  font = type(name) == "string" and name or ""
+  cardWidth = math.max(260, math.min(700, tonumber(noctalia.getConfig("width")) or 360))
   local body = {}
   information(body)
+  processor(body)
+  gpu(body)
   memory(body)
+  processes(body)
 
   desktopWidget.render(ui.column({
     gap = 2,
@@ -266,9 +536,24 @@ local function load(now)
     if on("memory") then
       loadModules()
     end
+    if on("processor") then
+      loadProcessor()
+    end
   end
   if (now or ticks % 30 == 0) and on("packages") then
     loadPackages()
+  end
+  -- every 2nd tick: the process sample itself takes 0.5 s
+  if now or ticks % 2 == 0 then
+    if on("processor") then
+      loadFrequency()
+    end
+    if on("gpu") then
+      loadGpu()
+    end
+    if on("processes") then
+      loadProcs()
+    end
   end
 end
 
@@ -276,6 +561,9 @@ function update()
   if on("memory") then
     local s = noctalia.systemStats()
     ram = s and s.ram or ram
+  end
+  if on("processor") then
+    sampleCpu()
   end
   load(false)
   ticks += 1
