@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Add the *Sys-info-graph* desktop widget: system, processor, GPU, memory, processes, network, disks and filesystems with bars and graphs.
+- Add its options to *Configs* → *Widgets*: font chooser, parts on or off, CPU threads and private network info.
 - Fix the KEYS panel logo disappearing after a theme change.
 - Fix the Keys panel search stalling and its clear button staying disabled; a search shows at most 60 results.
 
