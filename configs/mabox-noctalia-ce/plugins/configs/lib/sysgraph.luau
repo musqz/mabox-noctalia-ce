@@ -16,7 +16,6 @@ local note = nil
 local pending = {}
 -- The font name on screen: the dialog runs detached, so the panel has to watch for the new one.
 local shownId, shownFont = nil, nil
-local drives = nil
 
 local SET_CMD = 'k=$1; v=$2; shift 2; rc=0; for id in "$@"; do noctalia msg config-set "desktop_widgets.widget.$id.settings.$k" "$v" >/dev/null || rc=1; done; exit $rc'
 
@@ -119,60 +118,13 @@ function M.changed()
   return true
 end
 
--- Chips for the "disks" setting: the system disk (empty), all, or any set of names.
-local function diskRows(kind, render)
-  local value = current(kind, "disks", unquote(kind.settings.disks))
-  local picked = {}
-  for word in string.gmatch(value, "[%w]+") do
-    picked[word] = true
-  end
-  local function set(list)
-    write(kind, "disks", list, '"' .. list .. '"', render)
-  end
-  local chips = {
-    chip("disk-system", "System", value == "", function() set("") end, "The disk that holds /"),
-    chip("disk-all", "All", picked.all == true, function() set("all") end),
-  }
-  for _, name in ipairs(drives or {}) do
-    table.insert(chips, chip("disk-" .. name, name, picked[name] == true, function()
-      picked.all = nil
-      picked[name] = (not picked[name]) or nil
-      local words = {}
-      for word in pairs(picked) do
-        table.insert(words, word)
-      end
-      table.sort(words)
-      set(table.concat(words, " "))
-    end))
-  end
-  local rows = { heading("Disk I/O disks") }
-  for i = 1, #chips, 3 do
-    table.insert(rows, ui.row({ key = "sg-disks" .. i, gap = 6 }, { table.unpack(chips, i, math.min(i + 2, #chips)) }))
-  end
-  return rows
-end
-
-local function loadDrives(render)
-  drives = {}
-  noctalia.runAsync("lsblk -dn -e 7 -o NAME,TYPE | awk '$2 == \"disk\" {print $1}'", function(r)
-    for name in string.gmatch(r.stdout or "", "%S+") do
-      table.insert(drives, name)
-    end
-    render()
-  end)
-end
-
 function M.rows(kind, render, pinned)
   local rows = { ui.button({ key = "sg-fold", text = "Sys-info-graph", glyph = open and "chevron-down" or "chevron-right", variant = "outline", controlSize = "sm", contentAlign = "start", tooltip = "Font, parts and views of the widget", onClick = function()
     open = not open
     render()
   end }) }
   if not open then
-    drives = nil
     return rows
-  end
-  if not drives then
-    loadDrives(render)
   end
   local hidden = {}
   for word in string.gmatch(current(kind, "hide", unquote(kind.settings.hide)), "%a+") do
@@ -198,11 +150,12 @@ function M.rows(kind, render, pinned)
       write(kind, "private", not private, tostring(not private), render)
     end, "Show IP, MAC and DNS addresses in the Network part"),
   }))
-  if not hidden.diskio then
-    for _, row in ipairs(diskRows(kind, render)) do
-      table.insert(card, row)
-    end
-  end
+  local all = current(kind, "disks", unquote(kind.settings.disks)) == "all"
+  table.insert(card, ui.row({ key = "sg-view2", gap = 6 }, {
+    chip("alldisks", "All disks", all, function()
+      write(kind, "disks", all and "" or "all", all and '""' or '"all"', render)
+    end, "Disk I/O: every mounted disk instead of only the system disk"),
+  }))
   if note then
     table.insert(card, ui.label({ text = note, color = "error", fontSize = 12 }))
   end
