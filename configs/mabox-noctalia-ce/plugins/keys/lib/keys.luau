@@ -36,8 +36,11 @@ return function(wide, stay)
 
   -- A ui.input keeps its own text (value only seeds it), so emptying it takes a new key.
   local function clearSearch()
-    query = ""
-    searchNonce += 1
+    if query ~= "" then
+      query = ""
+      searchNonce += 1
+      kbd.clear() -- the new input only takes focus without a keyboard selection
+    end
   end
 
   local function setMode(m)
@@ -101,10 +104,12 @@ return function(wide, stay)
   end
 
   -- A search outside an application profile looks through every application too.
-  -- grep filters: matching every key in Luau exceeds a callback's CPU budget.
+  -- awk filters: matching every key in Luau exceeds a callback's CPU budget.
   local function searchApps(q)
     -- "ctrl shift" also matches the Ctrl+Shift of the list
-    noctalia.runAsync({ "sh", "-c", 'mb-keys apps --tsv | grep -iF -e "$1" -e "$2" | head -n "$3"', "sh", q, (string.gsub(q, " ", "+")), tostring(MAX_RESULTS + 1) }, function(result)
+    local filter = [[mb-keys apps --tsv | awk -F'\t' 'BEGIN { a = ARGV[1]; b = ARGV[2]; max = ARGV[3]; ARGC = 1 }
+      { h = tolower($1 " " $2 " " $3 " " $4 " " $6); if (index(h, a) || index(h, b)) { print; if (++n >= max + 0) exit } }' "$@"]]
+    noctalia.runAsync({ "sh", "-c", filter, "sh", q, (string.gsub(q, " ", "+")), tostring(MAX_RESULTS + 1) }, function(result)
       if q ~= string.lower(noctalia.string.trim(query)) then
         return
       end
@@ -151,7 +156,7 @@ return function(wide, stay)
     local p = activeProfile()
     if p and p.app then
       source = appBinds[p.app] or {}
-    elseif q ~= "" and found and found.q == q then
+    elseif q ~= "" and found then -- older results stay, filtered again, until the new ones arrive
       source = {}
       for _, b in ipairs(binds) do
         table.insert(source, b)
@@ -165,8 +170,8 @@ return function(wide, stay)
     for _, b in ipairs(source) do
       local show
       if q ~= "" then
-        -- found.list is already filtered by grep
-        show = b.app or matches(b, q)
+        -- found.list is already filtered by awk
+        show = (b.app and found.q == q) or matches(b, q)
         if show and count >= MAX_RESULTS then
           truncated = true
           show = false

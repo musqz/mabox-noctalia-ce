@@ -7,7 +7,7 @@ local logoFile, logoBody, checked = nil, nil, 0
 
 local function logo()
   -- Widgets render every tick; the file only changes when the theme or style does.
-  if os.time() - checked < 5 then
+  if os.time() - checked < 5 and (not logoFile or noctalia.fileExists(logoFile)) then
     return logoFile or FALLBACK
   end
   checked = os.time()
