@@ -1,0 +1,71 @@
+id = "mabox/sys-info-graph"
+name = "Sys-info-graph"
+version = "0.1.0"
+plugin_api = 43
+author = "mabox"
+license = "MIT"
+icon = "chart-histogram"
+description = "Dense desktop widget with system details, bars and graphs; each part can be switched off."
+tags = ["desktop", "system"]
+
+[[desktop_widget]]
+id = "sys-info-graph"
+entry = "widget.luau"
+
+  [[desktop_widget.setting]]
+  key = "font"
+  type = "string"
+  label_key = "settings.font.label"
+  description_key = "settings.font.description"
+  default = ""
+
+  [[desktop_widget.setting]]
+  key = "size"
+  type = "int"
+  label_key = "settings.size.label"
+  description_key = "settings.size.description"
+  default = 100
+  min = 50
+  max = 200
+
+  [[desktop_widget.setting]]
+  key = "width"
+  type = "int"
+  label_key = "settings.width.label"
+  description_key = "settings.width.description"
+  default = 360
+  min = 260
+  max = 700
+
+  [[desktop_widget.setting]]
+  key = "radius"
+  type = "int"
+  label_key = "settings.radius.label"
+  description_key = "settings.radius.description"
+  default = 8
+  min = 0
+  max = 32
+
+  [[desktop_widget.setting]]
+  key = "system"
+  type = "bool"
+  label_key = "settings.system.label"
+  default = true
+
+  [[desktop_widget.setting]]
+  key = "packages"
+  type = "bool"
+  label_key = "settings.packages.label"
+  default = true
+
+  [[desktop_widget.setting]]
+  key = "time"
+  type = "bool"
+  label_key = "settings.time.label"
+  default = true
+
+  [[desktop_widget.setting]]
+  key = "memory"
+  type = "bool"
+  label_key = "settings.memory.label"
+  default = true

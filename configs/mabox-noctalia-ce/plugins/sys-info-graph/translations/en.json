@@ -1,0 +1,24 @@
+{
+  "settings": {
+    "font": {
+      "label": "Font name",
+      "description": "Font family of the widget, for example JetBrains Mono. Empty uses the shell font."
+    },
+    "size": {
+      "label": "Text size",
+      "description": "Text size in percent. The global Text size of the shell does not change this widget."
+    },
+    "width": {
+      "label": "Width",
+      "description": "Width of the widget card in pixels."
+    },
+    "radius": {
+      "label": "Corner radius",
+      "description": "Corner radius of the widget card in pixels. The background rectangle of the editor has its own radius."
+    },
+    "system": { "label": "System" },
+    "packages": { "label": "Packages" },
+    "time": { "label": "Time" },
+    "memory": { "label": "Memory" }
+  }
+}
