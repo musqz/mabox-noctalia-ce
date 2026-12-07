@@ -100,8 +100,10 @@ LC_ALL=C top -b -n2 -d0.5 -w 100 -o %CPU | awk '/^top -/{n++} n==2 && $1 ~ /^[0-
 LC_ALL=C top -b -n1 -w 100 -o RES | awk 'NR>7 && $1 ~ /^[0-9]+$/ {print "ram\t"$1" "$6" "$12; exit}'
 ]]
 
+-- "hide" is one list so the widget window stays short; Configs, Widgets has the switches.
 local function on(key)
-  return noctalia.getConfig(key) ~= false
+  local hide = noctalia.getConfig("hide")
+  return type(hide) ~= "string" or not string.find(" " .. hide:gsub(",", " ") .. " ", " " .. key .. " ", 1, true)
 end
 
 local function fields(text)
@@ -350,13 +352,6 @@ local function information(body)
   end
 end
 
-local function section(body, glyph, title)
-  if #body > 0 then
-    table.insert(body, ui.box({ height = fs(6) }))
-  end
-  table.insert(body, header(glyph, title))
-end
-
 -- Threads in a grid of four.
 local function threadBars(body)
   local cell = math.floor((width() - 2 * PAD - 3 * 8) / 4)
@@ -378,7 +373,7 @@ local function processor(body)
   if not on("processor") then
     return
   end
-  section(body, "cpu", "PROCESSOR")
+  table.insert(body, header("cpu", "PROCESSOR"))
   table.insert(body, line("├", "Model:", cpu.model))
   table.insert(body, line("├", "Cache:", cpu.caches))
   local temp = cpu.temp and tonumber(noctalia.readFile(cpu.temp .. "/temp1_input") or "")
@@ -400,7 +395,7 @@ local function gpu(body)
   if not on("gpu") or #gpus == 0 then
     return
   end
-  section(body, "device-desktop", "GPU")
+  table.insert(body, header("device-desktop", "GPU"))
   for _, g in ipairs(gpus) do
     -- lspci names read "Vendor Chip [Marketing name]"
     local name = g.name or "unknown"
@@ -450,7 +445,7 @@ local function processes(body)
   if not on("processes") then
     return
   end
-  section(body, "activity", "PROCESSES")
+  table.insert(body, header("activity", "PROCESSES"))
   table.insert(body, ui.row({ gap = 6 }, {
     label("Processes: " .. (procs.count or ""), "on_surface", { flexGrow = 1 }),
     label("Running: " .. (procs.running or ""), "on_surface", { flexGrow = 1 }),
@@ -481,7 +476,7 @@ local function memory(body)
   if not on("memory") then
     return
   end
-  section(body, "stack-2", "MEMORY")
+  table.insert(body, header("stack-2", "MEMORY"))
   if ram then
     table.insert(body, ui.row({ gap = 6 }, {
       label("RAM", "on_surface_variant", { flexGrow = 1 }),
@@ -510,11 +505,14 @@ local function render()
   font = type(name) == "string" and name or ""
   cardWidth = math.max(260, math.min(700, tonumber(noctalia.getConfig("width")) or 360))
   local body = {}
-  information(body)
-  processor(body)
-  gpu(body)
-  memory(body)
-  processes(body)
+  -- A keyed column per section: Noctalia keeps old props on a reused node when rows come and go.
+  for i, part in ipairs({ information, processor, gpu, memory, processes }) do
+    local items = {}
+    part(items)
+    if #items > 0 then
+      table.insert(body, ui.column({ key = "part" .. i, gap = 2, paddingV = fs(3) }, items))
+    end
+  end
 
   desktopWidget.render(ui.column({
     gap = 2,

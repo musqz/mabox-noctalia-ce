@@ -2,7 +2,7 @@
   "settings": {
     "font": {
       "label": "Font name",
-      "description": "Font family of the widget, for example JetBrains Mono. Empty uses the shell font."
+      "description": "Font family of the widget, for example JetBrains Mono. Empty uses the shell font. Configs, Widgets has a font chooser."
     },
     "size": {
       "label": "Text size",
@@ -16,12 +16,9 @@
       "label": "Corner radius",
       "description": "Corner radius of the widget card in pixels. The background rectangle of the editor has its own radius."
     },
-    "system": { "label": "System" },
-    "packages": { "label": "Packages" },
-    "time": { "label": "Time" },
-    "processor": { "label": "Processor" },
-    "gpu": { "label": "GPU" },
-    "memory": { "label": "Memory" },
-    "processes": { "label": "Processes" }
+    "hide": {
+      "label": "Hidden parts",
+      "description": "Parts to leave out: system packages time processor gpu memory processes. Configs, Widgets has a switch for each."
+    }
   }
 }

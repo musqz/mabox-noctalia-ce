@@ -2,6 +2,8 @@
 -- Corner radius of the Mabox desktop widgets that declare the "radius" setting: all together or one kind at a time.
 local M = {}
 
+local sysgraph = require("./sysgraph.luau")
+
 local TYPES = { ["mabox/info:info"] = "Info", ["mabox/sysinfo:sysinfo"] = "Sysinfo", ["mabox/sys-info-graph:sys-info-graph"] = "Sys-info-graph", ["mabox/todo:today"] = "Todo today" }
 local ORDER = { "Info", "Sysinfo", "Sys-info-graph", "Todo today" }
 local STEPS = { 0, 4, 8, 12, 16, 24, 32 }
@@ -27,7 +29,7 @@ local function widgets()
       local wid, tail = string.match(header, "^desktop_widgets%.widget%.([%w%-_]+)(.*)$")
       id, inSettings = wid, tail == ".settings"
       if id and tail == "" and not byId[id] then
-        byId[id] = { id = id, radius = DEFAULT }
+        byId[id] = { id = id, radius = DEFAULT, settings = {} }
         table.insert(order, byId[id])
       end
     elseif id and byId[id] then
@@ -38,6 +40,10 @@ local function widgets()
           w.kind = TYPES[t]
         end
       else
+        local key, value = string.match(line, "^%s*([%w_]+)%s*=%s*(.-)%s*$")
+        if key then
+          w.settings[key] = value
+        end
         local r = tonumber(string.match(line, "^%s*radius%s*=%s*([%d%.]+)"))
         if r then
           w.radius = r
@@ -50,7 +56,7 @@ local function widgets()
     if w.kind then
       local k = kinds[w.kind]
       if not k then
-        k = { ids = {}, radius = w.radius, mixed = false }
+        k = { ids = {}, radius = w.radius, mixed = false, settings = w.settings }
         kinds[w.kind] = k
       end
       if math.abs(k.radius - w.radius) > 0.01 then
@@ -106,31 +112,6 @@ local function stepper(key, label, ids, now, mixed, render)
   })
 end
 
--- Noctalia has no font setting type, so the chooser lives here. It runs detached: the panel closes for the dialog.
-local FONT_CMD = [[
-font=$1; shift
-if [ "$font" = pick ]; then
-  out=$(yad --font --separate-output --title="Sys-info-graph font") || exit 0
-  font=${out%%|*}
-  font=$(printf '%s' "$font" | tr -d '"\\')
-fi
-for id in "$@"; do noctalia msg config-set "desktop_widgets.widget.$id.settings.font" "\"$font\""; done
-]]
-
-local function fontRow(ids, pinned)
-  local function run(font)
-    if not pinned and font == "pick" then
-      panel.close()
-    end
-    noctalia.runAsync({ "setsid", "-f", "sh", "-c", FONT_CMD, "sh", font, table.unpack(ids) })
-  end
-  return ui.row({ key = "wr-font", gap = 6, align = "center" }, {
-    ui.label({ text = "Sys-info-graph font", flexGrow = 1, color = "on_surface" }),
-    ui.button({ key = "wr-font-pick", glyph = "typography", text = "Choose", variant = "outline", controlSize = "sm", onClick = function() run("pick") end }),
-    ui.button({ key = "wr-font-reset", glyph = "restore", variant = "ghost", controlSize = "sm", tooltip = "Back to the shell font", onClick = function() run("") end }),
-  })
-end
-
 -- The editor opens over the desktop, so a dropdown panel closes first; a pinned window stays.
 local function editButton(pinned)
   return ui.button({ key = "wr-edit", glyph = "layout-dashboard", text = "Edit layout", variant = "ghost", controlSize = "sm", tooltip = "Place, resize and add desktop widgets (toggle)", onClick = function()
@@ -159,7 +140,9 @@ function M.rows(render, pinned)
     return rows
   end
   if kinds["Sys-info-graph"] then
-    table.insert(rows, fontRow(kinds["Sys-info-graph"].ids, pinned))
+    for _, r in ipairs(sysgraph.rows(kinds["Sys-info-graph"], render, pinned)) do
+      table.insert(rows, r)
+    end
   end
   table.insert(rows, ui.button({ key = "wr-fold", text = "Corner radius", glyph = open and "chevron-down" or "chevron-right", variant = "outline", controlSize = "sm", contentAlign = "start", tooltip = "Corner radius of the widget cards", onClick = function()
     open = not open

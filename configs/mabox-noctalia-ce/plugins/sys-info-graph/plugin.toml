@@ -47,43 +47,8 @@ entry = "widget.luau"
   max = 32
 
   [[desktop_widget.setting]]
-  key = "system"
-  type = "bool"
-  label_key = "settings.system.label"
-  default = true
-
-  [[desktop_widget.setting]]
-  key = "packages"
-  type = "bool"
-  label_key = "settings.packages.label"
-  default = true
-
-  [[desktop_widget.setting]]
-  key = "time"
-  type = "bool"
-  label_key = "settings.time.label"
-  default = true
-
-  [[desktop_widget.setting]]
-  key = "processor"
-  type = "bool"
-  label_key = "settings.processor.label"
-  default = true
-
-  [[desktop_widget.setting]]
-  key = "gpu"
-  type = "bool"
-  label_key = "settings.gpu.label"
-  default = true
-
-  [[desktop_widget.setting]]
-  key = "memory"
-  type = "bool"
-  label_key = "settings.memory.label"
-  default = true
-
-  [[desktop_widget.setting]]
-  key = "processes"
-  type = "bool"
-  label_key = "settings.processes.label"
-  default = true
+  key = "hide"
+  type = "string"
+  label_key = "settings.hide.label"
+  description_key = "settings.hide.description"
+  default = ""
