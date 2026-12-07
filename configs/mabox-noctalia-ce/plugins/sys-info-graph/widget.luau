@@ -369,7 +369,7 @@ end
 local function loadNetwork()
   local view = noctalia.getConfig("private") == true and "private" or ""
   noctalia.runAsync({ "sh", "-c", NET_CMD, "sh", view }, function(r)
-    net.info = fields(r.stdout)
+    net.info, net.loaded = fields(r.stdout), true
   end)
 end
 
@@ -701,7 +701,7 @@ local function network(body)
   table.insert(body, header("network", "NETWORK"))
   local n = net.info
   if not n.dev then
-    table.insert(body, label("not connected", "on_surface_variant"))
+    table.insert(body, label(net.loaded and "not connected" or "…", "on_surface_variant"))
     return
   end
   -- USB adapters carry their MAC address in the name (enx..., wlx...).
@@ -745,24 +745,26 @@ local function diskIo(body)
     local x = io[d.name] or { reads = {}, writes = {} }
     local write = label("Write: " .. bytes(x.writeRate or 0) .. "/s", "tertiary", { flexGrow = 1 })
     local read = label("Read: " .. bytes(x.readRate or 0) .. "/s", "primary")
+    local items = {}
     if short then
-      table.insert(body, ui.row({ gap = 6 }, { label(d.name, "on_surface", { fontWeight = "bold" }), write, read }))
-      table.insert(body, rateGraph(x.reads, x.writes, 18))
+      table.insert(items, ui.row({ gap = 6 }, { label(d.name, "on_surface", { fontWeight = "bold" }), write, read }))
+      table.insert(items, rateGraph(x.reads, x.writes, 18))
     else
-      table.insert(body, ui.row({ gap = 6 }, {
+      table.insert(items, ui.row({ gap = 6 }, {
         label(d.name, "on_surface", { fontWeight = "bold" }),
         label(d.model, "on_surface_variant", { flexGrow = 1 }),
         label(string.format("Busy: %d%%", x.busy or 0)),
       }))
-      table.insert(body, ui.row({ gap = 6 }, { write, read }))
-      table.insert(body, rateGraph(x.reads, x.writes))
+      table.insert(items, ui.row({ gap = 6 }, { write, read }))
+      table.insert(items, rateGraph(x.reads, x.writes))
       local temp = d.temp and tonumber(noctalia.readFile(d.temp) or "")
-      table.insert(body, ui.row({ gap = 6 }, {
+      table.insert(items, ui.row({ gap = 6 }, {
         label("Written: " .. bytes(x.written or 0), "on_surface_variant", { flexGrow = 1 }),
         label(temp and string.format("%d °C", temp // 1000) or "", "on_surface_variant", { flexGrow = 1 }),
         label("Read: " .. bytes(x.read or 0), "on_surface_variant"),
       }))
     end
+    table.insert(body, ui.column({ key = "io-" .. d.name .. (short and "s" or ""), gap = 2 }, items))
   end
 end
 
@@ -773,14 +775,16 @@ local function filesystem(body)
   table.insert(body, header("folder", "FILESYSTEM"))
   for _, d in ipairs(drives) do
     if #d.parts > 0 then
-      table.insert(body, subheader(d.name, d.model))
+      -- keyed per drive: mounting one must not hand its row props to the next
+      local items = { subheader(d.name, d.model) }
       for _, p in ipairs(d.parts) do
-        table.insert(body, ui.row({ gap = 6 }, {
+        table.insert(items, ui.row({ gap = 6 }, {
           label(p.title .. " (" .. p.fstype .. ")", "on_surface", { flexGrow = 1 }),
           label(bytes(p.used) .. " / " .. bytes(p.size), "on_surface_variant"),
         }))
-        table.insert(body, bar(math.floor(100 * p.used / p.size + 0.5)))
+        table.insert(items, bar(math.floor(100 * p.used / p.size + 0.5)))
       end
+      table.insert(body, ui.column({ key = "fs-" .. d.name, gap = 2 }, items))
     end
   end
 end
