@@ -124,6 +124,11 @@ local function subheader(title, note)
   })
 end
 
+-- A label ignores `width`, so the key column is a fixed-width row around it.
+local function keyCell(text)
+  return ui.row({ width = fs(66) }, { label(text, "on_surface_variant") })
+end
+
 -- One tree line: a left pair and an optional right pair whose value is right-aligned.
 local function line(branch, key, value, key2, value2, color2)
   local inner = width() - 2 * PAD
@@ -131,7 +136,7 @@ local function line(branch, key, value, key2, value2, color2)
   local cells = {
     ui.row({ gap = 4, width = left }, {
       label(branch, "outline"),
-      label(key, "on_surface_variant", { width = fs(66) }),
+      keyCell(key),
       label(value or "", "on_surface", { flexGrow = 1 }),
     }),
   }
@@ -195,7 +200,7 @@ local function information(body)
     table.insert(body, line("├", "Packages:", pkg.pkgs and (pkg.pkgs .. " (pacman)")))
     table.insert(body, ui.row({ gap = 4 }, {
       label("├", "outline"),
-      label("Updates:", "on_surface_variant", { width = fs(66) }),
+      keyCell("Updates:"),
       label(utext, ucolor, { flexGrow = 1 }),
     }))
     table.insert(body, line("└", "Reboot:", pkg.reboot, "Upgraded:", pkg.upgraded))
@@ -209,6 +214,9 @@ end
 local function memory(body)
   if not on("memory") then
     return
+  end
+  if #body > 0 then
+    table.insert(body, ui.box({ height = fs(6) }))
   end
   table.insert(body, header("stack-2", "MEMORY"))
   if ram then
