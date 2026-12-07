@@ -47,6 +47,13 @@ entry = "widget.luau"
   max = 32
 
   [[desktop_widget.setting]]
+  key = "disks"
+  type = "string"
+  label_key = "settings.disks.label"
+  description_key = "settings.disks.description"
+  default = ""
+
+  [[desktop_widget.setting]]
   key = "hide"
   type = "string"
   label_key = "settings.hide.label"

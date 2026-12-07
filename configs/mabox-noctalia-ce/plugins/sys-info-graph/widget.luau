@@ -24,7 +24,9 @@ local ram = nil
 local ticks = 0
 local cpu = { model = "", caches = "", temp = nil, usage = 0, cores = {}, hist = {}, last = {} }
 local gpus = {}
-local procs = {}
+local procs = { cpu = {}, ram = {} }
+local drives = {}
+local io = {}
 local gpuBusySince, procBusySince = nil, nil
 
 local SYSTEM_CMD = [[
@@ -96,11 +98,21 @@ printf 'running\t%s\n' "${run%/*}"
 printf 'threads\t%s\n' "${run#*/}"
 set -- /proc/[0-9]*
 printf 'count\t%s\n' "$#"
-LC_ALL=C top -b -n2 -d0.5 -w 100 -o %CPU | awk '/^top -/{n++} n==2 && $1 ~ /^[0-9]+$/ && $12!="top" && $12!="awk" {print "cpu\t"$1" "$9" "$12; exit}'
-LC_ALL=C top -b -n1 -w 100 -o RES | awk 'NR>7 && $1 ~ /^[0-9]+$/ {print "ram\t"$1" "$6" "$12; exit}'
+LC_ALL=C top -b -n2 -d0.5 -w 100 -o %CPU | awk '/^top -/{n++} n==2 && $1 ~ /^[0-9]+$/ && $12!="top" && $12!="awk" {print "cpu\t"$1" "$9" "$12; if (++c==4) exit}'
+LC_ALL=C top -b -n1 -w 100 -o RES | awk 'NR>7 && $1 ~ /^[0-9]+$/ {print "ram\t"$1" "$6" "$12; if (++c==4) exit}'
 ]]
 
 -- "hide" is one list so the widget window stays short; Configs, Widgets has the switches.
+-- lsblk prints a drive before what is on it; then one temperature file per drive that has a sensor.
+local DISK_CMD = [[
+lsblk -P -b -e 7 -o NAME,TYPE,MODEL,FSTYPE,LABEL,MOUNTPOINT,FSUSED,FSSIZE
+for d in /sys/block/*; do
+  for t in "$d"/device/hwmon*/temp1_input "$d"/device/hwmon/hwmon*/temp1_input; do
+    [ -r "$t" ] && { printf 'temp %s %s\n' "${d##*/}" "$t"; break; }
+  done
+done
+]]
+
 local function on(key)
   local hide = noctalia.getConfig("hide")
   return type(hide) ~= "string" or not string.find(" " .. hide:gsub(",", " ") .. " ", " " .. key .. " ", 1, true)
@@ -229,12 +241,104 @@ local function loadProcs()
   noctalia.runAsync(PROC_CMD, function(r)
     procBusySince = nil
     local f = fields(r.stdout)
-    for _, key in ipairs({ "cpu", "ram" }) do
-      local pid, value, name = string.match(f[key] or "", "^(%d+) (%S+) (.+)$")
-      f[key] = pid and { pid = pid, value = value, name = name }
+    f.cpu, f.ram = {}, {}
+    for key, value, name in string.gmatch(r.stdout or "", "(%a+)\t%d+ (%S+) ([^\n]+)") do
+      if key == "cpu" or key == "ram" then
+        table.insert(f[key], { value = value, name = name })
+      end
     end
     procs = f
   end)
+end
+
+local function loadDisks()
+  noctalia.runAsync(DISK_CMD, function(r)
+    local out, drive = {}, nil
+    for line in string.gmatch(r.stdout or "", "[^\n]+") do
+      local tname, tpath = string.match(line, "^temp (%S+) (%S+)$")
+      if tname then
+        for _, d in ipairs(out) do
+          if d.name == tname then
+            d.temp = tpath
+          end
+        end
+      else
+        local v = {}
+        for key, value in string.gmatch(line, '(%u+)="([^"]*)"') do
+          v[key] = value
+        end
+        if v.TYPE == "disk" then
+          drive = { name = v.NAME, model = v.MODEL or "", parts = {} }
+          table.insert(out, drive)
+        end
+        local mount = v.MOUNTPOINT or ""
+        local size = tonumber(v.FSSIZE)
+        if drive and string.sub(mount, 1, 1) == "/" and size and size > 0 then
+          local title = mount == "/" and "Root" or mount == "/boot/efi" and "efi"
+            or (v.LABEL ~= "" and v.LABEL) or string.match(mount, "[^/]+$")
+          drive.system = drive.system or mount == "/"
+          table.insert(drive.parts, { title = title, fstype = v.FSTYPE, used = tonumber(v.FSUSED) or 0, size = size })
+        end
+      end
+    end
+    drives = out
+  end)
+end
+
+-- The drives of the "disks" setting: empty is the system disk, "all", or names.
+local function ioDrives()
+  local want = noctalia.getConfig("disks")
+  want = type(want) == "string" and " " .. want:gsub(",", " ") .. " " or "  "
+  local blank = not string.find(want, "%S")
+  local out = {}
+  for _, d in ipairs(drives) do
+    if (blank and d.system) or string.find(want, " all ", 1, true) or string.find(want, " " .. d.name .. " ", 1, true) then
+      table.insert(out, d)
+    end
+  end
+  return out
+end
+
+local function sampleIo()
+  local now = tonumber(string.match(noctalia.readFile("/proc/uptime") or "", "^([%d%.]+)")) or 0
+  local stats = noctalia.readFile("/proc/diskstats") or ""
+  for _, d in ipairs(ioDrives()) do
+    local rest = string.match(stats, "%s" .. d.name .. " ([^\n]+)")
+    if rest then
+      local v = {}
+      for n in string.gmatch(rest, "%d+") do
+        table.insert(v, tonumber(n))
+      end
+      local x = io[d.name] or { reads = {}, writes = {} }
+      io[d.name] = x
+      local read, written, busy = v[3] * 512, v[7] * 512, v[10]
+      if x.time and now > x.time then
+        local dt = now - x.time
+        x.readRate, x.writeRate = (read - x.read) / dt, (written - x.written) / dt
+        x.busy = math.min(100, (busy - x.busyMs) / dt / 10)
+        table.insert(x.reads, x.readRate)
+        table.insert(x.writes, x.writeRate)
+        if #x.reads > HISTORY then
+          table.remove(x.reads, 1)
+          table.remove(x.writes, 1)
+        end
+      end
+      x.time, x.read, x.written, x.busyMs = now, read, written, busy
+    end
+  end
+end
+
+local function bytes(n)
+  if n >= 2 ^ 40 then
+    return string.format("%.1f TiB", n / 2 ^ 40)
+  elseif n >= 2 ^ 30 then
+    return string.format("%.1f GiB", n / 2 ^ 30)
+  elseif n >= 2 ^ 20 then
+    return string.format("%.1f MiB", n / 2 ^ 20)
+  elseif n >= 1024 then
+    return string.format("%.0f KiB", n / 1024)
+  end
+  return string.format("%.0f B", n)
 end
 
 local function label(text, color, props)
@@ -430,15 +534,22 @@ local function gpu(body)
   end
 end
 
-local function topCell(title, p, value)
-  return ui.column({ gap = 1, width = math.floor((width() - 2 * PAD - 12) / 2) }, {
-    label(title, "primary", { fontSize = fs(9), fontWeight = "bold" }),
-    ui.row({ gap = 6 }, {
-      label(p and p.name or "", "on_surface", { flexGrow = 1 }),
-      label(value, "on_surface", { fontWeight = "bold" }),
-    }),
-    label(p and ("PID: " .. p.pid) or "", "on_surface_variant", { fontSize = fs(9) }),
-  })
+-- top prints resident memory in KiB, or with an m/g suffix
+local function ramText(value)
+  local num, unit = string.match(value, "^([%d%.]+)(%a?)$")
+  local kib = (tonumber(num) or 0) * (unit == "g" and 1048576 or unit == "m" and 1024 or 1)
+  return bytes(kib * 1024)
+end
+
+local function topCell(title, list, format)
+  local rows = { label(title, "primary", { fontSize = fs(9), fontWeight = "bold" }) }
+  for _, p in ipairs(list) do
+    table.insert(rows, ui.row({ gap = 6 }, {
+      label(p.name, "on_surface", { flexGrow = 1 }),
+      label(format(p.value), "primary"),
+    }))
+  end
+  return ui.column({ gap = 1, width = math.floor((width() - 2 * PAD - 16) / 2) }, rows)
 end
 
 local function processes(body)
@@ -458,17 +569,9 @@ local function processes(body)
     label("5m " .. (l5 or "")),
     label("15m " .. (l15 or "")),
   }))
-  local c, m = procs.cpu, procs.ram
-  -- top prints resident memory in KiB, or with an m/g suffix
-  local ramText = ""
-  if m then
-    local num, unit = string.match(m.value, "^([%d%.]+)(%a?)$")
-    local kib = (tonumber(num) or 0) * (unit == "g" and 1048576 or unit == "m" and 1024 or 1)
-    ramText = kib >= 1048576 and string.format("%.1f G", kib / 1048576) or string.format("%.1f M", kib / 1024)
-  end
-  table.insert(body, ui.row({ gap = 12 }, {
-    topCell("TOP CPU", c, c and (c.value .. "%") or ""),
-    topCell("TOP RAM", m, ramText),
+  table.insert(body, ui.row({ gap = 16 }, {
+    topCell("TOP CPU", procs.cpu, function(v) return v .. "%" end),
+    topCell("TOP RAM", procs.ram, ramText),
   }))
 end
 
@@ -499,6 +602,63 @@ local function memory(body)
   end
 end
 
+local function diskIo(body)
+  if not on("diskio") then
+    return
+  end
+  local list = ioDrives()
+  if #list == 0 then
+    return
+  end
+  table.insert(body, header("database", "DISK I/O"))
+  for _, d in ipairs(list) do
+    local x = io[d.name] or { reads = {}, writes = {} }
+    local peak = 1024 * 1024
+    for i = 1, #x.reads do
+      peak = math.max(peak, x.reads[i], x.writes[i])
+    end
+    local reads, writes = {}, {}
+    for i = 1, #x.reads do
+      reads[i], writes[i] = x.reads[i] / peak, x.writes[i] / peak
+    end
+    table.insert(body, ui.row({ gap = 6 }, {
+      label(d.name, "on_surface", { fontWeight = "bold" }),
+      label(d.model, "on_surface_variant", { flexGrow = 1 }),
+      label(string.format("Busy: %d%%", x.busy or 0)),
+    }))
+    table.insert(body, ui.row({ gap = 6 }, {
+      label("Write: " .. bytes(x.writeRate or 0) .. "/s", "tertiary", { flexGrow = 1 }),
+      label("Read: " .. bytes(x.readRate or 0) .. "/s", "primary"),
+    }))
+    table.insert(body, ui.graph({ values = reads, values2 = writes, color = "primary", color2 = "tertiary", lineWidth = 1.5, fillOpacity = 0.2, height = fs(30) }))
+    local temp = d.temp and tonumber(noctalia.readFile(d.temp) or "")
+    table.insert(body, ui.row({ gap = 6 }, {
+      label("Written: " .. bytes(x.written or 0), "on_surface_variant", { flexGrow = 1 }),
+      label(temp and string.format("%d °C", temp // 1000) or "", "on_surface_variant", { flexGrow = 1 }),
+      label("Read: " .. bytes(x.read or 0), "on_surface_variant"),
+    }))
+  end
+end
+
+local function filesystem(body)
+  if not on("filesystem") then
+    return
+  end
+  table.insert(body, header("folder", "FILESYSTEM"))
+  for _, d in ipairs(drives) do
+    if #d.parts > 0 then
+      table.insert(body, subheader(d.name, d.model))
+      for _, p in ipairs(d.parts) do
+        table.insert(body, ui.row({ gap = 6 }, {
+          label(p.title .. " (" .. p.fstype .. ")", "on_surface", { flexGrow = 1 }),
+          label(bytes(p.used) .. " / " .. bytes(p.size), "on_surface_variant"),
+        }))
+        table.insert(body, bar(math.floor(100 * p.used / p.size + 0.5)))
+      end
+    end
+  end
+end
+
 local function render()
   scale = textSize(1000) / 1000
   local name = noctalia.getConfig("font")
@@ -506,7 +666,7 @@ local function render()
   cardWidth = math.max(260, math.min(700, tonumber(noctalia.getConfig("width")) or 360))
   local body = {}
   -- A keyed column per section: Noctalia keeps old props on a reused node when rows come and go.
-  for i, part in ipairs({ information, processor, gpu, memory, processes }) do
+  for i, part in ipairs({ information, processor, gpu, memory, processes, diskIo, filesystem }) do
     local items = {}
     part(items)
     if #items > 0 then
@@ -541,6 +701,9 @@ local function load(now)
   if (now or ticks % 30 == 0) and on("packages") then
     loadPackages()
   end
+  if (now or ticks % 30 == 0) and (on("filesystem") or on("diskio")) then
+    loadDisks()
+  end
   -- every 2nd tick: the process sample itself takes 0.5 s
   if now or ticks % 2 == 0 then
     if on("processor") then
@@ -562,6 +725,9 @@ function update()
   end
   if on("processor") then
     sampleCpu()
+  end
+  if on("diskio") then
+    sampleIo()
   end
   load(false)
   ticks += 1

@@ -5,6 +5,7 @@ local M = {}
 local PARTS = {
   { "system", "System" }, { "packages", "Packages" }, { "time", "Time" }, { "processor", "Processor" },
   { "gpu", "GPU" }, { "memory", "Memory" }, { "processes", "Processes" },
+  { "diskio", "Disk I/O" }, { "filesystem", "Filesystem" },
 }
 
 local open = false

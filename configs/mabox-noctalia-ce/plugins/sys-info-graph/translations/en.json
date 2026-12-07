@@ -18,7 +18,11 @@
     },
     "hide": {
       "label": "Hidden parts",
-      "description": "Parts to leave out: system packages time processor gpu memory processes. Configs, Widgets has a switch for each."
+      "description": "Parts to leave out: system packages time processor gpu memory processes diskio filesystem. Configs, Widgets has a switch for each."
+    },
+    "disks": {
+      "label": "Disks for Disk I/O",
+      "description": "Empty shows the system disk. Use all, or names such as sda nvme0n1."
     }
   }
 }
