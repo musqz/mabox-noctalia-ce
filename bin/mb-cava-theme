@@ -20,10 +20,17 @@ style=$(sed -n 's/^style=//p' "$opts" 2>/dev/null | tail -1)
 flip=$(sed -n 's/^flip=//p' "$opts" 2>/dev/null | tail -1)
 
 wallpaper=$(noctalia msg wallpaper-get) || die "no wallpaper from noctalia"
-[[ -f $wallpaper ]] || die "$wallpaper not found"
+# A solid color wallpaper is "color:#rrggbb".
+case $wallpaper in
+  color:*) picture=xc:${wallpaper#color:} ;;
+  *)
+    [[ -f $wallpaper ]] || die "$wallpaper not found"
+    picture=${wallpaper}[0]
+    ;;
+esac
 
 # Up to 8 colors of the picture as "pixels red green blue".
-histogram=$(magick "${wallpaper}[0]" -resize '200x200>' -alpha off -colorspace sRGB -depth 8 +dither -colors 8 -format %c histogram:info:- |
+histogram=$(magick "$picture" -resize '200x200>' -alpha off -colorspace sRGB -depth 8 +dither -colors 8 -format %c histogram:info:- |
   sed -nE 's/^ *([0-9]+):.*#([0-9A-Fa-f]{6}).*/\1 \2/p' |
   while read -r n hex; do echo "$n $((16#${hex:0:2})) $((16#${hex:2:2})) $((16#${hex:4:2}))"; done) || die "cannot read $wallpaper"
 [[ -n $histogram ]] || die "no colors in $wallpaper"
@@ -38,7 +45,7 @@ hex() { awk '{printf "#%02x%02x%02x\n", $2, $3, $4}'; }
 first=$(awk '{max = $2; min = $2; for (i = 3; i <= 4; i++) { if ($i > max) max = $i; if ($i < min) min = $i }
   print (max - min + 1) * sqrt($1), $0}' <<<"$colors" | sort -rn | head -1 | cut -d' ' -f2-)
 second=$(awk -v first="$first" 'BEGIN {split(first, f)}
-  {print (($2 - f[2]) ^ 2 + ($3 - f[3]) ^ 2 + ($4 - f[4]) ^ 2) * $1 ^ 0.25, $0}' <<<"$colors" | sort -rn | head -1 | cut -d' ' -f2-)
+  {print (($2 - f[2]) ^ 2 + ($3 - f[3]) ^ 2 + ($4 - f[4]) ^ 2) * $1 ^ 0.25, $0}' <<<"$colors" | sort -rg | head -1 | cut -d' ' -f2-)
 
 # Colors from bottom to top; cava needs at least two stops.
 case $style in

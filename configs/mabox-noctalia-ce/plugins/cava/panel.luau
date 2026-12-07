@@ -316,12 +316,9 @@ local function setFollow(on)
   followError = nil
   render()
   local cfgFile = '"$HOME/.config/cava/config"'
-  local palette = '"$HOME/.cache/mabox-noctalia-ce/cava-palette"'
   local cmd
   if on then
-    -- Noctalia renders the palette on every wallpaper change, so it normally exists; only wait for it on a first run.
-    cmd = '[ -f ' .. palette .. ' ] || { noctalia msg templates-apply; for i in 1 2 3 4 5 6; do [ -f ' .. palette .. ' ] && break; sleep 0.5; done; }; '
-      .. 'mb-cava-theme --force && sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|theme = \'noctalia\'|" ' .. cfgFile .. ' && mb-cava-theme'
+    cmd = 'mb-cava-theme --force && sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|theme = \'noctalia\'|" ' .. cfgFile .. ' && mb-cava-theme'
   else
     -- Back to the manual gradient: gradient_count must match the colors that are defined.
     cmd = 'sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|; theme = \'none\'|" ' .. cfgFile .. '; '
