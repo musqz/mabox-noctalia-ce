@@ -599,7 +599,7 @@ exec xdg-open "$d"]]
       mode("Private", private, "Nothing is removed. Keep it to yourself", function() private = true end)
     end
     if tab ~= "settings" and tab ~= "fixes" then
-      table.insert(head, ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Refresh", onClick = function() load(current(), true) end }))
+      table.insert(head, ui.button({ glyph = "refresh", variant = "outline", controlSize = "sm", tooltip = "Refresh", onClick = function() load(current(), true) end }))
     end
     table.insert(head, KEEP("system", "system", "system-keep", stay))
     local body

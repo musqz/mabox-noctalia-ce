@@ -906,9 +906,9 @@ end
 local function toolRow(on)
   on = on or function() return false end
   local items = {
-    ui.button({ key = "pbin", glyph = "trash", variant = selecting and not recolor and "primary" or "ghost", controlSize = "sm", selected = on(3), tooltip = "Select notes to delete or move", onClick = binClick }),
-    ui.button({ key = "pcolor", glyph = "palette", variant = selecting and recolor and "primary" or "ghost", controlSize = "sm", selected = on(4), tooltip = "Select notes and give them a colour", onClick = paletteClick }),
-    ui.button({ key = "pmove", glyph = "arrows-up-down", variant = moving and "primary" or "ghost", controlSize = "sm", selected = on(5), enabled = not selecting and not isFiltered(), tooltip = "Arrows on every note", onClick = moveClick }),
+    ui.button({ key = "pbin", glyph = "trash", variant = selecting and not recolor and "primary" or "outline", controlSize = "sm", selected = on(3), tooltip = "Select notes to delete or move", onClick = binClick }),
+    ui.button({ key = "pcolor", glyph = "palette", variant = selecting and recolor and "primary" or "outline", controlSize = "sm", selected = on(4), tooltip = "Select notes and give them a colour", onClick = paletteClick }),
+    ui.button({ key = "pmove", glyph = "arrows-up-down", variant = moving and "primary" or "outline", controlSize = "sm", selected = on(5), enabled = not selecting and not isFiltered(), tooltip = "Arrows on every note", onClick = moveClick }),
   }
   local delBtn = nil
   if selecting and not recolor then
