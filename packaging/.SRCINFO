@@ -34,7 +34,6 @@ pkgbase = mabox-noctalia-ce
 	depends = jq
 	depends = python-pywayland
 	optdepends = umbriel-git: the Umbriel CE session (Mabox repo)
-	optdepends = pastel: wallpaper colors for the Cava panel (mb-cava-theme)
 	optdepends = mabox-colorizer: cavactl for the Cava panel
 	optdepends = cava: audio visualizer (mb-cava); the C-A-v key also needs jumpapp-ng
 	optdepends = mabox-snapshot: build an ISO from the Snapshot panel

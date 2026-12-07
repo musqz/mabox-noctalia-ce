@@ -1,67 +1,60 @@
 #!/usr/bin/env bash
-# Write the cava theme "noctalia": a gradient made from the Noctalia palette.
-# Noctalia renders the palette (templates/cava-palette) and runs this as its hook.
+# Write the cava theme "noctalia" with colors taken from the wallpaper picture.
+# Noctalia runs this as the hook of templates/cava-palette, so on every wallpaper change.
 # --force builds the theme even when the cava config does not use it yet.
 set -euo pipefail
+# awk prints a decimal point; sort has to read it as one in every locale.
+export LC_ALL=C
 
 cfg=${XDG_CONFIG_HOME:-$HOME/.config}/cava/config
-palette=${XDG_CACHE_HOME:-$HOME/.cache}/mabox-noctalia-ce/cava-palette
 theme=${XDG_CONFIG_HOME:-$HOME/.config}/cava/themes/noctalia
 
-# Runs on every wallpaper change; do nothing unless cava follows the theme.
+# Do nothing unless cava follows the theme.
 [[ ${1:-} == --force ]] || grep -q "^theme *= *'noctalia'" "$cfg" 2>/dev/null || exit 0
 
 die() { echo "mb-cava-theme: $1" >&2; exit 1; }
 
-[[ -f $palette ]] || die "$palette not found"
-command -v pastel >/dev/null || die "pastel is not installed"
-
-mapfile -t base < <(grep -E '^#[0-9a-fA-F]{6}$' "$palette")
-((${#base[@]} >= 2)) || die "no colors in $palette"
-
-# The panel writes style (blend, mono, rainbow) and flip (0, 1) to cava-follow.
+# The panel writes style (mono, duo, full) and flip (0, 1) to cava-follow.
 opts=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/cava-follow
 style=$(sed -n 's/^style=//p' "$opts" 2>/dev/null | tail -1)
 flip=$(sed -n 's/^flip=//p' "$opts" 2>/dev/null | tail -1)
 
-# Palette lines: primary, secondary, tertiary. Secondary is often a copy of primary, so it is not used.
-pri=${base[0]} ter=${base[-1]}
+wallpaper=$(noctalia msg wallpaper-get) || die "no wallpaper from noctalia"
+[[ -f $wallpaper ]] || die "$wallpaper not found"
 
-# tone COLOR [pastel command...]
-tone() {
-  local c=$1 step
-  shift
-  for step in "$@"; do
-    # shellcheck disable=SC2086
-    c=$(pastel color "$c" | pastel $step | pastel format hex) || die "pastel failed"
-  done
-  pastel color "$c" | pastel format hex
-}
-light() { tone "$1" "set hsl-lightness $2"; }
-# full COLOR LIGHTNESS DEGREES: saturated, hue turned by DEGREES
-full() { tone "$1" "rotate $3" "set hsl-saturation 0.95" "set hsl-lightness $2"; }
+# Up to 8 colors of the picture as "pixels red green blue".
+histogram=$(magick "${wallpaper}[0]" -resize '200x200>' -alpha off -colorspace sRGB -depth 8 +dither -colors 8 -format %c histogram:info:- |
+  sed -nE 's/^ *([0-9]+):.*#([0-9A-Fa-f]{6}).*/\1 \2/p' |
+  while read -r n hex; do echo "$n $((16#${hex:0:2})) $((16#${hex:2:2})) $((16#${hex:4:2}))"; done) || die "cannot read $wallpaper"
+[[ -n $histogram ]] || die "no colors in $wallpaper"
 
-# Colors from bottom to top.
+# Near-black bars are invisible, so those colors are left out unless nothing else remains.
+colors=$(awk '$2 > 50 || $3 > 50 || $4 > 50' <<<"$histogram")
+[[ -n $colors ]] || colors=$histogram
+
+hex() { awk '{printf "#%02x%02x%02x\n", $2, $3, $4}'; }
+
+# The two main colors: the most colorful common one, then the one that differs most from it.
+first=$(awk '{max = $2; min = $2; for (i = 3; i <= 4; i++) { if ($i > max) max = $i; if ($i < min) min = $i }
+  print (max - min + 1) * sqrt($1), $0}' <<<"$colors" | sort -rn | head -1 | cut -d' ' -f2-)
+second=$(awk -v first="$first" 'BEGIN {split(first, f)}
+  {print (($2 - f[2]) ^ 2 + ($3 - f[3]) ^ 2 + ($4 - f[4]) ^ 2) * sqrt($1), $0}' <<<"$colors" | sort -rn | head -1 | cut -d' ' -f2-)
+
+# Colors from bottom to top; cava needs at least two stops.
 case $style in
   mono)
-    # one flat color, Reverse picks the other one; cava needs two gradient stops
-    c=$pri
-    [[ $flip != 1 ]] || c=$ter
-    stops=("$(tone "$c")" "$(tone "$c")")
+    c=$first
+    [[ $flip != 1 ]] || c=$second
+    mapfile -t stops < <(printf '%s\n' "$c" "$c" | hex)
     ;;
-  rainbow)
-    stops=()
-    for deg in 0 60 120 180 240 300; do stops+=("$(full "$pri" 0.6 "$deg")"); done
-    ;;
-  *) stops=("$(light "$pri" 0.3)" "$(tone "$pri")" "$(tone "$ter")" "$(light "$ter" 0.92)") ;;
+  full) mapfile -t stops < <(awk '{print 0.2126 * $2 + 0.7152 * $3 + 0.0722 * $4, $0}' <<<"$colors" | sort -n | cut -d' ' -f2- | hex) ;;
+  *) mapfile -t stops < <(printf '%s\n' "$first" "$second" | hex) ;;
 esac
+((${#stops[@]} >= 2)) || stops+=("${stops[0]}")
 
-if [[ $flip == 1 ]]; then
-  rev=()
-  for c in "${stops[@]}"; do rev=("$c" "${rev[@]}"); done
-  stops=("${rev[@]}")
+if [[ $flip == 1 && $style != mono ]]; then
+  mapfile -t stops < <(printf '%s\n' "${stops[@]}" | tac)
 fi
-for c in "${stops[@]}"; do [[ $c =~ ^#[0-9a-fA-F]{6}$ ]] || die "pastel failed"; done
 
 mkdir -p "$(dirname "$theme")"
 tmp=$(mktemp "$theme.XXXXXX")

@@ -326,7 +326,7 @@ local function setFollow(on)
   noctalia.runAsync({ "sh", "-c", cmd }, function(result)
     writing = false
     if on and result.exitCode ~= 0 then
-      followError = "Could not build the colors. Is pastel installed?"
+      followError = "Could not read colors from the wallpaper."
     end
     load()
   end)
@@ -347,8 +347,8 @@ end
 
 local function followOptions(rows)
   local style = cfg.follow_style or ""
-  if style ~= "mono" and style ~= "rainbow" then
-    style = "blend"
+  if style ~= "mono" and style ~= "full" then
+    style = "duo"
   end
   local function choice(value, name, tip)
     local on = style == value
@@ -356,7 +356,7 @@ local function followOptions(rows)
       setFollowOption("style", value)
     end })
   end
-  table.insert(rows, ui.row({ gap = 6 }, { choice("blend", "Blend", "Both wallpaper colors, dark to light"), choice("mono", "Mono", "One wallpaper color; Reverse picks the other"), choice("rainbow", "Rainbow", "All hues, starting at the wallpaper color") }))
+  table.insert(rows, ui.row({ gap = 6 }, { choice("mono", "Mono", "One wallpaper color; Reverse picks the other"), choice("duo", "Duo", "The two main wallpaper colors"), choice("full", "Full", "Up to 8 wallpaper colors, dark to light") }))
   local flipped = cfg.follow_flip == "1"
   table.insert(rows, ui.button({ key = "f-flip", text = (flipped and "✓ " or "") .. "Reverse", variant = flipped and "primary" or "outline", controlSize = "sm", onClick = function()
     setFollowOption("flip", flipped and "0" or "1")
@@ -381,7 +381,7 @@ local function colorCard()
     table.insert(rows, ui.label({ text = followError or colorNote, fontSize = 11, color = "primary" }))
   end
   if following then
-    table.insert(rows, ui.label({ text = "The bar colors are made from the Noctalia palette and change with the wallpaper.", fontSize = 11, color = "on_surface_variant" }))
+    table.insert(rows, ui.label({ text = "The bar colors are taken from the wallpaper and change with it.", fontSize = 11, color = "on_surface_variant" }))
     followOptions(rows)
     return ui.column(card("color"), rows)
   end
