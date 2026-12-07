@@ -1747,7 +1747,7 @@ end
 
 -- An open window follows a bar switch: the Solid panels card comes and goes with the transparent bar.
 local function tick()
-  if solidpanels.changed() then
+  if solidpanels.changed() or widgetradius.changed() then
     render()
   end
 end

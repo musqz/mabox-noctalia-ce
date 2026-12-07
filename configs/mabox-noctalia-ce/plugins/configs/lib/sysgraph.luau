@@ -4,9 +4,9 @@ local M = {}
 
 -- Each group lists its rows of chips.
 local GROUPS = {
-  { "System", { { { "system", "System" }, { "packages", "Packages" }, { "time", "Time" } } } },
+  { "System", { { { "system", "System" }, { "packages", "Packages" } }, { { "time", "Time" } } } },
   { "Hardware", { { { "processor", "Processor" }, { "gpu", "GPU" } }, { { "memory", "Memory" }, { "processes", "Processes" } } } },
-  { "Network & disks", { { { "network", "Network" }, { "diskio", "Disk I/O" }, { "filesystem", "Filesystem" } } } },
+  { "Network & disks", { { { "network", "Network" }, { "diskio", "Disk I/O" } }, { { "filesystem", "Filesystem" } } } },
 }
 local THREADS = { "threads", "CPU threads" }
 
@@ -14,6 +14,8 @@ local open = false
 local note = nil
 -- Values just written, until the state file has them.
 local pending = {}
+-- The font name on screen: the dialog runs detached, so the panel has to watch for the new one.
+local shownId, shownFont = nil, nil
 
 local SET_CMD = 'k=$1; v=$2; shift 2; rc=0; for id in "$@"; do noctalia msg config-set "desktop_widgets.widget.$id.settings.$k" "$v" >/dev/null || rc=1; done; exit $rc'
 
@@ -79,6 +81,7 @@ end
 
 local function fontRow(kind, pinned)
   local current = unquote(kind.settings.font)
+  shownId, shownFont = kind.ids[1], kind.settings.font
   local function run(font)
     if not pinned and font == "pick" then
       panel.close()
@@ -90,6 +93,29 @@ local function fontRow(kind, pinned)
     ui.button({ key = "sg-font-pick", glyph = "typography", text = "Choose", variant = "outline", controlSize = "sm", onClick = function() run("pick") end }),
     ui.button({ key = "sg-font-reset", glyph = "restore", variant = "ghost", controlSize = "sm", tooltip = "Back to the shell font", onClick = function() run("") end }),
   })
+end
+
+-- True once when the saved font differs from the shown one.
+function M.changed()
+  if not open or not shownId then
+    return false
+  end
+  local base = noctalia.getenv("XDG_STATE_HOME")
+  if not base or base == "" then
+    base = (noctalia.getenv("HOME") or "") .. "/.local/state"
+  end
+  local text = noctalia.readFile(base .. "/noctalia/settings.toml") or ""
+  local _, from = string.find(text, "[desktop_widgets.widget." .. shownId .. ".settings]", 1, true)
+  if not from then
+    return false
+  end
+  local to = string.find(text, "\n%s*%[", from) or #text
+  local font = string.match(string.sub(text, from, to), "\n%s*font%s*=%s*([^\n]-)%s*\n")
+  if font == shownFont then
+    return false
+  end
+  shownFont = font
+  return true
 end
 
 function M.rows(kind, render, pinned)

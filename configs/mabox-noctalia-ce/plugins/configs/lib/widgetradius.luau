@@ -122,6 +122,10 @@ local function editButton(pinned)
   end })
 end
 
+function M.changed()
+  return sysgraph.changed()
+end
+
 function M.rows(render, pinned)
   local kinds = widgets()
   local rows = { editButton(pinned) }
