@@ -1,19 +1,20 @@
 --!nonstrict
--- Sys-info-graph options that Noctalia's widget window cannot offer: a font chooser and the parts in two columns.
+-- Sys-info-graph options that Noctalia's widget window cannot offer: a font chooser and the parts in columns.
 local M = {}
 
-local PARTS = {
-  { "system", "System" }, { "packages", "Packages" }, { "time", "Time" }, { "processor", "Processor" },
-  { "gpu", "GPU" }, { "memory", "Memory" }, { "processes", "Processes" },
-  { "diskio", "Disk I/O" }, { "filesystem", "Filesystem" },
+local GROUPS = {
+  { "System", { { "system", "System" }, { "packages", "Packages" }, { "time", "Time" } } },
+  { "Hardware", { { "processor", "Processor" }, { "gpu", "GPU" }, { "memory", "Memory" }, { "processes", "Processes" } } },
+  { "Network & disks", { { "network", "Network" }, { "diskio", "Disk I/O" }, { "filesystem", "Filesystem" } } },
 }
+local THREADS = { "threads", "CPU thread bars" }
 
 local open = false
 local note = nil
--- The list just written, until the state file has it.
-local pending = nil
+-- Values just written, until the state file has them.
+local pending = {}
 
-local SET_CMD = 'v=$1; shift; rc=0; for id in "$@"; do noctalia msg config-set "desktop_widgets.widget.$id.settings.hide" "\\"$v\\"" >/dev/null || rc=1; done; exit $rc'
+local SET_CMD = 'k=$1; v=$2; shift 2; rc=0; for id in "$@"; do noctalia msg config-set "desktop_widgets.widget.$id.settings.$k" "$v" >/dev/null || rc=1; done; exit $rc'
 
 -- Runs detached: the panel closes for the dialog.
 local FONT_CMD = [[
@@ -29,44 +30,52 @@ local function unquote(value)
   return string.match(value or "", "^['\"](.*)['\"]$") or ""
 end
 
-local function hidden(kind)
-  local list = unquote(kind.settings.hide)
-  if pending == list then
-    pending = nil
-  elseif pending then
-    list = pending
+local function current(kind, key, saved)
+  if pending[key] == saved then
+    pending[key] = nil
   end
-  local set = {}
-  for word in string.gmatch(list, "%a+") do
-    set[word] = true
+  if pending[key] ~= nil then
+    return pending[key]
   end
-  return set
+  return saved
 end
 
-local function toggle(kind, set, key, title, render)
-  local on = not set[key]
-  return ui.row({ key = "sg-" .. key, gap = 8, align = "center", flexGrow = 1 }, {
-    ui.toggle({ key = "sg-t-" .. key .. (on and "1" or "0"), checked = on, onChange = function()
-      set[key] = on or nil
-      local words = {}
-      for _, part in ipairs(PARTS) do
-        if set[part[1]] then
-          table.insert(words, part[1])
-        end
-      end
-      pending = table.concat(words, " ")
-      noctalia.runAsync({ "sh", "-c", SET_CMD, "sh", pending, table.unpack(kind.ids) }, function(r)
-        note = nil
-        if r.exitCode ~= nil and r.exitCode ~= 0 then
-          pending = nil
-          note = "Could not change the setting"
-        end
-        render()
-      end)
-      render()
-    end }),
+local function write(kind, key, value, toml, render)
+  pending[key] = value
+  noctalia.runAsync({ "sh", "-c", SET_CMD, "sh", key, toml, table.unpack(kind.ids) }, function(r)
+    note = nil
+    if r.exitCode ~= nil and r.exitCode ~= 0 then
+      pending[key] = nil
+      note = "Could not change the setting"
+    end
+    render()
+  end)
+  render()
+end
+
+local function switch(key, title, on, onChange)
+  return ui.row({ key = "sg-" .. key, gap = 8, align = "center" }, {
+    ui.toggle({ key = "sg-t-" .. key .. (on and "1" or "0"), checked = on, onChange = onChange }),
     ui.label({ text = title, color = "on_surface" }),
   })
+end
+
+local function partSwitch(kind, hidden, part, render)
+  local key, title = part[1], part[2]
+  return switch(key, title, not hidden[key], function()
+    hidden[key] = (not hidden[key]) or nil
+    local words = {}
+    for word in pairs(hidden) do
+      table.insert(words, word)
+    end
+    table.sort(words)
+    local list = table.concat(words, " ")
+    write(kind, "hide", list, '"' .. list .. '"', render)
+  end)
+end
+
+local function heading(text)
+  return ui.label({ text = text, color = "primary", fontSize = 12, fontWeight = "bold" })
 end
 
 local function fontRow(kind, pinned)
@@ -85,26 +94,43 @@ local function fontRow(kind, pinned)
 end
 
 function M.rows(kind, render, pinned)
-  local rows = { ui.button({ key = "sg-fold", text = "Sys-info-graph", glyph = open and "chevron-down" or "chevron-right", variant = "outline", controlSize = "sm", contentAlign = "start", tooltip = "Font and parts of the widget", onClick = function()
+  local rows = { ui.button({ key = "sg-fold", text = "Sys-info-graph", glyph = open and "chevron-down" or "chevron-right", variant = "outline", controlSize = "sm", contentAlign = "start", tooltip = "Font, parts and views of the widget", onClick = function()
     open = not open
     render()
   end }) }
   if not open then
     return rows
   end
-  table.insert(rows, fontRow(kind, pinned))
-  local set = hidden(kind)
-  local half = math.ceil(#PARTS / 2)
-  for i = 1, half do
-    local a, b = PARTS[i], PARTS[i + half]
-    table.insert(rows, ui.row({ key = "sg-row" .. i, gap = 12 }, {
-      toggle(kind, set, a[1], a[2], render),
-      b and toggle(kind, set, b[1], b[2], render) or ui.box({ flexGrow = 1 }),
-    }))
+  local hidden = {}
+  for word in string.gmatch(current(kind, "hide", unquote(kind.settings.hide)), "%a+") do
+    hidden[word] = true
   end
+  local columns = {}
+  for _, group in ipairs(GROUPS) do
+    local items = { heading(group[1]) }
+    for _, part in ipairs(group[2]) do
+      table.insert(items, partSwitch(kind, hidden, part, render))
+    end
+    table.insert(columns, ui.column({ key = "sg-g-" .. group[1], gap = 6, flexGrow = 1 }, items))
+  end
+  local private = current(kind, "private", kind.settings.private == "true")
+  local card = {
+    fontRow(kind, pinned),
+    ui.separator({ color = "outline_variant" }),
+    ui.row({ key = "sg-parts", gap = 12 }, columns),
+    ui.separator({ color = "outline_variant" }),
+    heading("View"),
+    ui.row({ key = "sg-view", gap = 24 }, {
+      partSwitch(kind, hidden, THREADS, render),
+      switch("private", "Private network info", private, function()
+        write(kind, "private", not private, tostring(not private), render)
+      end),
+    }),
+  }
   if note then
-    table.insert(rows, ui.label({ text = note, color = "error", fontSize = 12 }))
+    table.insert(card, ui.label({ text = note, color = "error", fontSize = 12 }))
   end
+  table.insert(rows, ui.column({ key = "sg-card", gap = 8, padding = 10, radius = 8, border = "outline_variant", borderWidth = 1 }, card))
   return rows
 end
 

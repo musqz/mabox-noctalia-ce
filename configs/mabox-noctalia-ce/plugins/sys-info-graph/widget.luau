@@ -27,6 +27,7 @@ local gpus = {}
 local procs = { cpu = {}, ram = {} }
 local drives = {}
 local io = {}
+local net = { info = {}, down = {}, up = {} }
 local gpuBusySince, procBusySince = nil, nil
 
 local SYSTEM_CMD = [[
@@ -112,6 +113,25 @@ for d in /sys/block/*; do
   done
 done
 ]]
+
+-- Addresses are only collected for the private view.
+local NET_CMD = [==[
+route=$(ip -4 route show default | head -n1)
+dev=$(printf '%s' "$route" | sed -n 's/.* dev \([^ ]*\).*/\1/p')
+[ -n "$dev" ] || exit 0
+printf 'dev\t%s\n' "$dev"
+if [ -d "/sys/class/net/$dev/wireless" ]; then printf 'kind\tWi-Fi\n'; else printf 'kind\twired\n'; fi
+vpn=$(ip -o link show up | awk -F': ' '$2 ~ /^(wg|tun|tap|ppp|tailscale|proton|nordlynx)/ {sub(/@.*/, "", $2); print $2; exit}')
+printf 'vpn\t%s\n' "$vpn"
+[ "$1" = private ] || exit 0
+printf 'addr\t%s\n' "$(ip -o -4 addr show dev "$dev" | awk '{print $4; exit}')"
+printf 'addrsix\t%s\n' "$(ip -o -6 addr show dev "$dev" scope global | awk '{print $4; exit}')"
+printf 'gateway\t%s\n' "$(printf '%s' "$route" | sed -n 's/^default via \([^ ]*\).*/\1/p')"
+printf 'dns\t%s\n' "$(awk '/^nameserver/ {printf "%s%s", s, $2; s=", "}' /etc/resolv.conf)"
+printf 'mac\t%s\n' "$(cat "/sys/class/net/$dev/address")"
+[ -n "$vpn" ] && printf 'vpnaddr\t%s\n' "$(ip -o -4 addr show dev "$vpn" | awk '{print $4; exit}')"
+command -v iw >/dev/null && printf 'ssid\t%s\n' "$(iw dev "$dev" link 2>/dev/null | sed -n 's/^[[:space:]]*SSID: //p')"
+]==]
 
 local function on(key)
   local hide = noctalia.getConfig("hide")
@@ -328,6 +348,41 @@ local function sampleIo()
   end
 end
 
+local function loadNetwork()
+  local view = noctalia.getConfig("private") == true and "private" or ""
+  noctalia.runAsync({ "sh", "-c", NET_CMD, "sh", view }, function(r)
+    net.info = fields(r.stdout)
+  end)
+end
+
+local function sampleNet()
+  local dev = net.info.dev
+  if not dev then
+    return
+  end
+  local escaped = dev:gsub("%p", "%%%0")
+  local rest = string.match("\n" .. (noctalia.readFile("/proc/net/dev") or ""), "\n%s*" .. escaped .. ":([^\n]+)")
+  if not rest then
+    return
+  end
+  local v = {}
+  for n in string.gmatch(rest, "%d+") do
+    table.insert(v, tonumber(n))
+  end
+  local now = tonumber(string.match(noctalia.readFile("/proc/uptime") or "", "^([%d%.]+)")) or 0
+  if net.dev == dev and now > net.time then
+    local dt = now - net.time
+    net.downRate, net.upRate = (v[1] - net.rx) / dt, (v[9] - net.tx) / dt
+    table.insert(net.down, net.downRate)
+    table.insert(net.up, net.upRate)
+    if #net.down > HISTORY then
+      table.remove(net.down, 1)
+      table.remove(net.up, 1)
+    end
+  end
+  net.dev, net.time, net.rx, net.tx = dev, now, v[1], v[9]
+end
+
 local function bytes(n)
   if n >= 2 ^ 40 then
     return string.format("%.1f TiB", n / 2 ^ 40)
@@ -492,7 +547,9 @@ local function processor(body)
   end
   table.insert(body, ui.graph({ values = { table.unpack(cpu.hist) }, color = "primary", lineWidth = 1.5, fillOpacity = 0.2, height = fs(36) }))
   table.insert(body, bar(math.floor(cpu.usage + 0.5)))
-  threadBars(body)
+  if on("threads") then
+    threadBars(body)
+  end
 end
 
 local function gpu(body)
@@ -602,6 +659,55 @@ local function memory(body)
   end
 end
 
+-- Two rate histories in one graph, scaled to their peak (at least 1 MiB/s).
+local function rateGraph(first, second)
+  local peak = 1024 * 1024
+  for i = 1, #first do
+    peak = math.max(peak, first[i], second[i])
+  end
+  local a, b = {}, {}
+  for i = 1, #first do
+    a[i], b[i] = first[i] / peak, second[i] / peak
+  end
+  return ui.graph({ values = a, values2 = b, color = "primary", color2 = "tertiary", lineWidth = 1.5, fillOpacity = 0.2, height = fs(30) })
+end
+
+local function network(body)
+  if not on("network") then
+    return
+  end
+  table.insert(body, header("network", "NETWORK"))
+  local n = net.info
+  if not n.dev then
+    table.insert(body, label("not connected", "on_surface_variant"))
+    return
+  end
+  -- USB adapters carry their MAC address in the name (enx..., wlx...).
+  local private = noctalia.getConfig("private") == true
+  local name = (private or not (string.match(n.dev, "^enx") or string.match(n.dev, "^wlx"))) and n.dev or "USB adapter"
+  table.insert(body, line("├", "Interface:", name .. " (" .. (n.kind or "") .. ")", "VPN:", n.vpn ~= "" and "on" or "off"))
+  if private then
+    local rows = {
+      { "SSID:", n.ssid }, { "IPv4:", n.addr }, { "IPv6:", n.addrsix }, { "Gateway:", n.gateway },
+      { "DNS:", n.dns }, { "MAC:", n.mac }, { "VPN IP:", n.vpnaddr },
+    }
+    for _, r in ipairs(rows) do
+      if r[2] and r[2] ~= "" then
+        table.insert(body, line("├", r[1], r[2]))
+      end
+    end
+  end
+  table.insert(body, ui.row({ gap = 6 }, {
+    label("Up: " .. bytes(net.upRate or 0) .. "/s", "tertiary", { flexGrow = 1 }),
+    label("Down: " .. bytes(net.downRate or 0) .. "/s", "primary"),
+  }))
+  table.insert(body, rateGraph(net.down, net.up))
+  table.insert(body, ui.row({ gap = 6 }, {
+    label("Sent: " .. bytes(net.tx or 0), "on_surface_variant", { flexGrow = 1 }),
+    label("Received: " .. bytes(net.rx or 0), "on_surface_variant"),
+  }))
+end
+
 local function diskIo(body)
   if not on("diskio") then
     return
@@ -613,14 +719,6 @@ local function diskIo(body)
   table.insert(body, header("database", "DISK I/O"))
   for _, d in ipairs(list) do
     local x = io[d.name] or { reads = {}, writes = {} }
-    local peak = 1024 * 1024
-    for i = 1, #x.reads do
-      peak = math.max(peak, x.reads[i], x.writes[i])
-    end
-    local reads, writes = {}, {}
-    for i = 1, #x.reads do
-      reads[i], writes[i] = x.reads[i] / peak, x.writes[i] / peak
-    end
     table.insert(body, ui.row({ gap = 6 }, {
       label(d.name, "on_surface", { fontWeight = "bold" }),
       label(d.model, "on_surface_variant", { flexGrow = 1 }),
@@ -630,7 +728,7 @@ local function diskIo(body)
       label("Write: " .. bytes(x.writeRate or 0) .. "/s", "tertiary", { flexGrow = 1 }),
       label("Read: " .. bytes(x.readRate or 0) .. "/s", "primary"),
     }))
-    table.insert(body, ui.graph({ values = reads, values2 = writes, color = "primary", color2 = "tertiary", lineWidth = 1.5, fillOpacity = 0.2, height = fs(30) }))
+    table.insert(body, rateGraph(x.reads, x.writes))
     local temp = d.temp and tonumber(noctalia.readFile(d.temp) or "")
     table.insert(body, ui.row({ gap = 6 }, {
       label("Written: " .. bytes(x.written or 0), "on_surface_variant", { flexGrow = 1 }),
@@ -666,7 +764,7 @@ local function render()
   cardWidth = math.max(260, math.min(700, tonumber(noctalia.getConfig("width")) or 360))
   local body = {}
   -- A keyed column per section: Noctalia keeps old props on a reused node when rows come and go.
-  for i, part in ipairs({ information, processor, gpu, memory, processes, diskIo, filesystem }) do
+  for i, part in ipairs({ information, processor, gpu, memory, processes, network, diskIo, filesystem }) do
     local items = {}
     part(items)
     if #items > 0 then
@@ -716,6 +814,9 @@ local function load(now)
       loadProcs()
     end
   end
+  if (now or ticks % 5 == 0) and on("network") then
+    loadNetwork()
+  end
 end
 
 function update()
@@ -728,6 +829,9 @@ function update()
   end
   if on("diskio") then
     sampleIo()
+  end
+  if on("network") then
+    sampleNet()
   end
   load(false)
   ticks += 1

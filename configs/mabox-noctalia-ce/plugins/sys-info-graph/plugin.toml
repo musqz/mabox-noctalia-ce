@@ -54,6 +54,13 @@ entry = "widget.luau"
   default = ""
 
   [[desktop_widget.setting]]
+  key = "private"
+  type = "bool"
+  label_key = "settings.private.label"
+  description_key = "settings.private.description"
+  default = false
+
+  [[desktop_widget.setting]]
   key = "hide"
   type = "string"
   label_key = "settings.hide.label"
