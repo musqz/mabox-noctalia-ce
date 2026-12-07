@@ -38,7 +38,7 @@ hex() { awk '{printf "#%02x%02x%02x\n", $2, $3, $4}'; }
 first=$(awk '{max = $2; min = $2; for (i = 3; i <= 4; i++) { if ($i > max) max = $i; if ($i < min) min = $i }
   print (max - min + 1) * sqrt($1), $0}' <<<"$colors" | sort -rn | head -1 | cut -d' ' -f2-)
 second=$(awk -v first="$first" 'BEGIN {split(first, f)}
-  {print (($2 - f[2]) ^ 2 + ($3 - f[3]) ^ 2 + ($4 - f[4]) ^ 2) * sqrt($1), $0}' <<<"$colors" | sort -rn | head -1 | cut -d' ' -f2-)
+  {print (($2 - f[2]) ^ 2 + ($3 - f[3]) ^ 2 + ($4 - f[4]) ^ 2) * $1 ^ 0.25, $0}' <<<"$colors" | sort -rn | head -1 | cut -d' ' -f2-)
 
 # Colors from bottom to top; cava needs at least two stops.
 case $style in
