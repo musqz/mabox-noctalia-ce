@@ -325,14 +325,12 @@ local function loadDisks()
   end)
 end
 
--- The drives of the "disks" setting: empty is the system disk, "all", or names.
+-- Disk I/O shows the system disk, or with disks = "all" every disk with something mounted.
 local function ioDrives()
-  local want = noctalia.getConfig("disks")
-  want = type(want) == "string" and " " .. want:gsub(",", " ") .. " " or "  "
-  local blank = not string.find(want, "%S")
+  local all = noctalia.getConfig("disks") == "all"
   local out = {}
   for _, d in ipairs(drives) do
-    if (blank and d.system) or string.find(want, " all ", 1, true) or string.find(want, " " .. d.name .. " ", 1, true) then
+    if d.system or (all and #d.parts > 0) then
       table.insert(out, d)
     end
   end
@@ -371,7 +369,7 @@ end
 local function loadNetwork()
   local view = noctalia.getConfig("private") == true and "private" or ""
   noctalia.runAsync({ "sh", "-c", NET_CMD, "sh", view }, function(r)
-    net.info = fields(r.stdout)
+    net.info, net.loaded = fields(r.stdout), true
   end)
 end
 
@@ -452,7 +450,7 @@ end
 -- One tree line: a left pair and an optional right pair whose value is right-aligned.
 local function line(branch, key, value, key2, value2, color2)
   local inner = width() - 2 * PAD
-  local left = key2 and math.floor(inner * 0.62) or inner
+  local left = key2 and math.floor(inner * 0.56) or inner
   local cells = {
     ui.row({ gap = 4, width = left }, {
       label(branch, "outline"),
@@ -684,7 +682,7 @@ local function memory(body)
 end
 
 -- Two rate histories in one graph, scaled to their peak (at least 1 MiB/s).
-local function rateGraph(first, second)
+local function rateGraph(first, second, height)
   local peak = 1024 * 1024
   for i = 1, #first do
     peak = math.max(peak, first[i], second[i])
@@ -693,7 +691,7 @@ local function rateGraph(first, second)
   for i = 1, #first do
     a[i], b[i] = first[i] / peak, second[i] / peak
   end
-  return ui.graph({ values = a, values2 = b, color = "primary", color2 = "tertiary", lineWidth = 1.5, fillOpacity = 0.2, height = fs(30) })
+  return ui.graph({ values = a, values2 = b, color = "primary", color2 = "tertiary", lineWidth = 1.5, fillOpacity = 0.2, height = fs(height or 30) })
 end
 
 local function network(body)
@@ -703,7 +701,7 @@ local function network(body)
   table.insert(body, header("network", "NETWORK"))
   local n = net.info
   if not n.dev then
-    table.insert(body, label("not connected", "on_surface_variant"))
+    table.insert(body, label(net.loaded and "not connected" or "…", "on_surface_variant"))
     return
   end
   -- USB adapters carry their MAC address in the name (enx..., wlx...).
@@ -741,24 +739,32 @@ local function diskIo(body)
     return
   end
   table.insert(body, header("database", "DISK I/O"))
+  -- several disks get a short block each, or the card outgrows the screen
+  local short = #list > 1
   for _, d in ipairs(list) do
     local x = io[d.name] or { reads = {}, writes = {} }
-    table.insert(body, ui.row({ gap = 6 }, {
-      label(d.name, "on_surface", { fontWeight = "bold" }),
-      label(d.model, "on_surface_variant", { flexGrow = 1 }),
-      label(string.format("Busy: %d%%", x.busy or 0)),
-    }))
-    table.insert(body, ui.row({ gap = 6 }, {
-      label("Write: " .. bytes(x.writeRate or 0) .. "/s", "tertiary", { flexGrow = 1 }),
-      label("Read: " .. bytes(x.readRate or 0) .. "/s", "primary"),
-    }))
-    table.insert(body, rateGraph(x.reads, x.writes))
-    local temp = d.temp and tonumber(noctalia.readFile(d.temp) or "")
-    table.insert(body, ui.row({ gap = 6 }, {
-      label("Written: " .. bytes(x.written or 0), "on_surface_variant", { flexGrow = 1 }),
-      label(temp and string.format("%d °C", temp // 1000) or "", "on_surface_variant", { flexGrow = 1 }),
-      label("Read: " .. bytes(x.read or 0), "on_surface_variant"),
-    }))
+    local write = label("Write: " .. bytes(x.writeRate or 0) .. "/s", "tertiary", { flexGrow = 1 })
+    local read = label("Read: " .. bytes(x.readRate or 0) .. "/s", "primary")
+    local items = {}
+    if short then
+      table.insert(items, ui.row({ gap = 6 }, { label(d.name, "on_surface", { fontWeight = "bold" }), write, read }))
+      table.insert(items, rateGraph(x.reads, x.writes, 18))
+    else
+      table.insert(items, ui.row({ gap = 6 }, {
+        label(d.name, "on_surface", { fontWeight = "bold" }),
+        label(d.model, "on_surface_variant", { flexGrow = 1 }),
+        label(string.format("Busy: %d%%", x.busy or 0)),
+      }))
+      table.insert(items, ui.row({ gap = 6 }, { write, read }))
+      table.insert(items, rateGraph(x.reads, x.writes))
+      local temp = d.temp and tonumber(noctalia.readFile(d.temp) or "")
+      table.insert(items, ui.row({ gap = 6 }, {
+        label("Written: " .. bytes(x.written or 0), "on_surface_variant", { flexGrow = 1 }),
+        label(temp and string.format("%d °C", temp // 1000) or "", "on_surface_variant", { flexGrow = 1 }),
+        label("Read: " .. bytes(x.read or 0), "on_surface_variant"),
+      }))
+    end
+    table.insert(body, ui.column({ key = "io-" .. d.name .. (short and "s" or ""), gap = 2 }, items))
   end
 end
 
@@ -769,14 +775,16 @@ local function filesystem(body)
   table.insert(body, header("folder", "FILESYSTEM"))
   for _, d in ipairs(drives) do
     if #d.parts > 0 then
-      table.insert(body, subheader(d.name, d.model))
+      -- keyed per drive: mounting one must not hand its row props to the next
+      local items = { subheader(d.name, d.model) }
       for _, p in ipairs(d.parts) do
-        table.insert(body, ui.row({ gap = 6 }, {
+        table.insert(items, ui.row({ gap = 6 }, {
           label(p.title .. " (" .. p.fstype .. ")", "on_surface", { flexGrow = 1 }),
           label(bytes(p.used) .. " / " .. bytes(p.size), "on_surface_variant"),
         }))
-        table.insert(body, bar(math.floor(100 * p.used / p.size + 0.5)))
+        table.insert(items, bar(math.floor(100 * p.used / p.size + 0.5)))
       end
+      table.insert(body, ui.column({ key = "fs-" .. d.name, gap = 2 }, items))
     end
   end
 end

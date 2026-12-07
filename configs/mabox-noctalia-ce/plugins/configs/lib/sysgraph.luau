@@ -150,6 +150,12 @@ function M.rows(kind, render, pinned)
       write(kind, "private", not private, tostring(not private), render)
     end, "Show IP, MAC and DNS addresses in the Network part"),
   }))
+  local all = current(kind, "disks", unquote(kind.settings.disks)) == "all"
+  table.insert(card, ui.row({ key = "sg-view2", gap = 6 }, {
+    chip("alldisks", "All disks", all, function()
+      write(kind, "disks", all and "" or "all", all and '""' or '"all"', render)
+    end, "Disk I/O: every mounted disk instead of only the system disk"),
+  }))
   if note then
     table.insert(card, ui.label({ text = note, color = "error", fontSize = 12 }))
   end

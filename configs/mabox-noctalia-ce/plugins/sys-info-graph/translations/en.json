@@ -22,7 +22,7 @@
     },
     "disks": {
       "label": "Disks for Disk I/O",
-      "description": "Empty shows the system disk. Use all, or names such as sda nvme0n1."
+      "description": "Empty shows the system disk, all shows every mounted disk."
     },
     "private": {
       "label": "Private network info",
