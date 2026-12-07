@@ -8,6 +8,7 @@
 - Take the *Follow wallpaper colors* of the Cava panel from the wallpaper picture: *Mono*, *Duo* or *Full* (up to 8 colors), with *Reverse*.
 - Remove the selected color in the Cava gradient editor instead of the last one.
 - Fix unused color lines in the cava config showing up in the bars.
+- Frame all title row and toolbar buttons of the panels; the pinned Notes and Places windows group them on the right.
 
 ## 0.16.0
 - List AVIF images in the lockscreen picker.
