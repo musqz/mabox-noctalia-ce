@@ -23,7 +23,7 @@ local updates = { list = {}, unchecked = false }
 local ram = nil
 local ticks = 0
 local cpu = { model = "", caches = "", temp = nil, usage = 0, cores = {}, hist = {}, last = {} }
-local gpus = {}
+local gpus, gpuNames = {}, {}
 local procs = { cpu = {}, ram = {} }
 local drives = {}
 local io = {}
@@ -71,6 +71,9 @@ for c in /sys/class/drm/card[0-9]*; do
   dev=$c/device
   pci=$(basename "$(readlink -f "$dev")")
   echo card
+  emit pci "$pci"
+  # lspci and nvidia-smi would wake a suspended card
+  [ "$(cat "$dev/power/runtime_status" 2>/dev/null)" = suspended ] && { printf 'asleep\t1\n'; continue; }
   emit name "$(lspci -s "$pci" 2>/dev/null | sed 's/^[^ ]* [^:]*: //; s/ (rev [^)]*)$//')"
   case $(cat "$dev/vendor" 2>/dev/null) in
     0x10de)
@@ -99,14 +102,15 @@ printf 'running\t%s\n' "${run%/*}"
 printf 'threads\t%s\n' "${run#*/}"
 set -- /proc/[0-9]*
 printf 'count\t%s\n' "$#"
-LC_ALL=C top -b -n2 -d0.5 -w 100 -o %CPU | awk '/^top -/{n++} n==2 && $1 ~ /^[0-9]+$/ && $12!="top" && $12!="awk" {print "cpu\t"$1" "$9" "$12; if (++c==4) exit}'
-LC_ALL=C top -b -n1 -w 100 -o RES | awk 'NR>7 && $1 ~ /^[0-9]+$/ {print "ram\t"$1" "$6" "$12; if (++c==4) exit}'
+# an empty HOME keeps a saved toprc from changing the columns
+plain_top() { HOME=/nonexistent XDG_CONFIG_HOME=/nonexistent LC_ALL=C top -b -w 100 "$@"; }
+plain_top -n2 -d0.5 -o %CPU | awk '/^top -/{n++} n==2 && $1 ~ /^[0-9]+$/ && $12!="top" && $12!="awk" {name=$12; for (i=13; i<=NF; i++) name=name" "$i; print "cpu\t"$1" "$9" "name; if (++c==4) exit}'
+plain_top -n1 -o RES | awk 'NR>7 && $1 ~ /^[0-9]+$/ {name=$12; for (i=13; i<=NF; i++) name=name" "$i; print "ram\t"$1" "$6" "name; if (++c==4) exit}'
 ]]
 
--- "hide" is one list so the widget window stays short; Configs, Widgets has the switches.
 -- lsblk prints a drive before what is on it; then one temperature file per drive that has a sensor.
 local DISK_CMD = [[
-lsblk -P -b -e 7 -o NAME,TYPE,MODEL,FSTYPE,LABEL,MOUNTPOINT,FSUSED,FSSIZE
+lsblk -P -b -e 7 -o NAME,TYPE,MODEL,FSTYPE,LABEL,MOUNTPOINTS,FSUSED,FSSIZE
 for d in /sys/block/*; do
   for t in "$d"/device/hwmon*/temp1_input "$d"/device/hwmon/hwmon*/temp1_input; do
     [ -r "$t" ] && { printf 'temp %s %s\n' "${d##*/}" "$t"; break; }
@@ -117,6 +121,7 @@ done
 -- Addresses are only collected for the private view.
 local NET_CMD = [==[
 route=$(ip -4 route show default | head -n1)
+[ -n "$route" ] || route=$(ip -6 route show default | head -n1)
 dev=$(printf '%s' "$route" | sed -n 's/.* dev \([^ ]*\).*/\1/p')
 [ -n "$dev" ] || exit 0
 printf 'dev\t%s\n' "$dev"
@@ -133,6 +138,7 @@ printf 'mac\t%s\n' "$(cat "/sys/class/net/$dev/address")"
 command -v iw >/dev/null && printf 'ssid\t%s\n' "$(iw dev "$dev" link 2>/dev/null | sed -n 's/^[[:space:]]*SSID: //p')"
 ]==]
 
+-- "hide" is one list so the widget window stays short; Configs, Widgets has the switches.
 local function on(key)
   local hide = noctalia.getConfig("hide")
   return type(hide) ~= "string" or not string.find(" " .. hide:gsub(",", " ") .. " ", " " .. key .. " ", 1, true)
@@ -246,8 +252,12 @@ local function loadGpu()
       if line == "card" then
         table.insert(out, {})
       elseif key and #out > 0 then
-        out[#out][key] = key == "name" and value or tonumber(value)
+        out[#out][key] = (key == "name" or key == "pci") and value or tonumber(value)
       end
+    end
+    for _, g in ipairs(out) do
+      gpuNames[g.pci or ""] = g.name or gpuNames[g.pci or ""]
+      g.name = gpuNames[g.pci or ""]
     end
     gpus = out
   end)
@@ -274,6 +284,7 @@ end
 local function loadDisks()
   noctalia.runAsync(DISK_CMD, function(r)
     local out, drive = {}, nil
+    local seen = {}
     for line in string.gmatch(r.stdout or "", "[^\n]+") do
       local tname, tpath = string.match(line, "^temp (%S+) (%S+)$")
       if tname then
@@ -290,10 +301,19 @@ local function loadDisks()
         if v.TYPE == "disk" then
           drive = { name = v.NAME, model = v.MODEL or "", parts = {} }
           table.insert(out, drive)
+        elseif v.TYPE == "rom" then
+          drive = nil
         end
-        local mount = v.MOUNTPOINT or ""
+        -- btrfs subvolumes give several mount points, separated by a literal \x0a
+        local mount = ""
+        for m in string.gmatch((v.MOUNTPOINTS or ""):gsub("\\x0a", "\n"), "[^\n]+") do
+          if m == "/" or mount == "" then
+            mount = m
+          end
+        end
         local size = tonumber(v.FSSIZE)
-        if drive and string.sub(mount, 1, 1) == "/" and size and size > 0 then
+        if drive and string.sub(mount, 1, 1) == "/" and size and size > 0 and not seen[mount] then
+          seen[mount] = true
           local title = mount == "/" and "Root" or mount == "/boot/efi" and "efi"
             or (v.LABEL ~= "" and v.LABEL) or string.match(mount, "[^/]+$")
           drive.system = drive.system or mount == "/"
@@ -334,8 +354,8 @@ local function sampleIo()
       local read, written, busy = v[3] * 512, v[7] * 512, v[10]
       if x.time and now > x.time then
         local dt = now - x.time
-        x.readRate, x.writeRate = (read - x.read) / dt, (written - x.written) / dt
-        x.busy = math.min(100, (busy - x.busyMs) / dt / 10)
+        x.readRate, x.writeRate = math.max(0, read - x.read) / dt, math.max(0, written - x.written) / dt
+        x.busy = math.max(0, math.min(100, (busy - x.busyMs) / dt / 10))
         table.insert(x.reads, x.readRate)
         table.insert(x.writes, x.writeRate)
         if #x.reads > HISTORY then
@@ -372,7 +392,7 @@ local function sampleNet()
   local now = tonumber(string.match(noctalia.readFile("/proc/uptime") or "", "^([%d%.]+)")) or 0
   if net.dev == dev and now > net.time then
     local dt = now - net.time
-    net.downRate, net.upRate = (v[1] - net.rx) / dt, (v[9] - net.tx) / dt
+    net.downRate, net.upRate = math.max(0, v[1] - net.rx) / dt, math.max(0, v[9] - net.tx) / dt
     table.insert(net.down, net.downRate)
     table.insert(net.up, net.upRate)
     if #net.down > HISTORY then
@@ -576,7 +596,11 @@ local function gpu(body)
     if g.power then
       table.insert(details, string.format("%d W", g.power))
     end
-    table.insert(body, line("└", "Clock:", table.concat(details, " · ")))
+    if g.asleep then
+      table.insert(body, line("└", "State:", "asleep"))
+    else
+      table.insert(body, line("└", "Clock:", table.concat(details, " · ")))
+    end
     if g.busy then
       table.insert(body, label("Usage", "on_surface_variant"))
       table.insert(body, bar(math.floor(g.busy + 0.5)))
