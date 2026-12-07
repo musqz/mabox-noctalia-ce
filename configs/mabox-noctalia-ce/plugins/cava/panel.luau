@@ -31,7 +31,7 @@ end
 local FOLLOW_FILE = '"$HOME/.config/mabox-noctalia-ce/cava-follow"'
 
 local function load()
-  noctalia.runAsync({ "sh", "-c", 'cat "$HOME/.config/cava/config" 2>/dev/null; echo; echo "cavactl=$(command -v cavactl)"; echo "running=$(wlrctl toplevel find app_id:cava-transparent >/dev/null 2>&1 && echo 1)"; echo "layer=$(cat ' .. LAYER_FILE .. ' 2>/dev/null)"; echo "cavawidth=$(wlr-randr --json 2>/dev/null | jq -r \'[.[] | select(.enabled)][0] | (.modes[] | select(.current)) as $m | (if (.transform | tostring | test("90|270")) then $m.height else $m.width end) as $w | ($w / .scale * 0.6 | floor)\' 2>/dev/null)"; echo "follow_pair=$(sed -n \'s/^pair=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "follow_style=$(sed -n \'s/^style=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "--theme"; cat "$HOME/.config/cava/themes/noctalia" 2>/dev/null' }, function(result)
+  noctalia.runAsync({ "sh", "-c", 'cat "$HOME/.config/cava/config" 2>/dev/null; echo; echo "cavactl=$(command -v cavactl)"; echo "running=$(wlrctl toplevel find app_id:cava-transparent >/dev/null 2>&1 && echo 1)"; echo "layer=$(cat ' .. LAYER_FILE .. ' 2>/dev/null)"; echo "cavawidth=$(wlr-randr --json 2>/dev/null | jq -r \'[.[] | select(.enabled)][0] | (.modes[] | select(.current)) as $m | (if (.transform | tostring | test("90|270")) then $m.height else $m.width end) as $w | ($w / .scale * 0.6 | floor)\' 2>/dev/null)"; echo "follow_flip=$(sed -n \'s/^flip=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "follow_style=$(sed -n \'s/^style=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "--theme"; cat "$HOME/.config/cava/themes/noctalia" 2>/dev/null' }, function(result)
     local out = result.stdout or ""
     local cfgText, themeText = string.match(out, "^(.-)\n%-%-theme\n(.*)$")
     cfg = parse(cfgText or out)
@@ -332,7 +332,7 @@ local function setFollow(on)
   end)
 end
 
--- The pair and style of the followed colors live in cava-follow; mb-cava-theme rebuilds the theme from them.
+-- The style and direction of the followed colors live in cava-follow; mb-cava-theme rebuilds the theme from them.
 local function setFollowOption(key, value)
   if writing then
     return
@@ -346,24 +346,22 @@ local function setFollowOption(key, value)
 end
 
 local function followOptions(rows)
-  local pair = cfg.follow_pair or ""
-  if pair ~= "ps" and pair ~= "st" then
-    pair = "pt"
-  end
   local style = cfg.follow_style or ""
-  if style ~= "soft" and style ~= "palette" then
-    style = "vivid"
+  if style ~= "mono" and style ~= "contrast" and style ~= "rainbow" then
+    style = "blend"
   end
-  local function choice(key, current, value, name, tip)
-    local on = current == value
-    return ui.button({ key = "f-" .. key .. value, text = (on and "✓ " or "") .. name, variant = on and "primary" or "outline", controlSize = "sm", flexGrow = 1, tooltip = tip, onClick = function()
-      setFollowOption(key, value)
+  local function choice(value, name, tip)
+    local on = style == value
+    return ui.button({ key = "f-style" .. value, text = (on and "✓ " or "") .. name, variant = on and "primary" or "outline", controlSize = "sm", flexGrow = 1, tooltip = tip, onClick = function()
+      setFollowOption("style", value)
     end })
   end
-  table.insert(rows, ui.label({ text = "Colors", fontSize = 11, color = "on_surface_variant" }))
-  table.insert(rows, ui.row({ gap = 6 }, { choice("pair", pair, "pt", "Pri + Ter", "Primary and tertiary"), choice("pair", pair, "ps", "Pri + Sec", "Primary and secondary"), choice("pair", pair, "st", "Sec + Ter", "Secondary and tertiary") }))
-  table.insert(rows, ui.label({ text = "Style", fontSize = 11, color = "on_surface_variant" }))
-  table.insert(rows, ui.row({ gap = 6 }, { choice("style", style, "vivid", "Vivid"), choice("style", style, "soft", "Soft"), choice("style", style, "palette", "Palette") }))
+  table.insert(rows, ui.row({ gap = 6 }, { choice("blend", "Blend", "Both wallpaper colors, dark to light"), choice("mono", "Mono", "One wallpaper color, dark to light") }))
+  table.insert(rows, ui.row({ gap = 6 }, { choice("contrast", "Contrast", "The wallpaper color and its opposite"), choice("rainbow", "Rainbow", "All hues, starting at the wallpaper color") }))
+  local flipped = cfg.follow_flip == "1"
+  table.insert(rows, ui.button({ key = "f-flip", text = (flipped and "✓ " or "") .. "Reverse", variant = flipped and "primary" or "outline", controlSize = "sm", onClick = function()
+    setFollowOption("flip", flipped and "0" or "1")
+  end }))
 end
 
 local function colorCard()
@@ -384,7 +382,7 @@ local function colorCard()
     table.insert(rows, ui.label({ text = followError or colorNote, fontSize = 11, color = "primary" }))
   end
   if following then
-    table.insert(rows, ui.label({ text = "The bars use 2 colors from the Noctalia palette and change with the wallpaper.", fontSize = 11, color = "on_surface_variant" }))
+    table.insert(rows, ui.label({ text = "The bar colors are made from the Noctalia palette and change with the wallpaper.", fontSize = 11, color = "on_surface_variant" }))
     followOptions(rows)
     return ui.column(card("color"), rows)
   end
