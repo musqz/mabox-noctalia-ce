@@ -227,6 +227,10 @@ local function writeGradient(colors)
     table.insert(exprs, string.format("-e \"s|^[ ;]*gradient_color_%d .*|gradient_color_%d = '%s'|\"", i, i, c))
   end
   table.insert(exprs, string.format("-e 's|^[ ;]*gradient_count .*|gradient_count = %d|'", #colors))
+  -- cava uses every gradient_color line that is active, whatever gradient_count says.
+  for i = #colors + 1, MAX_COLORS do
+    table.insert(exprs, string.format("-e 's|^[ ]*(gradient_color_%d .*)|; \\1|'", i))
+  end
   local cmd = 'sed -i -E --follow-symlinks ' .. table.concat(exprs, " ") .. ' "$HOME/.config/cava/config"; pkill -x -USR1 cava; true'
   noctalia.runAsync({ "sh", "-c", cmd }, function()
     writing = false
