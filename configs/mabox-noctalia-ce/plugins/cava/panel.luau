@@ -250,7 +250,7 @@ local function gradientEditor()
       render()
     end }))
   end
-  local rows = { ui.label({ text = "Select a color, then Pick or Screen. " .. #colors .. " of " .. MAX_COLORS .. " colors, bottom to top.", fontSize = 12 }) }
+  local rows = { ui.label({ text = "Select a color, then Pick, Screen or Remove. " .. #colors .. " of " .. MAX_COLORS .. " colors, bottom to top.", fontSize = 12 }) }
   for i = 1, #boxes, 4 do
     table.insert(rows, ui.row({ key = "gr-" .. i, gap = 6, align = "center" }, { table.unpack(boxes, i, math.min(i + 3, #boxes)) }))
   end
@@ -283,7 +283,8 @@ local function gradientEditor()
   end
   if #colors > 2 then
     table.insert(btns, ui.button({ key = "g-del", text = "- Remove", variant = "outline", controlSize = "sm", onClick = function()
-      local new = { table.unpack(colors, 1, #colors - 1) }
+      local new = { table.unpack(colors) }
+      table.remove(new, selected)
       writeGradient(new)
     end }))
   end
