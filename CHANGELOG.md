@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Fix the panel logo disappearing after a theme change.
+- Fix the KEYS panel logo disappearing after a theme change.
 - Fix the Keys panel search stalling and its clear button staying disabled; a search shows at most 60 results.
 
 ## 0.16.0
