@@ -356,7 +356,7 @@ local function followOptions(rows)
       setFollowOption("style", value)
     end })
   end
-  table.insert(rows, ui.row({ gap = 6 }, { choice("blend", "Blend", "Both wallpaper colors, dark to light"), choice("mono", "Mono", "One wallpaper color, dark to light"), choice("rainbow", "Rainbow", "All hues, starting at the wallpaper color") }))
+  table.insert(rows, ui.row({ gap = 6 }, { choice("blend", "Blend", "Both wallpaper colors, dark to light"), choice("mono", "Mono", "One wallpaper color; Reverse picks the other"), choice("rainbow", "Rainbow", "All hues, starting at the wallpaper color") }))
   local flipped = cfg.follow_flip == "1"
   table.insert(rows, ui.button({ key = "f-flip", text = (flipped and "✓ " or "") .. "Reverse", variant = flipped and "primary" or "outline", controlSize = "sm", onClick = function()
     setFollowOption("flip", flipped and "0" or "1")

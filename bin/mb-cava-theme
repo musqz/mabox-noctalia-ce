@@ -43,7 +43,12 @@ full() { tone "$1" "rotate $3" "set hsl-saturation 0.95" "set hsl-lightness $2";
 
 # Colors from bottom to top.
 case $style in
-  mono) stops=("$(light "$pri" 0.18)" "$(light "$pri" 0.5)" "$(light "$pri" 0.92)") ;;
+  mono)
+    # one flat color, Reverse picks the other one; cava needs two gradient stops
+    c=$pri
+    [[ $flip != 1 ]] || c=$ter
+    stops=("$(tone "$c")" "$(tone "$c")")
+    ;;
   rainbow)
     stops=()
     for deg in 0 60 120 180 240 300; do stops+=("$(full "$pri" 0.6 "$deg")"); done
