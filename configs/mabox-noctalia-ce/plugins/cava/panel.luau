@@ -31,7 +31,7 @@ end
 local FOLLOW_FILE = '"$HOME/.config/mabox-noctalia-ce/cava-follow"'
 
 local function load()
-  noctalia.runAsync({ "sh", "-c", 'cat "$HOME/.config/cava/config" 2>/dev/null; echo; echo "cavactl=$(command -v cavactl)"; echo "running=$(wlrctl toplevel find app_id:cava-transparent >/dev/null 2>&1 && echo 1)"; echo "layer=$(cat ' .. LAYER_FILE .. ' 2>/dev/null)"; echo "cavawidth=$(wlr-randr --json 2>/dev/null | jq -r \'[.[] | select(.enabled)][0] | (.modes[] | select(.current)) as $m | (if (.transform | tostring | test("90|270")) then $m.height else $m.width end) as $w | ($w / .scale * 0.6 | floor)\' 2>/dev/null)"; echo "follow_pair=$(sed -n \'s/^pair=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "follow_style=$(sed -n \'s/^style=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "--theme"; cat "$HOME/.config/cava/themes/noctalia" 2>/dev/null' }, function(result)
+  noctalia.runAsync({ "sh", "-c", 'cat "$HOME/.config/cava/config" 2>/dev/null; echo; echo "cavactl=$(command -v cavactl)"; echo "running=$(wlrctl toplevel find app_id:cava-transparent >/dev/null 2>&1 && echo 1)"; echo "layer=$(cat ' .. LAYER_FILE .. ' 2>/dev/null)"; echo "cavawidth=$(wlr-randr --json 2>/dev/null | jq -r \'[.[] | select(.enabled)][0] | (.modes[] | select(.current)) as $m | (if (.transform | tostring | test("90|270")) then $m.height else $m.width end) as $w | ($w / .scale * 0.6 | floor)\' 2>/dev/null)"; echo "follow_flip=$(sed -n \'s/^flip=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "follow_style=$(sed -n \'s/^style=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "--theme"; cat "$HOME/.config/cava/themes/noctalia" 2>/dev/null' }, function(result)
     local out = result.stdout or ""
     local cfgText, themeText = string.match(out, "^(.-)\n%-%-theme\n(.*)$")
     cfg = parse(cfgText or out)
@@ -227,6 +227,10 @@ local function writeGradient(colors)
     table.insert(exprs, string.format("-e \"s|^[ ;]*gradient_color_%d .*|gradient_color_%d = '%s'|\"", i, i, c))
   end
   table.insert(exprs, string.format("-e 's|^[ ;]*gradient_count .*|gradient_count = %d|'", #colors))
+  -- cava uses every gradient_color line that is active, whatever gradient_count says.
+  for i = #colors + 1, MAX_COLORS do
+    table.insert(exprs, string.format("-e 's|^[ ]*(gradient_color_%d .*)|; \\1|'", i))
+  end
   local cmd = 'sed -i -E --follow-symlinks ' .. table.concat(exprs, " ") .. ' "$HOME/.config/cava/config"; pkill -x -USR1 cava; true'
   noctalia.runAsync({ "sh", "-c", cmd }, function()
     writing = false
@@ -250,7 +254,7 @@ local function gradientEditor()
       render()
     end }))
   end
-  local rows = { ui.label({ text = "Select a color, then Pick or Screen. " .. #colors .. " of " .. MAX_COLORS .. " colors, bottom to top.", fontSize = 12 }) }
+  local rows = { ui.label({ text = "Select a color, then Pick, Screen or Remove. " .. #colors .. " of " .. MAX_COLORS .. " colors, bottom to top.", fontSize = 12 }) }
   for i = 1, #boxes, 4 do
     table.insert(rows, ui.row({ key = "gr-" .. i, gap = 6, align = "center" }, { table.unpack(boxes, i, math.min(i + 3, #boxes)) }))
   end
@@ -283,7 +287,8 @@ local function gradientEditor()
   end
   if #colors > 2 then
     table.insert(btns, ui.button({ key = "g-del", text = "- Remove", variant = "outline", controlSize = "sm", onClick = function()
-      local new = { table.unpack(colors, 1, #colors - 1) }
+      local new = { table.unpack(colors) }
+      table.remove(new, selected)
       writeGradient(new)
     end }))
   end
@@ -311,12 +316,9 @@ local function setFollow(on)
   followError = nil
   render()
   local cfgFile = '"$HOME/.config/cava/config"'
-  local palette = '"$HOME/.cache/mabox-noctalia-ce/cava-palette"'
   local cmd
   if on then
-    -- Noctalia renders the palette on every wallpaper change, so it normally exists; only wait for it on a first run.
-    cmd = '[ -f ' .. palette .. ' ] || { noctalia msg templates-apply; for i in 1 2 3 4 5 6; do [ -f ' .. palette .. ' ] && break; sleep 0.5; done; }; '
-      .. 'mb-cava-theme --force && sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|theme = \'noctalia\'|" ' .. cfgFile .. ' && mb-cava-theme'
+    cmd = 'mb-cava-theme --force && sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|theme = \'noctalia\'|" ' .. cfgFile .. ' && mb-cava-theme'
   else
     -- Back to the manual gradient: gradient_count must match the colors that are defined.
     cmd = 'sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|; theme = \'none\'|" ' .. cfgFile .. '; '
@@ -326,13 +328,13 @@ local function setFollow(on)
   noctalia.runAsync({ "sh", "-c", cmd }, function(result)
     writing = false
     if on and result.exitCode ~= 0 then
-      followError = "Could not build the colors. Is pastel installed?"
+      followError = "Could not read colors from the wallpaper."
     end
     load()
   end)
 end
 
--- The pair and style of the followed colors live in cava-follow; mb-cava-theme rebuilds the theme from them.
+-- The style and direction of the followed colors live in cava-follow; mb-cava-theme rebuilds the theme from them.
 local function setFollowOption(key, value)
   if writing then
     return
@@ -346,24 +348,21 @@ local function setFollowOption(key, value)
 end
 
 local function followOptions(rows)
-  local pair = cfg.follow_pair or ""
-  if pair ~= "ps" and pair ~= "st" then
-    pair = "pt"
-  end
   local style = cfg.follow_style or ""
-  if style ~= "soft" and style ~= "palette" then
-    style = "vivid"
+  if style ~= "mono" and style ~= "full" then
+    style = "duo"
   end
-  local function choice(key, current, value, name, tip)
-    local on = current == value
-    return ui.button({ key = "f-" .. key .. value, text = (on and "✓ " or "") .. name, variant = on and "primary" or "outline", controlSize = "sm", flexGrow = 1, tooltip = tip, onClick = function()
-      setFollowOption(key, value)
+  local function choice(value, name, tip)
+    local on = style == value
+    return ui.button({ key = "f-style" .. value, text = (on and "✓ " or "") .. name, variant = on and "primary" or "outline", controlSize = "sm", flexGrow = 1, tooltip = tip, onClick = function()
+      setFollowOption("style", value)
     end })
   end
-  table.insert(rows, ui.label({ text = "Colors", fontSize = 11, color = "on_surface_variant" }))
-  table.insert(rows, ui.row({ gap = 6 }, { choice("pair", pair, "pt", "Pri + Ter", "Primary and tertiary"), choice("pair", pair, "ps", "Pri + Sec", "Primary and secondary"), choice("pair", pair, "st", "Sec + Ter", "Secondary and tertiary") }))
-  table.insert(rows, ui.label({ text = "Style", fontSize = 11, color = "on_surface_variant" }))
-  table.insert(rows, ui.row({ gap = 6 }, { choice("style", style, "vivid", "Vivid"), choice("style", style, "soft", "Soft"), choice("style", style, "palette", "Palette") }))
+  table.insert(rows, ui.row({ gap = 6 }, { choice("mono", "Mono", "One wallpaper color; Reverse picks the other"), choice("duo", "Duo", "The two main wallpaper colors"), choice("full", "Full", "Up to 8 wallpaper colors, dark to light") }))
+  local flipped = cfg.follow_flip == "1"
+  table.insert(rows, ui.button({ key = "f-flip", text = (flipped and "✓ " or "") .. "Reverse", variant = flipped and "primary" or "outline", controlSize = "sm", onClick = function()
+    setFollowOption("flip", flipped and "0" or "1")
+  end }))
 end
 
 local function colorCard()
@@ -384,7 +383,7 @@ local function colorCard()
     table.insert(rows, ui.label({ text = followError or colorNote, fontSize = 11, color = "primary" }))
   end
   if following then
-    table.insert(rows, ui.label({ text = "The bars use 2 colors from the Noctalia palette and change with the wallpaper.", fontSize = 11, color = "on_surface_variant" }))
+    table.insert(rows, ui.label({ text = "The bar colors are taken from the wallpaper and change with it.", fontSize = 11, color = "on_surface_variant" }))
     followOptions(rows)
     return ui.column(card("color"), rows)
   end
