@@ -97,7 +97,7 @@ render = function()
   local top = ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
     logo(),
     ui.label({ text = diff and ("Diff: " .. diff.name) or "Reset configs", flexGrow = 1 }),
-    kbtn("back", 1, 1, { glyph = diff and "arrow-left" or "refresh", variant = "ghost", controlSize = "sm", tooltip = diff and "Back" or "Refresh", onClick = function()
+    kbtn("back", 1, 1, { glyph = diff and "arrow-left" or "refresh", variant = "outline", controlSize = "sm", tooltip = diff and "Back" or "Refresh", onClick = function()
       if diff then
         kbd.clear()
       end

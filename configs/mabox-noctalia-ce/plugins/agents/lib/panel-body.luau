@@ -281,7 +281,7 @@ function render()
       ui.label({ text = hotkey("mabox/agents:main"), color = "outline_variant", flexGrow = 1 }),
       chip("Sessions", tab == "sessions", function() tab = "sessions" render() end),
       chip("New session", tab == "new", function() tab = "new" render() end),
-      ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = load }),
+      ui.button({ glyph = "refresh", variant = "outline", controlSize = "sm", tooltip = "Reload", onClick = load }),
       ui.button({ glyph = "settings", variant = showSettings and "primary" or "outline", controlSize = "sm", tooltip = "Terminal", onClick = function() showSettings = not showSettings render() end }),
       ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),

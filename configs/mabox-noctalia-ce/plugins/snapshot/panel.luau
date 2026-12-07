@@ -779,12 +779,12 @@ render = function()
       ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Exclude list", flexGrow = 1 }),
-        ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Read the files again", onClick = function()
+        ui.button({ glyph = "refresh", variant = "outline", controlSize = "sm", tooltip = "Read the files again", onClick = function()
           exNote = nil
           loadExcludes()
           render()
         end }),
-        ui.button({ glyph = "arrow-left", variant = "ghost", controlSize = "sm", tooltip = "Back", onClick = function()
+        ui.button({ glyph = "arrow-left", variant = "outline", controlSize = "sm", tooltip = "Back", onClick = function()
           excl = false
           for k in pairs(exConfirm) do
             exConfirm[k] = nil
@@ -802,11 +802,11 @@ render = function()
       ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "ISOs", flexGrow = 1 }),
-        outdir and ui.button({ glyph = "folder", variant = "ghost", controlSize = "sm", tooltip = "Open the ISO folder", onClick = function()
+        outdir and ui.button({ glyph = "folder", variant = "outline", controlSize = "sm", tooltip = "Open the ISO folder", onClick = function()
           noctalia.runAsync({ "setsid", "-f", "xdg-open", outdir })
           panel.close()
         end }) or nil,
-        ui.button({ glyph = "arrow-left", variant = "ghost", controlSize = "sm", tooltip = "Back", onClick = function()
+        ui.button({ glyph = "arrow-left", variant = "outline", controlSize = "sm", tooltip = "Back", onClick = function()
           usb = false
           doomed = nil
           render()
@@ -819,7 +819,7 @@ render = function()
   end
   local nav
   if explain then
-    nav = ui.button({ glyph = "arrow-left", variant = "ghost", controlSize = "sm", tooltip = "Back", onClick = function()
+    nav = ui.button({ glyph = "arrow-left", variant = "outline", controlSize = "sm", tooltip = "Back", onClick = function()
       explain = nil
       armed = nil
       render()

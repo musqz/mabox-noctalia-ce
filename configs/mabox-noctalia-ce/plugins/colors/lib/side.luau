@@ -115,7 +115,7 @@ function M.panelButton(plugin, panelId)
   return ui.button({
     key = "to-panel",
     glyph = "layout-navbar",
-    variant = "ghost",
+    variant = "outline",
     controlSize = "sm",
     tooltip = "Open as the top panel and close this window",
     onClick = function() M.toPanel(plugin, panelId) end,
@@ -145,7 +145,7 @@ function M.dockButton(plugin, pinned, rerender)
   local on = M.docked(plugin)
   return ui.button({
     glyph = "layout-sidebar",
-    variant = on and "primary" or "ghost",
+    variant = on and "primary" or "outline",
     controlSize = "sm",
     tooltip = on and "Float" or "Dock (reserve the space)",
     onClick = function()
