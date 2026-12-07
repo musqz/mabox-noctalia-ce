@@ -2,12 +2,13 @@
 -- Sys-info-graph options that Noctalia's widget window cannot offer: a font chooser and the parts in columns.
 local M = {}
 
+-- Each group lists its rows of chips.
 local GROUPS = {
-  { "System", { { "system", "System" }, { "packages", "Packages" }, { "time", "Time" } } },
-  { "Hardware", { { "processor", "Processor" }, { "gpu", "GPU" }, { "memory", "Memory" }, { "processes", "Processes" } } },
-  { "Network & disks", { { "network", "Network" }, { "diskio", "Disk I/O" }, { "filesystem", "Filesystem" } } },
+  { "System", { { { "system", "System" }, { "packages", "Packages" }, { "time", "Time" } } } },
+  { "Hardware", { { { "processor", "Processor" }, { "gpu", "GPU" } }, { { "memory", "Memory" }, { "processes", "Processes" } } } },
+  { "Network & disks", { { { "network", "Network" }, { "diskio", "Disk I/O" }, { "filesystem", "Filesystem" } } } },
 }
-local THREADS = { "threads", "CPU thread bars" }
+local THREADS = { "threads", "CPU threads" }
 
 local open = false
 local note = nil
@@ -53,16 +54,14 @@ local function write(kind, key, value, toml, render)
   render()
 end
 
-local function switch(key, title, on, onChange)
-  return ui.row({ key = "sg-" .. key, gap = 8, align = "center" }, {
-    ui.toggle({ key = "sg-t-" .. key .. (on and "1" or "0"), checked = on, onChange = onChange }),
-    ui.label({ text = title, color = "on_surface" }),
-  })
+-- Filled is on, outlined is off. The state is in the key: a reused button keeps its old border.
+local function chip(key, title, on, onClick, tooltip)
+  return ui.button({ key = "sg-c-" .. key .. (on and "1" or "0"), text = title, variant = on and "primary" or "outline", controlSize = "sm", flexGrow = 1, tooltip = tooltip, onClick = onClick })
 end
 
 local function partSwitch(kind, hidden, part, render)
   local key, title = part[1], part[2]
-  return switch(key, title, not hidden[key], function()
+  return chip(key, title, not hidden[key], function()
     hidden[key] = (not hidden[key]) or nil
     local words = {}
     for word in pairs(hidden) do
@@ -105,28 +104,26 @@ function M.rows(kind, render, pinned)
   for word in string.gmatch(current(kind, "hide", unquote(kind.settings.hide)), "%a+") do
     hidden[word] = true
   end
-  local columns = {}
-  for _, group in ipairs(GROUPS) do
-    local items = { heading(group[1]) }
-    for _, part in ipairs(group[2]) do
-      table.insert(items, partSwitch(kind, hidden, part, render))
-    end
-    table.insert(columns, ui.column({ key = "sg-g-" .. group[1], gap = 6, flexGrow = 1 }, items))
-  end
   local private = current(kind, "private", kind.settings.private == "true")
-  local card = {
-    fontRow(kind, pinned),
-    ui.separator({ color = "outline_variant" }),
-    ui.row({ key = "sg-parts", gap = 12 }, columns),
-    ui.separator({ color = "outline_variant" }),
-    heading("View"),
-    ui.row({ key = "sg-view", gap = 24 }, {
-      partSwitch(kind, hidden, THREADS, render),
-      switch("private", "Private network info", private, function()
-        write(kind, "private", not private, tostring(not private), render)
-      end),
-    }),
-  }
+  local card = { fontRow(kind, pinned), ui.separator({ color = "outline_variant" }) }
+  for _, group in ipairs(GROUPS) do
+    table.insert(card, heading(group[1]))
+    for i, parts in ipairs(group[2]) do
+      local chips = {}
+      for _, part in ipairs(parts) do
+        table.insert(chips, partSwitch(kind, hidden, part, render))
+      end
+      table.insert(card, ui.row({ key = "sg-r-" .. group[1] .. i, gap = 6 }, chips))
+    end
+  end
+  table.insert(card, ui.separator({ color = "outline_variant" }))
+  table.insert(card, heading("View"))
+  table.insert(card, ui.row({ key = "sg-view", gap = 6 }, {
+    partSwitch(kind, hidden, THREADS, render),
+    chip("private", "Private info", private, function()
+      write(kind, "private", not private, tostring(not private), render)
+    end, "Show IP, MAC and DNS addresses in the Network part"),
+  }))
   if note then
     table.insert(card, ui.label({ text = note, color = "error", fontSize = 12 }))
   end
