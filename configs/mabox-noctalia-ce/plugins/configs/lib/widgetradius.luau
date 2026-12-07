@@ -2,8 +2,10 @@
 -- Corner radius of the Mabox desktop widgets that declare the "radius" setting: all together or one kind at a time.
 local M = {}
 
-local TYPES = { ["mabox/info:info"] = "Info", ["mabox/sysinfo:sysinfo"] = "Sysinfo", ["mabox/todo:today"] = "Todo today" }
-local ORDER = { "Info", "Sysinfo", "Todo today" }
+local sysgraph = require("./sysgraph.luau")
+
+local TYPES = { ["mabox/info:info"] = "Info", ["mabox/sysinfo:sysinfo"] = "Sysinfo", ["mabox/sys-info-graph:sys-info-graph"] = "Sys-info-graph", ["mabox/todo:today"] = "Todo today" }
+local ORDER = { "Info", "Sysinfo", "Sys-info-graph", "Todo today" }
 local STEPS = { 0, 4, 8, 12, 16, 24, 32 }
 local DEFAULT = 8
 
@@ -27,7 +29,7 @@ local function widgets()
       local wid, tail = string.match(header, "^desktop_widgets%.widget%.([%w%-_]+)(.*)$")
       id, inSettings = wid, tail == ".settings"
       if id and tail == "" and not byId[id] then
-        byId[id] = { id = id, radius = DEFAULT }
+        byId[id] = { id = id, radius = DEFAULT, settings = {} }
         table.insert(order, byId[id])
       end
     elseif id and byId[id] then
@@ -38,6 +40,10 @@ local function widgets()
           w.kind = TYPES[t]
         end
       else
+        local key, value = string.match(line, "^%s*([%w_]+)%s*=%s*(.-)%s*$")
+        if key then
+          w.settings[key] = value
+        end
         local r = tonumber(string.match(line, "^%s*radius%s*=%s*([%d%.]+)"))
         if r then
           w.radius = r
@@ -50,7 +56,7 @@ local function widgets()
     if w.kind then
       local k = kinds[w.kind]
       if not k then
-        k = { ids = {}, radius = w.radius, mixed = false }
+        k = { ids = {}, radius = w.radius, mixed = false, settings = w.settings }
         kinds[w.kind] = k
       end
       if math.abs(k.radius - w.radius) > 0.01 then
@@ -116,6 +122,10 @@ local function editButton(pinned)
   end })
 end
 
+function M.changed()
+  return sysgraph.changed()
+end
+
 function M.rows(render, pinned)
   local kinds = widgets()
   local rows = { editButton(pinned) }
@@ -132,6 +142,11 @@ function M.rows(render, pinned)
   if #present == 0 then
     table.insert(rows, ui.label({ text = "No Mabox desktop widget is placed.", color = "on_surface_variant", fontSize = 12 }))
     return rows
+  end
+  if kinds["Sys-info-graph"] then
+    for _, r in ipairs(sysgraph.rows(kinds["Sys-info-graph"], render, pinned)) do
+      table.insert(rows, r)
+    end
   end
   table.insert(rows, ui.button({ key = "wr-fold", text = "Corner radius", glyph = open and "chevron-down" or "chevron-right", variant = "outline", controlSize = "sm", contentAlign = "start", tooltip = "Corner radius of the widget cards", onClick = function()
     open = not open

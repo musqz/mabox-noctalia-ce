@@ -1,0 +1,32 @@
+{
+  "settings": {
+    "font": {
+      "label": "Font name",
+      "description": "Font family of the widget, for example JetBrains Mono. Empty uses the shell font. Configs, Widgets has a font chooser."
+    },
+    "size": {
+      "label": "Text size",
+      "description": "Text size in percent. The global Text size of the shell does not change this widget."
+    },
+    "width": {
+      "label": "Width",
+      "description": "Width of the widget card in pixels."
+    },
+    "radius": {
+      "label": "Corner radius",
+      "description": "Corner radius of the widget card in pixels. The background rectangle of the editor has its own radius."
+    },
+    "hide": {
+      "label": "Hidden parts",
+      "description": "Parts to leave out: system packages time processor threads gpu memory processes network diskio filesystem. Configs, Widgets has a switch for each."
+    },
+    "disks": {
+      "label": "Disks for Disk I/O",
+      "description": "Empty shows the system disk. Use all, or names such as sda nvme0n1."
+    },
+    "private": {
+      "label": "Private network info",
+      "description": "Show IP, MAC and DNS addresses and the Wi-Fi name. Leave off before sharing a screenshot."
+    }
+  }
+}
