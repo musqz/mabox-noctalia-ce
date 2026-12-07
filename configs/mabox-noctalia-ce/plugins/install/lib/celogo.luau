@@ -17,7 +17,8 @@ local function logo()
   if not (body and body ~= "" and dir) then
     return FALLBACK
   end
-  if body ~= logoBody then
+  -- another entry of the plugin shares the folder and may have removed this copy
+  if body ~= logoBody or not noctalia.fileExists(logoFile) then
     local sum = 0
     for i = 1, #body do
       sum = (sum * 31 + string.byte(body, i)) % 4294967291
