@@ -537,7 +537,7 @@ end
 render = function()
   kbd.begin()
   kr = 1
-  local swapBtn = pinned and kbtn("swap", 1, 1, { glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("capture", pinned) end }) or ui.spacer({ width = 0 })
+  local swapBtn = pinned and kbtn("swap", 1, 1, { glyph = "arrows-left-right", variant = "outline", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("capture", pinned) end }) or ui.spacer({ width = 0 })
   local gearBtn = kbtn("gear", 1, 2, { glyph = showSettings and "arrow-left" or "settings", variant = showSettings and "primary" or "outline", controlSize = "sm", tooltip = showSettings and "Back to the buttons" or "Settings: output folders", onClick = function()
       showSettings = not showSettings
       kbd.clear()

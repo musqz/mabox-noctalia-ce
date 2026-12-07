@@ -63,8 +63,8 @@ local function listView()
   end
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12, height = 460 }, {
     ui.row({ gap = 6, align = "center" }, {
-      ui.button({ glyph = "arrow-left", variant = "ghost", controlSize = "sm", tooltip = "Back", onClick = function() view = "main" render() end }),
-      ui.label({ text = "Pending updates", fontSize = 14 }),
+      ui.label({ text = "Pending updates", fontSize = 14, flexGrow = 1 }),
+      ui.button({ glyph = "arrow-left", variant = "outline", controlSize = "sm", tooltip = "Back", onClick = function() view = "main" render() end }),
     }),
     ui.scroll({ flexGrow = 1, gap = 6, key = "list" }, rows),
   }))
@@ -99,8 +99,8 @@ end
 local function infoView()
   local cards = {
     ui.row({ gap = 6, align = "center" }, {
-      ui.button({ glyph = "arrow-left", variant = "ghost", controlSize = "sm", tooltip = "Back", onClick = function() view = "main" render() end }),
-      ui.label({ text = "Update checker", fontSize = 14 }),
+      ui.label({ text = "Update checker", fontSize = 14, flexGrow = 1 }),
+      ui.button({ glyph = "arrow-left", variant = "outline", controlSize = "sm", tooltip = "Back", onClick = function() view = "main" render() end }),
     }),
   }
   local sections = { table.unpack(INFO) }
@@ -146,8 +146,8 @@ render = function()
   end
   local head = {
     ui.label({ text = checking and "Checking for updates" or (total > 0 and (total .. " updates") or "System up to date"), fontSize = 14, flexGrow = 1 }),
-    ui.button({ glyph = "help-circle", variant = "ghost", controlSize = "sm", tooltip = "About the update checker", onClick = function() view = "info" render() end }),
-    ui.button({ glyph = "info-circle", variant = "ghost", controlSize = "sm", tooltip = "System info and fixes " .. hotkey("mabox/system:system"), onClick = function()
+    ui.button({ glyph = "help-circle", variant = "outline", controlSize = "sm", tooltip = "About the update checker", onClick = function() view = "info" render() end }),
+    ui.button({ glyph = "info-circle", variant = "outline", controlSize = "sm", tooltip = "System info and fixes " .. hotkey("mabox/system:system"), onClick = function()
       panel.close()
       noctalia.runAsync({ "noctalia", "msg", "panel-toggle", "mabox/system:system" })
     end }),

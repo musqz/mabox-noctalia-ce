@@ -1494,15 +1494,15 @@ end
 
 render = function()
   local head
-  local editButton = ui.button({ key = "edit", glyph = "adjustments", variant = editing and "primary" or "ghost", controlSize = "sm", tooltip = "Show, hide and move the cards", onClick = function()
+  local editButton = ui.button({ key = "edit", glyph = "adjustments", variant = editing and "primary" or "outline", controlSize = "sm", tooltip = "Show, hide and move the cards", onClick = function()
     editing = not editing
     render()
   end })
-  local usageButton = ui.button({ key = "usage", glyph = "chart-treemap", variant = "ghost", controlSize = "sm", tooltip = "Disk usage (QDirStat)", onClick = function()
+  local usageButton = ui.button({ key = "usage", glyph = "chart-treemap", variant = "outline", controlSize = "sm", tooltip = "Disk usage (QDirStat)", onClick = function()
     noctalia.runAsync({ "qdirstat", HOME or "/" })
     done()
   end })
-  local collapseButton = ui.button({ key = "collapse", glyph = "chevrons-up", variant = "ghost", controlSize = "sm", tooltip = "Close open folders, then fold all cards, then unfold them", onClick = function()
+  local collapseButton = ui.button({ key = "collapse", glyph = "chevrons-up", variant = "outline", controlSize = "sm", tooltip = "Close open folders, then fold all cards, then unfold them", onClick = function()
     if next(expanded) ~= nil then
       expanded = {}
       opened = {}
@@ -1535,14 +1535,14 @@ render = function()
       }),
       ui.column({ gap = 8, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       ui.row({ gap = 6, align = "center" }, {
-        ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = reload }),
+        ui.spacer({ flexGrow = 1 }),
+        ui.button({ glyph = "refresh", variant = "outline", controlSize = "sm", tooltip = "Reload", onClick = reload }),
         editButton,
         collapseButton,
         usageButton,
-        ui.spacer({ flexGrow = 1 }),
         pinSide.dockButton("places", pinned, render),
         pinSide.panelButton("places", "main"),
-        ui.button({ glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("places", pinned) end }),
+        ui.button({ glyph = "arrows-left-right", variant = "outline", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("places", pinned) end }),
       }),
       searchRow(),
       treeSearchRow(),
@@ -1558,7 +1558,7 @@ render = function()
         editButton,
         collapseButton,
         usageButton,
-        ui.button({ glyph = "refresh", variant = "ghost", controlSize = "sm", tooltip = "Reload", onClick = reload }),
+        ui.button({ glyph = "refresh", variant = "outline", controlSize = "sm", tooltip = "Reload", onClick = reload }),
         ui.button({ glyph = "pin", variant = "outline", controlSize = "sm", tooltip = "Pin window", onClick = function()
           panel.close()
           pinSide.toggle("places")

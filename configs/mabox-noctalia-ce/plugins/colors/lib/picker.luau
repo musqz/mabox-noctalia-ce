@@ -634,9 +634,9 @@ render = function()
       }),
       ui.row({ gap = 6, align = "center" }, {
         ring("pick", ui.button({ glyph = "color-picker", text = "Pick", variant = "primary", controlSize = "sm", tooltip = "Pick from screen", onClick = pickFromScreen })),
-        ring("select", ui.button({ glyph = "palette", text = "Select", variant = "ghost", controlSize = "sm", tooltip = "Add from selector", onClick = addFromSelector })),
+        ring("select", ui.button({ glyph = "palette", text = "Select", variant = "outline", controlSize = "sm", tooltip = "Add from selector", onClick = addFromSelector })),
         ui.spacer({ flexGrow = 1 }),
-        pinned and ui.button({ key = "swap", glyph = "arrows-left-right", variant = "ghost", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("colors", pinned) end }) or ui.spacer({ width = 0 }),
+        pinned and ui.button({ key = "swap", glyph = "arrows-left-right", variant = "outline", controlSize = "sm", tooltip = "Move to the other side", onClick = function() pinSide.swap("colors", pinned) end }) or ui.spacer({ width = 0 }),
         pinSide.dockButton("colors", pinned, render),
       }),
       ui.row({ gap = 6, align = "start" }, {
