@@ -36,16 +36,17 @@ else
   lo=${base[-2]} hi=${base[-1]}
 fi
 
-# tone COLOR LIGHTNESS: the palette colors are close pastels, so vivid boosts the saturation and sets the lightness.
+# tone COLOR VIVID_LIGHTNESS SOFT_LIGHTNESS: the palette colors are close pastels (often two alike),
+# so vivid and soft set their own lightness to keep the styles and the two ends apart.
 tone() {
   case $style in
     palette) pastel color "$1" | pastel format hex ;;
-    soft) pastel color "$1" | pastel desaturate 0.15 | pastel set hsl-lightness "$2" | pastel format hex ;;
+    soft) pastel color "$1" | pastel desaturate 0.5 | pastel set hsl-lightness "$3" | pastel format hex ;;
     *) pastel color "$1" | pastel saturate 0.3 | pastel set hsl-lightness "$2" | pastel format hex ;;
   esac
 }
-bottom=$(tone "$lo" 0.55) || die "pastel failed"
-top=$(tone "$hi" 0.75) || die "pastel failed"
+bottom=$(tone "$lo" 0.38 0.62) || die "pastel failed"
+top=$(tone "$hi" 0.70 0.85) || die "pastel failed"
 [[ $bottom =~ ^#[0-9a-fA-F]{6}$ && $top =~ ^#[0-9a-fA-F]{6}$ ]] || die "pastel failed"
 
 mkdir -p "$(dirname "$theme")"
