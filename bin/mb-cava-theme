@@ -19,7 +19,7 @@ command -v pastel >/dev/null || die "pastel is not installed"
 mapfile -t base < <(grep -E '^#[0-9a-fA-F]{6}$' "$palette")
 ((${#base[@]} >= 2)) || die "no colors in $palette"
 
-# The panel writes style (blend, mono, contrast, rainbow) and flip (0, 1) to cava-follow.
+# The panel writes style (blend, mono, rainbow) and flip (0, 1) to cava-follow.
 opts=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/cava-follow
 style=$(sed -n 's/^style=//p' "$opts" 2>/dev/null | tail -1)
 flip=$(sed -n 's/^flip=//p' "$opts" 2>/dev/null | tail -1)
@@ -44,7 +44,6 @@ full() { tone "$1" "rotate $3" "set hsl-saturation 0.95" "set hsl-lightness $2";
 # Colors from bottom to top.
 case $style in
   mono) stops=("$(light "$pri" 0.18)" "$(light "$pri" 0.5)" "$(light "$pri" 0.92)") ;;
-  contrast) stops=("$(full "$pri" 0.5 0)" "$(full "$pri" 0.65 180)") ;;
   rainbow)
     stops=()
     for deg in 0 60 120 180 240 300; do stops+=("$(full "$pri" 0.6 "$deg")"); done
