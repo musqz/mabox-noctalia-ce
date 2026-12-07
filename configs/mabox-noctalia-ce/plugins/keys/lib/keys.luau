@@ -16,9 +16,9 @@ return function(wide, stay)
   local profiles = {}
   local profile = ""
   local appBinds = {}
-  local appLines = nil -- every application key as { raw, lower } lines, read when a search starts
-  local appLoading = false
-  local appGen = 0
+  local found = nil -- application keys matching the search, as { q, list }
+  local MAX_RESULTS = 60 -- more rows than this exceed a callback's CPU budget
+  local truncated = false
   local query = ""
   local failed = false
   local searchNonce = 0
@@ -95,27 +95,17 @@ return function(wide, stay)
   end
 
   -- A search outside an application profile looks through every application too.
-  local function loadAllApps()
-    if appLines or appLoading then
-      return
-    end
-    appLoading = true
-    local gen = appGen
-    noctalia.runAsync({ "mb-keys", "apps", "--tsv" }, function(result)
-      appLoading = false
-      if gen ~= appGen or result.exitCode ~= 0 then
+  -- grep filters: matching every key in Luau exceeds a callback's CPU budget.
+  local function searchApps(q)
+    -- "ctrl shift" also matches the Ctrl+Shift of the list
+    noctalia.runAsync({ "sh", "-c", 'mb-keys apps --tsv | grep -iF -e "$1" -e "$2" | head -n "$3"', "sh", q, (string.gsub(q, " ", "+")), tostring(MAX_RESULTS + 1) }, function(result)
+      if q ~= string.lower(noctalia.string.trim(query)) then
         return
       end
-      -- hay holds the fields the search matches, like matches() does for the rc.xml binds
-      local raw, hay = {}, {}
-      for l in string.gmatch(result.stdout or "", "[^\n]+") do
-        local spec, mods, key, group, desc = string.match(l, "^([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t[^\t]*\t([^\t]*)")
-        if spec then
-          table.insert(raw, l)
-          table.insert(hay, string.lower(spec .. " " .. string.gsub(mods, "%+", " ") .. " " .. key .. " " .. group .. " " .. desc))
-        end
+      found = { q = q, list = parseLines(result.stdout or "") }
+      for _, b in ipairs(found.list) do
+        b.app = true
       end
-      appLines = { raw = raw, hay = hay }
       render()
     end)
   end
@@ -155,28 +145,28 @@ return function(wide, stay)
     local p = activeProfile()
     if p and p.app then
       source = appBinds[p.app] or {}
-    elseif q ~= "" and appLines then
-      local found = {}
-      for i, h in ipairs(appLines.hay) do
-        if string.find(h, q, 1, true) then
-          table.insert(found, appLines.raw[i])
-          if #found >= 300 then
-            break
-          end
-        end
-      end
+    elseif q ~= "" and found and found.q == q then
       source = {}
       for _, b in ipairs(binds) do
         table.insert(source, b)
       end
-      for _, b in ipairs(parseLines(table.concat(found, "\n"))) do
+      for _, b in ipairs(found.list) do
         table.insert(source, b)
       end
     end
+    local count = 0
+    truncated = false
     for _, b in ipairs(source) do
       local show
       if q ~= "" then
-        show = matches(b, q)
+        -- found.list is already filtered by grep
+        show = b.app or matches(b, q)
+        if show and count >= MAX_RESULTS then
+          truncated = true
+          show = false
+        elseif show then
+          count += 1
+        end
       elseif p and p.app then
         show = true
       else
@@ -349,7 +339,11 @@ return function(wide, stay)
     for i = 1, columns do
       table.insert(out, ui.column({ gap = 8, flexGrow = 1, flexBasis = 0 }, cols[i]))
     end
-    return { ui.row({ gap = 8, align = "start" }, out) }
+    local list = { ui.row({ gap = 8, align = "start" }, out) }
+    if truncated then
+      table.insert(list, ui.label({ text = "More matches, type more to narrow down", fontSize = 11, color = "on_surface_variant" }))
+    end
+    return list
   end
 
   local function sidebar(searching)
@@ -410,7 +404,7 @@ return function(wide, stay)
             query = text
             local p = activeProfile()
             if noctalia.string.trim(text) ~= "" and not (p and p.app) then
-              loadAllApps()
+              searchApps(string.lower(noctalia.string.trim(text)))
             end
             render()
           end,
@@ -455,8 +449,7 @@ return function(wide, stay)
     failed = false
     binds = {}
     appBinds = {}
-    appLines = nil
-    appGen += 1
+    found = nil
     render()
     noctalia.runAsync({ "mb-keys", "profiles", "--tsv" }, function(result)
       if result.exitCode == 0 then
