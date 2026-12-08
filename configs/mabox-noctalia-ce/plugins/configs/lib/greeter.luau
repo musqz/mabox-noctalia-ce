@@ -84,7 +84,14 @@ local function on(t)
   return v == "true"
 end
 
-local PICK = [[yad --file --center --width=1000 --height=650 --title="Greeter wallpaper" --file-filter="Images | *.jpg *.jpeg *.png *.webp *.jxl" --separator="\n" --filename="$HOME/Pictures/"]]
+-- Runs detached (runAsync with a callback is killed after a while), so the shell writes the choice itself.
+local PICK = [[p=$(yad --file --center --width=1000 --height=650 --title="Greeter wallpaper" --file-filter="Images | *.jpg *.jpeg *.png *.webp *.jxl *.avif" --separator="\n" --filename="$HOME/Pictures/")
+case $p in
+  "") ;;
+  *[\"\\]*) notify-send Greeter "Pick an image without quotes or backslashes in its path" ;;
+  *) mkdir -p "${1%/*}"
+     { grep -v '^wallpaper\.file ' "$1" 2>/dev/null; printf 'wallpaper.file = "%s"\n' "$p"; } > "$1.tmp" && mv "$1.tmp" "$1" ;;
+esac]]
 local SYNC = [[if out=$(noctalia msg greeter-sync 2>&1); then
   notify-send Greeter "Synced wallpaper, colours and monitor layout"
 else
@@ -94,21 +101,28 @@ fi]]
 local function wallpaper()
   local v = vals["wallpaper.file"]
   if not v or v == "unset" then
-    return v == "unset" and "Synced" or "Unchanged"
+    return v == "unset" and "Synced wallpaper" or "Wallpaper unchanged"
   end
   return string.match(v, '([^/]*)"?$'):gsub('"$', "")
 end
 
-local function pickWallpaper(render)
-  noctalia.runAsync({ "sh", "-c", PICK }, function(r)
-    local p = string.match(r.stdout or "", "^([^\n]+)")
-    if p and string.find(p, '["\\]') then
-      noctalia.notify("Greeter", "Pick an image without quotes or backslashes in its path")
-    elseif p then
-      set("wallpaper.file", '"' .. p .. '"')
+local function waitPicker(render)
+  noctalia.runAsync({ "sh", "-c", "sleep 2; pgrep -f 'Greeter wallpape[r]' >/dev/null && echo busy" }, function(r)
+    if string.find(r.stdout or "", "busy", 1, true) then
+      waitPicker(render)
+    else
       render()
     end
   end)
+end
+
+local function pickWallpaper(render, pinned)
+  if pinned then
+    noctalia.runAsync({ "setsid", "-f", "sh", "-c", PICK, "sh", CONF })
+    waitPicker(render)
+  else
+    noctalia.runAsync({ "setsid", "-f", "sh", "-c", PICK .. "\nnoctalia msg panel-close; noctalia msg panel-open mabox/configs:main", "sh", CONF })
+  end
 end
 
 local function monitor()
@@ -139,7 +153,7 @@ end
 
 -- The password prompt closes the panel, so Apply runs detached and the shell sends the notification.
 local APPLY = [[if out=$(mb-greeter apply 2>&1); then
-  notify-send Greeter "greeter.toml updated, applies at the next login"
+  notify-send Greeter "${out:-greeter.toml updated, applies at the next login}"
 else
   notify-send Greeter "Apply failed: $(printf '%s' "$out" | tail -n 1)"
 fi]]
@@ -148,7 +162,7 @@ local function apply()
   noctalia.runAsync({ "setsid", "-f", "sh", "-c", APPLY })
 end
 
-function M.rows(render)
+function M.rows(render, pinned)
   load()
   if not probed then
     probed = true
@@ -178,9 +192,8 @@ function M.rows(render)
     }))
   end
   table.insert(rows, ui.row({ gap = 8, align = "center" }, {
-    ui.label({ text = "Wallpaper", flexGrow = 1, tooltip = "Image for the login screen, copied to the greeter folder on Apply. Synced: follow Noctalia" }),
-    ui.label({ text = wallpaper(), width = 110, fontWeight = "bold", color = "primary" }),
-    ui.button({ key = "gr-wp-pick", glyph = "photo", variant = "ghost", controlSize = "sm", tooltip = "Choose an image", onClick = function() pickWallpaper(render) end }),
+    ui.label({ text = wallpaper(), flexGrow = 1, maxLines = 1, fontWeight = "bold", color = "primary", tooltip = "Image for the login screen, copied to the greeter folder on Apply (AVIF becomes PNG). Synced: follow Noctalia, Apply again after changing an AVIF wallpaper" }),
+    ui.button({ key = "gr-wp-pick", glyph = "photo", variant = "ghost", controlSize = "sm", tooltip = "Choose an image", onClick = function() pickWallpaper(render, pinned) end }),
     ui.button({ key = "gr-wp-sync", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Follow the Noctalia wallpaper again (Apply, then Sync)", onClick = function() set("wallpaper.file", "unset") render() end }),
   }))
   table.insert(rows, ui.row({ gap = 8, align = "center" }, {

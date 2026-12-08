@@ -1498,7 +1498,7 @@ render = function()
       }),
     }
     if grOpen then
-      for _, w in ipairs(greeter.rows(render)) do
+      for _, w in ipairs(greeter.rows(render, pinned)) do
         table.insert(grRows, w)
       end
     end

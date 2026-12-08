@@ -3,7 +3,10 @@
 # /var/lib/noctalia-greeter/greeter.toml (asks for the admin password).
 #   mb-greeter apply
 # conf lines: section.key = <toml value> (or unset to remove the key), e.g. clock.position = "top-left"
-# wallpaper.file = "<image>" copies the image next to greeter.toml and sets [appearance.wallpaper] path.
+# wallpaper.file = "<image>" copies the image next to greeter.toml and sets it for every monitor,
+# because the per-monitor wallpapers of a Noctalia Sync beat the single [appearance.wallpaper] path.
+# The greeter cannot read AVIF: an AVIF image becomes PNG, as does an AVIF desktop wallpaper
+# when wallpaper.file = unset (follow Noctalia). With no output.name, that one image covers all monitors.
 set -euo pipefail
 
 conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/greeter.conf
@@ -72,10 +75,14 @@ elif wp:
     os.chown(dest, *owner)
     want.setdefault("appearance.wallpaper", {})["path"] = '"' + dest + '"'
 
-try:
-    lines = open(target).read().split("\n")
-except FileNotFoundError:
-    lines = []
+def read_lines(path):
+    try:
+        with open(path) as f:
+            return f.read().split("\n")
+    except FileNotFoundError:
+        return []
+
+lines = read_lines(target)
 
 def section_range(name):
     start = None
@@ -86,6 +93,30 @@ def section_range(name):
         if h and h.group(1).strip() == name:
             start = i
     return (start, len(lines)) if start is not None else None
+
+connectors = set()
+for l in lines + read_lines(os.path.join(folder, "sync.toml")):
+    h = re.match(r'^\s*\[appearance\.wallpapers\.([A-Za-z0-9_-]+)\]\s*$', l)
+    if h:
+        connectors.add(h.group(1))
+name = want.get("output", {}).get("name", "unset").strip('"')
+if name != "unset":
+    connectors.add(name)
+
+mode = want.get("appearance.wallpaper", {}).get("fill_mode")
+for c in sorted(connectors):
+    sec = "appearance.wallpapers." + c
+    r = section_range(sec)
+    ours = r is not None and any("/wallpaper-ce." in l for l in lines[r[0]:r[1]])
+    if wp == "unset":
+        if ours:
+            want[sec] = {"path": "unset", "fill_mode": "unset"}
+    elif wp:
+        want[sec] = {"path": '"' + dest + '"'}
+        if mode:
+            want[sec]["fill_mode"] = mode
+    elif ours and mode:
+        want[sec] = {"fill_mode": mode}
 
 for sec, keys in want.items():
     for key, val in keys.items():
@@ -121,6 +152,28 @@ PY
 fi
 
 [[ ${1:-} == apply ]] || { echo "usage: mb-greeter apply" >&2; exit 1; }
-[[ -s $conf ]] || { echo "mb-greeter: nothing to apply ($conf is empty)" >&2; exit 1; }
 [[ -d /var/lib/noctalia-greeter ]] || { echo "mb-greeter: noctalia-greeter is not installed" >&2; exit 1; }
-pkexec "$(readlink -f "$0")" --root < "$conf"
+
+settings=
+[[ -f $conf ]] && settings=$(<"$conf")
+image=$(sed -n 's/^wallpaper\.file *= *"\(.*\)" *$/\1/p' <<<"$settings" | tail -n 1)
+chosen=$image
+if grep -q '^wallpaper\.file *= *unset *$' <<<"$settings"; then
+  monitor=$(sed -n 's/^output\.name *= *"\(.*\)" *$/\1/p' <<<"$settings" | tail -n 1)
+  current=$(noctalia msg wallpaper-get ${monitor:+"$monitor"} 2>/dev/null) || current=
+  [[ ${current,,} == *.avif ]] && image=$current
+fi
+if [[ ${image,,} == *.avif ]]; then
+  tmp=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/mb-greeter.XXXXXX")
+  trap 'rm -rf "$tmp"' EXIT
+  if magick "${image}[0]" -depth 8 "$tmp/wallpaper.png"; then
+    settings=$(sed '/^wallpaper\.file *=/d' <<<"$settings")
+    settings+=$'\n'"wallpaper.file = \"$tmp/wallpaper.png\""
+  elif [[ -n $chosen ]]; then
+    exit 1
+  else
+    echo "mb-greeter: could not convert the desktop wallpaper, other settings applied" >&2
+  fi
+fi
+[[ -n $settings ]] || { echo "mb-greeter: nothing to apply ($conf is empty)" >&2; exit 1; }
+pkexec "$(readlink -f "$0")" --root <<<"$settings"
