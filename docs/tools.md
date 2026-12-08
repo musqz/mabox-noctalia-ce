@@ -52,7 +52,7 @@ Panels, widgets and scripts that Noctalia CE adds. Keys: [keys.md](keys.md).
 | Tool | Key | Setup |
 |---|---|---|
 | **Sysinfo desktop widget:**<br>_date, system info, CPU/RAM graphs, top processes, discs, updates_ | `noctalia msg desktop-widgets-toggle-edit`, then add *Sysinfo* | needs `[desktop_widgets] enabled = true` |
-| **Sys-info-graph desktop widget:**<br>_system, packages, processor, GPU, memory, top processes, network, disk I/O, filesystems, with bars and graphs_ | `noctalia msg desktop-widgets-toggle-edit`, then add *Sys-info-graph* | same setting as Sysinfo; font and parts in *Configs* → *Widgets* |
+| **Sys-info-graph desktop widget:**<br>_system, packages, processor, GPU, memory, top processes, network, disk I/O, filesystems, media player, with bars and graphs_ | `noctalia msg desktop-widgets-toggle-edit`, then add *Sys-info-graph* | same setting as Sysinfo; font and parts in *Configs* → *Widgets* |
 | **Info desktop widget:**<br>_logo, About line, basic hotkeys_ | `noctalia msg desktop-widgets-toggle-edit`, then add *Info* | same setting as Sysinfo |
 | **Polaroids desktop widget:**<br>_the previous wallpapers as polaroid thumbnails_ | `noctalia msg desktop-widgets-toggle-edit`, then add *Polaroids* | number of polaroids, picture folder and refresh interval in the widget settings; needs `magick` |
 | Show or hide desktop widgets | root menu *Desktop widgets*, launcher `/mb` *Widgets panel*, or `mb-widget toggle <name>` | bar button: `noctalia msg panel-toggle mabox/tools:widgets`; `mb-widget` lists the names; `W-A-d` hides all |

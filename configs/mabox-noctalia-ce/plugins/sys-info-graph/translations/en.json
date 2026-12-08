@@ -18,7 +18,7 @@
     },
     "hide": {
       "label": "Hidden parts",
-      "description": "Parts to leave out: system packages time processor threads gpu memory processes network diskio filesystem custom. Configs, Widgets has a switch for each."
+      "description": "Parts to leave out: system packages time processor threads gpu memory processes network diskio filesystem media custom. Configs, Widgets has a switch for each."
     },
     "disks": {
       "label": "Disks for Disk I/O",
@@ -34,7 +34,7 @@
     },
     "right": {
       "label": "Second column",
-      "description": "Parts in the second column: info processor gpu memory processes network diskio filesystem custom. Configs, Widgets has a switch for each."
+      "description": "Parts in the second column: info processor gpu memory processes network diskio filesystem media custom. Configs, Widgets has a switch for each."
     }
   }
 }

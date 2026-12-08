@@ -4,7 +4,7 @@ local M = {}
 
 -- Each group lists its rows of chips.
 local GROUPS = {
-  { "System", { { { "system", "System" }, { "packages", "Packages" } }, { { "time", "Time" } } } },
+  { "System", { { { "system", "System" }, { "packages", "Packages" } }, { { "time", "Time" }, { "media", "Media" } } } },
   { "Hardware", { { { "processor", "Processor" }, { "gpu", "GPU" } }, { { "memory", "Memory" }, { "processes", "Processes" } } } },
   { "Network & disks", { { { "network", "Network" }, { "diskio", "Disk I/O" } }, { { "filesystem", "Filesystem" } } } },
 }
@@ -12,7 +12,7 @@ local THREADS = { "threads", "CPU threads" }
 -- The parts of the card, in drawing order.
 local COLUMN = {
   { "info", "Information" }, { "processor", "Processor" }, { "gpu", "GPU" }, { "memory", "Memory" }, { "processes", "Processes" },
-  { "network", "Network" }, { "diskio", "Disk I/O" }, { "filesystem", "Filesystem" }, { "custom", "Custom" },
+  { "network", "Network" }, { "diskio", "Disk I/O" }, { "filesystem", "Filesystem" }, { "media", "Media" }, { "custom", "Custom" },
 }
 local RIGHT = "network diskio filesystem custom"
 

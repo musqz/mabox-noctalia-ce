@@ -35,6 +35,9 @@ local net = { info = {}, down = {}, up = {} }
 local gpuBusySince, procBusySince = nil, nil
 -- Output of the custom commands, keyed by command.
 local custom = {}
+-- The downloaded cover, and the track whose length is being watched.
+local art, seen = {}, {}
+local render
 
 local SYSTEM_CMD = [[
 [ -r /etc/lsb-release ] && . /etc/lsb-release
@@ -878,13 +881,120 @@ local function customCommands(body)
   end
 end
 
+local function clock(ms)
+  local s = math.floor(ms / 1000)
+  if s >= 3600 then
+    return string.format("%d:%02d:%02d", s // 3600, (s % 3600) // 60, s % 60)
+  end
+  return string.format("%d:%02d", s // 60, s % 60)
+end
+
+-- The file to draw for an art URL. Web art and mpv's embedded art are saved first; only the last one is kept.
+local function coverPath(url)
+  local file = string.match(url, "^file://(.*)") or string.match(url, "^(/.*)")
+  if file then
+    return (string.gsub(file, "%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+  end
+  local web = string.match(url, "^https?://")
+  local comma = not web and string.match(url, "^data:image/[%w+.-]+;base64,()")
+  if not (web or comma) then
+    return nil
+  end
+  if art.url ~= url then
+    -- sampled: a data URL is too long to hash in full within the callback's CPU budget
+    local hash = #url
+    for i = 1, #url, math.max(1, #url // 256) do
+      hash = (hash * 31 + string.byte(url, i)) % 2147483647
+    end
+    local old, path = art.path, noctalia.pluginDataDir() .. "/cover-" .. hash
+    art = { url = url, path = path }
+    local function done(ok)
+      if art.url == url and ok then
+        art.ready = true
+        render()
+      end
+    end
+    if web then
+      noctalia.download(url, path, done)
+    elseif noctalia.writeFile(path .. ".b64", string.sub(url, comma)) then
+      noctalia.runAsync({ "sh", "-c", 'base64 -d "$1.b64" >"$1"; rc=$?; rm -f "$1.b64"; exit $rc', "sh", path }, function(r)
+        done(r.exitCode == 0)
+      end)
+    end
+    if old and old ~= path then
+      noctalia.removeFile(old)
+    end
+  end
+  return art.ready and art.path or nil
+end
+
+local function mediaButton(glyph, action)
+  return ui.button({ key = "media-" .. glyph, glyph = glyph, variant = "outline", controlSize = "sm", flexGrow = 1, onClick = function()
+    noctalia.runAsync({ "noctalia", "msg", "media", action }, function()
+      render()
+    end)
+  end })
+end
+
+local function media(body)
+  if not on("media") then
+    return
+  end
+  local p = noctalia.mediaPlayer()
+  if not p then
+    return
+  end
+  table.insert(body, header("music", "MEDIA"))
+  local artists = table.concat(p.artists, ", ")
+  local texts = {
+    label(p.title ~= "" and p.title or p.identity, "on_surface", { fontWeight = "bold" }),
+    label(artists ~= "" and artists or p.identity, "on_surface_variant"),
+  }
+  if p.album ~= "" then
+    table.insert(texts, label(p.album, "on_surface_variant", { fontSize = fs(9) }))
+  end
+  local cover = p.artUrl ~= "" and coverPath(p.artUrl)
+  local info = ui.column({ key = "media-text", gap = 2, flexGrow = 1 }, texts)
+  if cover then
+    table.insert(body, ui.row({ key = "media-art", gap = 8, align = "center" }, {
+      ui.image({ path = cover, width = fs(56), height = fs(56), radius = 4, fit = "cover" }),
+      info,
+    }))
+  else
+    table.insert(body, info)
+  end
+  -- A radio stream reports a length that keeps growing: no progress bar for those.
+  local track = p.url ~= "" and p.url or p.trackId
+  if seen.track ~= track then
+    seen = { track = track, length = p.lengthMs }
+  elseif seen.length > 0 and p.lengthMs ~= seen.length then
+    seen.live = true
+  else
+    seen.length = p.lengthMs
+  end
+  if p.lengthMs > 0 and not seen.live then
+    table.insert(body, ui.row({ key = "media-progress", gap = 6, align = "center" }, {
+      label(clock(p.positionMs), "on_surface_variant", { fontSize = fs(9) }),
+      ui.progress({ progress = p.positionMs / p.lengthMs, fill = "primary", track = "surface_variant", height = fs(6), radius = 2, flexGrow = 1 }),
+      label(clock(p.lengthMs), "on_surface_variant", { fontSize = fs(9) }),
+    }))
+  end
+  table.insert(body, ui.row({ key = "media-buttons", gap = 6 }, {
+    mediaButton("player-skip-back", "previous"),
+    mediaButton(p.status == "Playing" and "player-pause" or "player-play", "toggle"),
+    mediaButton("player-stop", "stop"),
+    mediaButton("player-skip-forward", "next"),
+  }))
+end
+
 -- The names "right" lists, in drawing order.
 local PARTS = {
   { "info", information }, { "processor", processor }, { "gpu", gpu }, { "memory", memory }, { "processes", processes },
-  { "network", network }, { "diskio", diskIo }, { "filesystem", filesystem }, { "custom", customCommands },
+  { "network", network }, { "diskio", diskIo }, { "filesystem", filesystem }, { "media", media },
+  { "custom", customCommands },
 }
 
-local function render()
+function render()
   scale = textSize(1000) / 1000
   local name = noctalia.getConfig("font")
   font = type(name) == "string" and name or ""
