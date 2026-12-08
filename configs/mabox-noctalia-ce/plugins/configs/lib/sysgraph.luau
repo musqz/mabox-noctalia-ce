@@ -9,11 +9,10 @@ local GROUPS = {
   { "Network & disks", { { { "network", "Network" }, { "diskio", "Disk I/O" } }, { { "filesystem", "Filesystem" } } } },
 }
 local THREADS = { "threads", "CPU threads" }
--- The parts that can go in the second column, three to a row.
+-- The parts of the card, in drawing order.
 local COLUMN = {
-  { { "info", "Information" }, { "processor", "Processor" }, { "gpu", "GPU" } },
-  { { "memory", "Memory" }, { "processes", "Processes" }, { "network", "Network" } },
-  { { "diskio", "Disk I/O" }, { "filesystem", "Filesystem" }, { "custom", "Custom" } },
+  { "info", "Information" }, { "processor", "Processor" }, { "gpu", "GPU" }, { "memory", "Memory" }, { "processes", "Processes" },
+  { "network", "Network" }, { "diskio", "Disk I/O" }, { "filesystem", "Filesystem" }, { "custom", "Custom" },
 }
 local RIGHT = "network diskio filesystem custom"
 
@@ -173,18 +172,26 @@ local function layoutRows(kind, card, render)
   for word in string.gmatch(current(kind, "right", saved), "%a+") do
     right[word] = true
   end
-  table.insert(card, ui.label({ text = "In the second column:", color = "on_surface_variant", fontSize = 11 }))
-  for i, parts in ipairs(COLUMN) do
+  -- Two lists, a click moves a part across: an on/off chip read as showing or hiding the part.
+  for side, title in ipairs({ "Left column", "Right column" }) do
+    table.insert(card, ui.label({ key = "sg-side" .. side, text = title, color = "on_surface_variant", fontSize = 11 }))
     local chips = {}
-    for _, part in ipairs(parts) do
+    for _, part in ipairs(COLUMN) do
       local key = part[1]
-      table.insert(chips, chip("right-" .. key, part[2], right[key] == true, function()
-        right[key] = (not right[key]) or nil
-        local list = words(right)
-        write(kind, "right", list, '"' .. list .. '"', render)
-      end))
+      if (right[key] == true) == (side == 2) then
+        table.insert(chips, ui.button({ key = "sg-move-" .. key .. side, text = part[2], glyph = side == 1 and "arrow-down" or "arrow-up", variant = "outline", controlSize = "sm", flexGrow = 1, tooltip = side == 1 and "Move to the right column" or "Move to the left column", onClick = function()
+          right[key] = (not right[key]) or nil
+          local list = words(right)
+          write(kind, "right", list, '"' .. list .. '"', render)
+        end }))
+      end
     end
-    table.insert(card, ui.row({ key = "sg-col" .. i, gap = 6 }, chips))
+    if #chips == 0 then
+      table.insert(card, ui.label({ key = "sg-none" .. side, text = "none", color = "on_surface_variant", fontSize = 11 }))
+    end
+    for i = 1, #chips, 2 do
+      table.insert(card, ui.row({ key = "sg-side" .. side .. "r" .. i, gap = 6 }, { table.unpack(chips, i, math.min(i + 1, #chips)) }))
+    end
   end
 end
 

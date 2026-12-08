@@ -435,10 +435,12 @@ local function loadCustom(force)
     custom[c.command] = x
     local idle = not x.busy or now - x.busy >= 15
     if idle and (force or not x.ran or now - x.ran >= c.every) then
-      x.busy, x.ran = now, now
-      noctalia.runAsync({ "sh", "-c", CUSTOM_CMD, "sh", c.command }, function(r)
+      -- Noctalia refuses a ninth command at once; a refused one is tried again next tick
+      if noctalia.runAsync({ "sh", "-c", CUSTOM_CMD, "sh", c.command }, function(r)
         x.busy, x.out = nil, r.stdout or ""
-      end)
+      end) then
+        x.busy, x.ran = now, now
+      end
     end
   end
 end
@@ -874,8 +876,9 @@ local function render()
     end
   end
 
-  local body, total = columns[1], width()
-  if #columns[2] > 0 then
+  -- an empty column is not drawn
+  local body, total = #columns[1] > 0 and columns[1] or columns[2], width()
+  if #columns[1] > 0 and #columns[2] > 0 then
     local inner = width() - 2 * PAD
     total = 2 * inner + GUTTER + 2 * PAD
     body = { ui.row({ key = "columns", gap = GUTTER, align = "start" }, {
