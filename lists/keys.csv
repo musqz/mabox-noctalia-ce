@@ -103,14 +103,7 @@ C-KP_1,Jump,0,Waterfox: focus or start
 C-KP_2,Jump,0,Geany: focus or start
 C-KP_3,Jump,0,Luciole: focus or start
 C-KP_0,Jump,0,scrcpy: focus or start
-W-grave,Tabdock,0,Find a window
-C-W-A-Return,Tabdock,0,Find a window
-C-W-A-Right,Tabdock,0,Next workspace
-C-W-A-Left,Tabdock,0,Previous workspace
-C-W-A-Down,Tabdock,0,Next window
-C-W-A-Up,Tabdock,0,Previous window
-C-W-A-z,Tabdock,0,Show all windows
-C-W-A-n,Tabdock,0,New workspace
+W-grave,Tabdock,0,Find a tab
 C-W-F1,Tabdock,0,Panel wider
 C-W-F2,Tabdock,0,Panel narrower
 S-C-p,Tabdock,0,Pin or unpin the panel

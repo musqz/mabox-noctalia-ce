@@ -1,12 +1,5 @@
 # section,keys,description  (the find window, `tabdock --find`; the browser keys are for the extension; Compositor keys are the binds of the default rc.xml)
-Compositor keys,Super+`,Find a window
-Compositor keys,Ctrl+Super+Alt+Return,Find a window
-Compositor keys,Ctrl+Super+Alt+Right,Next workspace
-Compositor keys,Ctrl+Super+Alt+Left,Previous workspace
-Compositor keys,Ctrl+Super+Alt+Down,Next window
-Compositor keys,Ctrl+Super+Alt+Up,Previous window
-Compositor keys,Ctrl+Super+Alt+Z,Show all windows
-Compositor keys,Ctrl+Super+Alt+N,New workspace
+Compositor keys,Super+`,Find a tab
 Compositor keys,Ctrl+Super+F1,Panel wider
 Compositor keys,Ctrl+Super+F2,Panel narrower
 Compositor keys,Shift+Ctrl+P,Pin or unpin the panel
