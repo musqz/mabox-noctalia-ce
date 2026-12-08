@@ -35,6 +35,16 @@ local net = { info = {}, down = {}, up = {} }
 local gpuBusySince, procBusySince = nil, nil
 -- Output of the custom commands, keyed by command.
 local custom = {}
+-- The downloaded cover, and the track whose length is being watched.
+local art, seen, liveUrl = {}, {}, nil
+local render
+-- Cover files carry an instance number: two placed widgets share the data dir.
+local INSTANCE = math.random(1, 999999999)
+for _, name in ipairs(noctalia.listDir(noctalia.pluginDataDir()) or {}) do
+  if string.match(name, "^cover%-") then
+    noctalia.removeFile(noctalia.pluginDataDir() .. "/" .. name)
+  end
+end
 
 local SYSTEM_CMD = [[
 [ -r /etc/lsb-release ] && . /etc/lsb-release
@@ -488,20 +498,50 @@ local function label(text, color, props)
   return ui.label(props)
 end
 
-local function header(glyph, title)
-  return ui.row({ gap = 6, align = "center" }, {
+-- Folded sections, kept in a file so the choice survives a restart.
+local FOLD_FILE = noctalia.pluginDataDir() .. "/folded"
+local folded, folds = {}, 0
+for key in string.gmatch(noctalia.readFile(FOLD_FILE) or "", "[^\n]+") do
+  folded[key] = true
+end
+
+local function fold(key)
+  local shut = not folded[key] or nil
+  -- re-read: a second widget writes the same file
+  folded = {}
+  for k in string.gmatch(noctalia.readFile(FOLD_FILE) or "", "[^\n]+") do
+    folded[k] = true
+  end
+  folded[key] = shut
+  folds += 1
+  local keys = {}
+  for k in pairs(folded) do
+    table.insert(keys, k)
+  end
+  noctalia.writeFile(FOLD_FILE, table.concat(keys, "\n"))
+  render()
+end
+
+-- Adds a section's title line; true when the section is folded.
+local function header(body, glyph, title)
+  table.insert(body, ui.row({ gap = 6, align = "center", onClick = function() fold(title) end }, {
     ui.glyph({ name = glyph, size = fs(15), color = "primary" }),
     label(title, "on_surface", { fontSize = fs(12), fontWeight = "bold" }),
     ui.box({ flexGrow = 1, height = 1, fill = "primary/0.6" }),
-  })
+    label(folded[title] and "▸" or "▾", "primary", { fontSize = fs(9) }),
+  }))
+  return folded[title]
 end
 
-local function subheader(title, note)
-  return ui.row({ gap = 6, align = "center" }, {
-    label("▾ " .. title, "primary", { fontSize = fs(9) }),
+-- The same for a part within a section, remembered as `key` (the title when not given).
+local function subheader(body, title, note, key)
+  key = key or title
+  table.insert(body, ui.row({ gap = 6, align = "center", onClick = function() fold(key) end }, {
+    label((folded[key] and "▸ " or "▾ ") .. title, "primary", { fontSize = fs(9) }),
     ui.box({ flexGrow = 1, height = 1, fill = "outline_variant" }),
     label(note or "", "on_surface_variant", { fontSize = fs(9) }),
-  })
+  }))
+  return folded[key]
 end
 
 -- A label ignores `width`, so the key column is a fixed-width row around it.
@@ -566,9 +606,10 @@ local function information(body)
   if not (on("system") or on("packages") or on("time")) then
     return
   end
-  table.insert(body, header("info-circle", "SYSTEM INFORMATION"))
-  if on("system") then
-    table.insert(body, subheader("SYSTEM"))
+  if header(body, "info-circle", "SYSTEM INFORMATION") then
+    return
+  end
+  if on("system") and not subheader(body, "SYSTEM") then
     table.insert(body, line("├", "System:", sys.distro, "Mabox CE:", sys.ce))
     local version = sys.devbuild and sys.noctalia and (sys.noctalia .. " · dev build") or sys.noctalia
     table.insert(body, line("├", "Noctalia:", version, "Editor:", sys.editor, nil, sys.devbuild and "error"))
@@ -576,9 +617,8 @@ local function information(body)
     table.insert(body, line("├", "Host:", sys.host, "User:", sys.user))
     table.insert(body, line("└", "Desktop:", sys.desktop, "Display:", sys.session))
   end
-  if on("packages") then
+  if on("packages") and not subheader(body, "PACKAGES") then
     local utext, ucolor = updatesText()
-    table.insert(body, subheader("PACKAGES"))
     table.insert(body, line("├", "Packages:", pkg.pkgs and (pkg.pkgs .. " (pacman)")))
     table.insert(body, ui.row({ gap = 4 }, {
       label("├", "outline"),
@@ -587,8 +627,7 @@ local function information(body)
     }))
     table.insert(body, line("└", "Reboot:", pkg.reboot, "Upgraded:", pkg.upgraded))
   end
-  if on("time") then
-    table.insert(body, subheader("TIME"))
+  if on("time") and not subheader(body, "TIME") then
     table.insert(body, line("└", "Uptime:", uptime(), "Start:", sys.boot))
   end
 end
@@ -614,7 +653,9 @@ local function processor(body)
   if not on("processor") then
     return
   end
-  table.insert(body, header("cpu", "PROCESSOR"))
+  if header(body, "cpu", "PROCESSOR") then
+    return
+  end
   table.insert(body, line("├", "Model:", cpu.model))
   table.insert(body, line("├", "Cache:", cpu.caches))
   local temp = cpu.temp and tonumber(noctalia.readFile(cpu.temp .. "/temp1_input") or "")
@@ -638,7 +679,9 @@ local function gpu(body)
   if not on("gpu") or #gpus == 0 then
     return
   end
-  table.insert(body, header("device-desktop", "GPU"))
+  if header(body, "device-desktop", "GPU") then
+    return
+  end
   for _, g in ipairs(gpus) do
     -- lspci names read "Vendor Chip [Marketing name]"
     local name = g.name or "unknown"
@@ -699,7 +742,9 @@ local function processes(body)
   if not on("processes") then
     return
   end
-  table.insert(body, header("activity", "PROCESSES"))
+  if header(body, "activity", "PROCESSES") then
+    return
+  end
   table.insert(body, ui.row({ gap = 6 }, {
     label("Processes: " .. (procs.count or ""), "on_surface", { flexGrow = 1 }),
     label("Running: " .. (procs.running or ""), "on_surface", { flexGrow = 1 }),
@@ -722,7 +767,9 @@ local function memory(body)
   if not on("memory") then
     return
   end
-  table.insert(body, header("stack-2", "MEMORY"))
+  if header(body, "stack-2", "MEMORY") then
+    return
+  end
   if ram then
     table.insert(body, ui.row({ gap = 6 }, {
       label("RAM", "on_surface_variant", { flexGrow = 1 }),
@@ -739,7 +786,9 @@ local function memory(body)
   for _, m in ipairs(mem) do
     total += m.gb
   end
-  table.insert(body, subheader(kind, #mem .. " modules · " .. total .. " GB"))
+  if subheader(body, kind, #mem .. " modules · " .. total .. " GB", "ram") then
+    return
+  end
   for i, m in ipairs(mem) do
     table.insert(body, line(i == #mem and "└" or "├", m.name .. ":", m.gb .. " GB", "", m.speed and (m.speed .. " MT/s")))
   end
@@ -762,7 +811,9 @@ local function network(body)
   if not on("network") then
     return
   end
-  table.insert(body, header("network", "NETWORK"))
+  if header(body, "network", "NETWORK") then
+    return
+  end
   local n = net.info
   if not n.dev then
     table.insert(body, label(net.loaded and "not connected" or "…", "on_surface_variant"))
@@ -772,17 +823,6 @@ local function network(body)
   local private = noctalia.getConfig("private") == true
   local name = (private or not (string.match(n.dev, "^enx") or string.match(n.dev, "^wlx"))) and n.dev or "USB adapter"
   table.insert(body, line("├", "Interface:", name .. " (" .. (n.kind or "") .. ")", "VPN:", n.vpn ~= "" and "on" or "off"))
-  if private then
-    local rows = {
-      { "SSID:", n.ssid }, { "IPv4:", n.addr }, { "IPv6:", n.addrsix }, { "Gateway:", n.gateway },
-      { "DNS:", n.dns }, { "MAC:", n.mac }, { "VPN IP:", n.vpnaddr },
-    }
-    for _, r in ipairs(rows) do
-      if r[2] and r[2] ~= "" then
-        table.insert(body, line("├", r[1], r[2]))
-      end
-    end
-  end
   table.insert(body, ui.row({ gap = 6 }, {
     label("Up: " .. bytes(net.upRate or 0) .. "/s", "tertiary", { flexGrow = 1 }),
     label("Down: " .. bytes(net.downRate or 0) .. "/s", "primary"),
@@ -792,6 +832,22 @@ local function network(body)
     label("Sent: " .. bytes(net.tx or 0), "on_surface_variant", { flexGrow = 1 }),
     label("Received: " .. bytes(net.rx or 0), "on_surface_variant"),
   }))
+  -- below the traffic, so folding them does not move it
+  if private and not subheader(body, "ADDRESSES", nil, "net-addr") then
+    local rows = {
+      { "SSID:", n.ssid }, { "IPv4:", n.addr }, { "IPv6:", n.addrsix }, { "Gateway:", n.gateway },
+      { "DNS:", n.dns }, { "MAC:", n.mac }, { "VPN IP:", n.vpnaddr },
+    }
+    local shown = {}
+    for _, r in ipairs(rows) do
+      if r[2] and r[2] ~= "" then
+        table.insert(shown, r)
+      end
+    end
+    for i, r in ipairs(shown) do
+      table.insert(body, line(i == #shown and "└" or "├", r[1], r[2]))
+    end
+  end
 end
 
 local function diskIo(body)
@@ -802,7 +858,9 @@ local function diskIo(body)
   if #list == 0 then
     return
   end
-  table.insert(body, header("database", "DISK I/O"))
+  if header(body, "database", "DISK I/O") then
+    return
+  end
   -- several disks get a short block each, or the card outgrows the screen
   local short = #list > 1
   for _, d in ipairs(list) do
@@ -836,11 +894,14 @@ local function filesystem(body)
   if not on("filesystem") then
     return
   end
-  table.insert(body, header("folder", "FILESYSTEM"))
+  if header(body, "folder", "FILESYSTEM") then
+    return
+  end
   for _, d in ipairs(drives) do
     if #d.parts > 0 then
       -- keyed per drive: mounting one must not hand its row props to the next
-      local items = { subheader(d.name, d.model) }
+      local items = {}
+      local shut = subheader(items, d.name, d.model, "fs:" .. d.name)
       for _, p in ipairs(d.parts) do
         -- the boot partition hardly changes: only worth a line when it runs full
         if p.esp and p.used / p.size < 0.8 then
@@ -853,7 +914,7 @@ local function filesystem(body)
         table.insert(items, bar(math.floor(100 * p.used / p.size + 0.5)))
       end
       if #items > 1 then
-        table.insert(body, ui.column({ key = "fs-" .. d.name, gap = 2 }, items))
+        table.insert(body, ui.column({ key = "fs-" .. d.name, gap = 2 }, shut and { items[1] } or items))
       end
     end
   end
@@ -867,24 +928,163 @@ local function customCommands(body)
   if #list == 0 then
     return
   end
-  table.insert(body, header("terminal-2", "CUSTOM"))
+  if header(body, "terminal-2", "CUSTOM") then
+    return
+  end
   for i, c in ipairs(list) do
     local x = custom[c.command]
-    local items = { subheader(c.title) }
-    for text in string.gmatch(x and x.out or "…", "[^\n]+") do
-      table.insert(items, label(text))
+    local items = {}
+    if not subheader(items, c.title, nil, "cmd:" .. c.command) then
+      for text in string.gmatch(x and x.out or "…", "[^\n]+") do
+        table.insert(items, label(text))
+      end
     end
     table.insert(body, ui.column({ key = "cmd" .. i, gap = 2 }, items))
   end
 end
 
+local function clock(ms)
+  local s = math.floor(ms / 1000)
+  if s >= 3600 then
+    return string.format("%d:%02d:%02d", s // 3600, (s % 3600) // 60, s % 60)
+  end
+  return string.format("%d:%02d", s // 60, s % 60)
+end
+
+-- The file to draw for an art URL. Web art and mpv's embedded art are saved first; only the last one is kept.
+local function coverPath(url)
+  local encoded = string.match(url, "^file://(.*)")
+  if encoded then
+    return (string.gsub(encoded, "%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+  end
+  if string.sub(url, 1, 1) == "/" then
+    return url
+  end
+  local web = string.match(url, "^https?://")
+  local comma = not web and string.match(url, "^data:image/[%w+.-]+;base64,()")
+  if not (web or comma) then
+    return nil
+  end
+  -- another widget's load clears the shared cover files
+  local gone = art.ready and not noctalia.fileExists(art.path)
+  if art.url ~= url or gone or (art.retry and os.time() >= art.retry) then
+    -- sampled: a data URL is too long to hash in full within the callback's CPU budget
+    local hash = #url
+    for i = 1, #url, math.max(1, #url // 256) do
+      hash = (hash * 31 + string.byte(url, i)) % 2147483647
+    end
+    local old, path = art.path, noctalia.pluginDataDir() .. "/cover-" .. INSTANCE .. "-" .. hash
+    art = { url = url, path = path }
+    local mine = art
+    local function done(ok)
+      if art ~= mine then
+        -- the track moved on while this one was being fetched
+        if art.path ~= path then
+          noctalia.removeFile(path)
+        end
+      elseif ok then
+        art.ready = true
+        render()
+      else
+        art.retry = os.time() + 30
+      end
+    end
+    local started = false
+    if web then
+      started = noctalia.download(url, path, done)
+    elseif noctalia.writeFile(path .. ".b64", string.sub(url, comma)) then
+      -- refused while eight other commands run
+      started = noctalia.runAsync({ "sh", "-c", 'base64 -d "$1.b64" >"$1"; rc=$?; rm -f "$1.b64"; exit $rc', "sh", path }, function(r)
+        done(r.exitCode == 0)
+      end)
+      if not started then
+        noctalia.removeFile(path .. ".b64")
+      end
+    end
+    if not started then
+      art.retry = os.time() + 2
+    end
+    if old and old ~= path then
+      noctalia.removeFile(old)
+    end
+  end
+  return art.ready and art.path or nil
+end
+
+local function mediaButton(glyph, action)
+  return ui.button({ key = "media-" .. glyph, glyph = glyph, variant = "outline", controlSize = "sm", flexGrow = 1, onClick = function()
+    local cmd = { "noctalia", "msg", "media", action }
+    -- with a callback it is refused while eight other commands run; the next tick redraws then
+    if not noctalia.runAsync(cmd, function() render() end) then
+      noctalia.runAsync(cmd)
+    end
+  end })
+end
+
+local function media(body)
+  if not on("media") then
+    return
+  end
+  local p = noctalia.mediaPlayer()
+  if not p then
+    return
+  end
+  if header(body, "music", "MEDIA") then
+    return
+  end
+  local artists = table.concat(p.artists, ", ")
+  local texts = {
+    label(p.title ~= "" and p.title or p.identity, "on_surface", { fontWeight = "bold" }),
+    label(artists ~= "" and artists or p.identity, "on_surface_variant"),
+  }
+  if p.album ~= "" then
+    table.insert(texts, label(p.album, "on_surface_variant", { fontSize = fs(9) }))
+  end
+  local cover = p.artUrl ~= "" and coverPath(p.artUrl)
+  local info = ui.column({ key = "media-text", gap = 2, flexGrow = 1 }, texts)
+  if cover then
+    table.insert(body, ui.row({ key = "media-art", gap = 8, align = "center" }, {
+      ui.image({ path = cover, width = fs(56), height = fs(56), radius = 4, fit = "cover" }),
+      info,
+    }))
+  else
+    table.insert(body, info)
+  end
+  -- A radio stream reports a length that keeps growing: no progress bar for those.
+  -- One correction of the length is normal; the stream URL is remembered across its song titles.
+  local track = p.url .. "\n" .. p.trackId .. "\n" .. p.title
+  if seen.track ~= track then
+    seen = { track = track, length = p.lengthMs, grown = 0 }
+  elseif p.lengthMs > seen.length then
+    seen.grown += seen.length > 0 and 1 or 0
+    seen.length = p.lengthMs
+    if seen.grown > 1 and p.url ~= "" then
+      liveUrl = p.url
+    end
+  end
+  if p.lengthMs > 0 and seen.grown < 2 and (liveUrl == nil or p.url ~= liveUrl) then
+    table.insert(body, ui.row({ key = "media-progress", gap = 6, align = "center" }, {
+      label(clock(p.positionMs), "on_surface_variant", { fontSize = fs(9) }),
+      ui.progress({ progress = p.positionMs / p.lengthMs, fill = "primary", track = "surface_variant", height = fs(6), radius = 2, flexGrow = 1 }),
+      label(clock(p.lengthMs), "on_surface_variant", { fontSize = fs(9) }),
+    }))
+  end
+  table.insert(body, ui.row({ key = "media-buttons", gap = 6 }, {
+    mediaButton("player-skip-back", "previous"),
+    mediaButton(p.status == "Playing" and "player-pause" or "player-play", "toggle"),
+    mediaButton("player-stop", "stop"),
+    mediaButton("player-skip-forward", "next"),
+  }))
+end
+
 -- The names "right" lists, in drawing order.
 local PARTS = {
   { "info", information }, { "processor", processor }, { "gpu", gpu }, { "memory", memory }, { "processes", processes },
-  { "network", network }, { "diskio", diskIo }, { "filesystem", filesystem }, { "custom", customCommands },
+  { "network", network }, { "diskio", diskIo }, { "filesystem", filesystem }, { "media", media },
+  { "custom", customCommands },
 }
 
-local function render()
+function render()
   scale = textSize(1000) / 1000
   local name = noctalia.getConfig("font")
   font = type(name) == "string" and name or ""
@@ -898,7 +1098,7 @@ local function render()
     part[2](items)
     if #items > 0 then
       local n = two and string.find(right, " " .. part[1] .. " ", 1, true) and 2 or 1
-      table.insert(columns[n], ui.column({ key = "part" .. i, gap = 2, paddingV = fs(3) }, items))
+      table.insert(columns[n], ui.column({ key = "part" .. i .. "-" .. folds, gap = 2, paddingV = fs(3) }, items))
     end
   end
 

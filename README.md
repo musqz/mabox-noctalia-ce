@@ -19,7 +19,7 @@
 
 ## Install
 
-Needs Mabox Linux and `noctalia` 5.4 or newer (repo `[maboxlinux]`).
+Needs Mabox Linux and `noctalia` 5.5 or newer (repo `[maboxlinux]`).
 
 ```sh
 sudo pacman -S mabox-noctalia-ce

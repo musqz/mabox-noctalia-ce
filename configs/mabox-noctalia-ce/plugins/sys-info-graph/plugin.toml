@@ -1,7 +1,7 @@
 id = "mabox/sys-info-graph"
 name = "Sys-info-graph"
 version = "0.1.0"
-plugin_api = 43
+plugin_api = 51
 author = "mabox"
 license = "MIT"
 icon = "chart-histogram"
