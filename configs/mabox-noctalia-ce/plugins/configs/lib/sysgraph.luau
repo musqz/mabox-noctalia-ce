@@ -386,11 +386,14 @@ function M.rows(kind, render, pinned)
     end, "Show IP, MAC and DNS addresses in the Network part"),
   }))
   local all = current(kind, "disks", unquote(kind.settings.disks)) == "all"
-  table.insert(card, ui.row({ key = "sg-view2", gap = 6 }, {
-    chip("alldisks", "All disks", all, function()
-      write(kind, "disks", all and "" or "all", all and '""' or '"all"', render)
-    end, "Disk I/O: every mounted disk instead of only the system disk"),
-  }))
+  -- it only changes Disk I/O, so it is gone while that part is off
+  if not hidden.diskio then
+    table.insert(card, ui.row({ key = "sg-view2", gap = 6 }, {
+      chip("alldisks", "Disk I/O: all disks", all, function()
+        write(kind, "disks", all and "" or "all", all and '""' or '"all"', render)
+      end, "Every mounted disk instead of only the system disk"),
+    }))
+  end
   if note then
     table.insert(card, ui.label({ text = note, color = "error", fontSize = 12 }))
   end
