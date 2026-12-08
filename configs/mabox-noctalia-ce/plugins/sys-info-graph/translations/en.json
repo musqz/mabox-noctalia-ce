@@ -12,6 +12,10 @@
       "label": "Width",
       "description": "Width of the widget card in pixels."
     },
+    "height": {
+      "label": "Height",
+      "description": "Room reserved for the card, so folding and media do not move it or change the text size. A taller card is cut off. 0 follows the card."
+    },
     "radius": {
       "label": "Corner radius",
       "description": "Corner radius of the widget card in pixels. The background rectangle of the editor has its own radius."

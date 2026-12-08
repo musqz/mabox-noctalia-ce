@@ -1113,7 +1113,8 @@ function render()
     }) }
   end
 
-  desktopWidget.render(ui.column({
+  local card = ui.column({
+    key = "card",
     gap = 2,
     padding = PAD,
     width = total,
@@ -1121,7 +1122,12 @@ function render()
     radius = math.max(0, math.min(32, tonumber(noctalia.getConfig("radius")) or 8)),
     border = "outline",
     borderWidth = 1,
-  }, body))
+  }, body)
+  -- Noctalia fits and centres the widget in its saved box: a constant height keeps text size and top in place
+  local height = math.max(0, math.min(2000, tonumber(noctalia.getConfig("height")) or 0))
+  -- a larger Text size makes the card taller
+  height = math.floor(height * math.max(1, scale))
+  desktopWidget.render(height > 0 and ui.column({ width = total, height = height }, { card }) or card)
 end
 
 local function load(now)
