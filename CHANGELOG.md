@@ -18,6 +18,8 @@
 - Frame all title row and toolbar buttons of the panels; the pinned Notes and Places windows group them on the right.
 - Show the chosen Greeter image on the login screen after a Noctalia Sync, and accept AVIF images.
 - Fix the Greeter image picker closing by itself.
+- Remove the Ctrl+Super+Alt Tabdock key binds from the default config.
+- Fix the Tabdock entries in the Keys panel saying windows instead of tabs.
 
 ## 0.16.0
 - List AVIF images in the lockscreen picker.
