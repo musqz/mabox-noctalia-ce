@@ -557,7 +557,7 @@ local function information(body)
     table.insert(body, line("├", "Noctalia:", sys.noctalia))
     table.insert(body, line("├", "Kernel:", sys.kernel, "Arch:", sys.arch))
     table.insert(body, line("├", "Host:", sys.host, "User:", sys.user))
-    table.insert(body, line("└", "Desktop:", sys.desktop, "Session:", sys.session))
+    table.insert(body, line("└", "Desktop:", sys.desktop, "Display:", sys.session))
   end
   if on("packages") then
     local utext, ucolor = updatesText()
