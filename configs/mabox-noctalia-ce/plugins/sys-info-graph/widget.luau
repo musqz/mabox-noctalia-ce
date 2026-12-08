@@ -1124,7 +1124,9 @@ function render()
     borderWidth = 1,
   }, body)
   -- Noctalia fits and centres the widget in its saved box: a constant height keeps text size and top in place
-  local height = math.max(0, math.min(2000, tonumber(noctalia.getConfig("height")) or 1000))
+  local height = math.max(0, math.min(2000, tonumber(noctalia.getConfig("height")) or 0))
+  -- a larger Text size makes the card taller
+  height = math.floor(height * math.max(1, scale))
   desktopWidget.render(height > 0 and ui.column({ width = total, height = height }, { card }) or card)
 end
 

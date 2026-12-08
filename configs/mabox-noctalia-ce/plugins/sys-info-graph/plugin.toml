@@ -44,7 +44,7 @@ entry = "widget.luau"
   type = "int"
   label_key = "settings.height.label"
   description_key = "settings.height.description"
-  default = 1000
+  default = 0
   min = 0
   max = 2000
 
