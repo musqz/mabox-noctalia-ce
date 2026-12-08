@@ -3,6 +3,9 @@
 ## Unreleased
 - Add the *Sys-info-graph* desktop widget: system, processor, GPU, memory, processes, network, disks and filesystems with bars and graphs.
 - Add its options to *Configs* → *Widgets*: font chooser, parts on or off, CPU threads and private network info.
+- Add *2 columns* to Sys-info-graph with a column choice per part.
+- Add a *Custom* part to Sys-info-graph that shows the output of your own commands.
+- Show the Mabox CE and Noctalia versions and `$EDITOR` in Sys-info-graph, and mark a self-built Noctalia.
 - Fix the KEYS panel logo disappearing after a theme change.
 - Fix the Keys panel search stalling and its clear button staying disabled; a search shows at most 60 results.
 - Take the *Follow wallpaper colors* of the Cava panel from the wallpaper picture: *Mono*, *Duo* or *Full* (up to 8 colors), with *Reverse*.
