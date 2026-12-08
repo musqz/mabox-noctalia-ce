@@ -40,6 +40,15 @@ entry = "widget.luau"
   max = 700
 
   [[desktop_widget.setting]]
+  key = "height"
+  type = "int"
+  label_key = "settings.height.label"
+  description_key = "settings.height.description"
+  default = 1000
+  min = 0
+  max = 2000
+
+  [[desktop_widget.setting]]
   key = "radius"
   type = "int"
   label_key = "settings.radius.label"
