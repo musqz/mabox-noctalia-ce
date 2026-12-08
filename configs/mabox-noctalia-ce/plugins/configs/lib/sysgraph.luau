@@ -281,8 +281,8 @@ local function formRows(card, render)
     table.insert(card, ui.input({ key = "sg-i-" .. key .. generation, value = form[key], placeholder = placeholder, controlSize = "sm", frameVisible = true,
       onChange = function(t) form[key] = t end, onSubmit = function(t) form[key] = t; saveForm(render) end }))
   end
-  field("title", "Title", "VPN")
-  field("command", "Command", "piactl get connectionstate")
+  field("title", "Title", "Failed services")
+  field("command", "Command", "systemctl --failed --no-legend | wc -l")
   field("every", "Seconds between runs", "10")
   table.insert(card, ui.row({ key = "sg-form", gap = 6 }, {
     ui.button({ key = "sg-save", text = "Save", variant = "primary", controlSize = "sm", onClick = function() saveForm(render) end }),
