@@ -84,7 +84,7 @@ local function on(t)
   return v == "true"
 end
 
-local PICK = [[yad --file --center --width=1000 --height=650 --title="Greeter wallpaper" --file-filter="Images | *.jpg *.jpeg *.png *.webp *.jxl" --separator="\n" --filename="$HOME/Pictures/"]]
+local PICK = [[yad --file --center --width=1000 --height=650 --title="Greeter wallpaper" --file-filter="Images | *.jpg *.jpeg *.png *.webp *.jxl *.avif" --separator="\n" --filename="$HOME/Pictures/"]]
 local SYNC = [[if out=$(noctalia msg greeter-sync 2>&1); then
   notify-send Greeter "Synced wallpaper, colours and monitor layout"
 else
@@ -178,8 +178,8 @@ function M.rows(render)
     }))
   end
   table.insert(rows, ui.row({ gap = 8, align = "center" }, {
-    ui.label({ text = "Wallpaper", flexGrow = 1, tooltip = "Image for the login screen, copied to the greeter folder on Apply. Synced: follow Noctalia" }),
-    ui.label({ text = wallpaper(), width = 110, fontWeight = "bold", color = "primary" }),
+    ui.label({ text = "Wallpaper", flexGrow = 1, tooltip = "Image for the login screen, copied to the greeter folder on Apply (AVIF becomes PNG). Synced: follow Noctalia, Apply again after changing an AVIF wallpaper" }),
+    ui.label({ text = wallpaper(), width = 110, maxLines = 1, fontWeight = "bold", color = "primary" }),
     ui.button({ key = "gr-wp-pick", glyph = "photo", variant = "ghost", controlSize = "sm", tooltip = "Choose an image", onClick = function() pickWallpaper(render) end }),
     ui.button({ key = "gr-wp-sync", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Follow the Noctalia wallpaper again (Apply, then Sync)", onClick = function() set("wallpaper.file", "unset") render() end }),
   }))
