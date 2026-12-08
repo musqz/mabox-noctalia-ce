@@ -37,6 +37,7 @@ local custom = {}
 local SYSTEM_CMD = [[
 [ -r /etc/lsb-release ] && . /etc/lsb-release
 printf 'distro\t%s\n' "$DISTRIB_DESCRIPTION"
+printf 'ce\t%s\n' "$(pacman -Q mabox-noctalia-ce 2>/dev/null | awk '{sub(/-[^-]+$/, "", $2); print $2}')"
 printf 'noctalia\t%s\n' "$(noctalia --version | awk '{sub(/^v/, "", $2); print $2}')"
 printf 'kernel\t%s\n' "$(uname -r)"
 printf 'arch\t%s\n' "$(uname -m)"
@@ -553,6 +554,7 @@ local function information(body)
   if on("system") then
     table.insert(body, subheader("SYSTEM"))
     table.insert(body, line("├", "System:", sys.distro, "Noctalia:", sys.noctalia))
+    table.insert(body, line("├", "Mabox CE:", sys.ce))
     table.insert(body, line("├", "Kernel:", sys.kernel, "Arch:", sys.arch))
     table.insert(body, line("├", "Host:", sys.host, "User:", sys.user))
     table.insert(body, line("└", "Desktop:", sys.desktop, "Session:", sys.session))
