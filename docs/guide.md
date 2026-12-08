@@ -194,6 +194,8 @@ In *Configs* → *Widgets*, *Edit layout* opens the desktop widget editor. *Corn
 
 *Sys-info-graph* (shown when that widget is placed) chooses its font, switches its parts on and off and sets *All disks* for *Disk I/O* (off shows the system disk). A filled button is on. *CPU threads* off leaves one processor bar. *Private info* adds the IP, MAC and DNS addresses; leave it off before sharing a screenshot.
 
+*2 columns* draws the card twice as wide; choose below it which parts go in the second column. *Add command* shows the output of your own command in a *Custom* part: give a title, the command and the seconds between runs. At most 5 lines show, and a command is stopped after 5 seconds.
+
 ## Music
 
 See [music.md](music.md).

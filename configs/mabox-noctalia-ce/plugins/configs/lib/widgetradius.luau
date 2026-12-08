@@ -39,6 +39,10 @@ local function widgets()
         if t and TYPES[t] then
           w.kind = TYPES[t]
         end
+        local key, value = string.match(line, "^%s*([%w_]+)%s*=%s*([%d%.]+)%s*$")
+        if key then
+          w[key] = tonumber(value)
+        end
       else
         local key, value = string.match(line, "^%s*([%w_]+)%s*=%s*(.-)%s*$")
         if key then
@@ -56,13 +60,14 @@ local function widgets()
     if w.kind then
       local k = kinds[w.kind]
       if not k then
-        k = { ids = {}, radius = w.radius, mixed = false, settings = w.settings }
+        k = { ids = {}, placed = {}, radius = w.radius, mixed = false, settings = w.settings }
         kinds[w.kind] = k
       end
       if math.abs(k.radius - w.radius) > 0.01 then
         k.mixed = true
       end
       table.insert(k.ids, w.id)
+      table.insert(k.placed, w)
     end
   end
   return kinds
