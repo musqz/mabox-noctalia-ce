@@ -338,7 +338,8 @@ local function loadDisks()
           local title = mount == "/" and "Root" or mount == "/boot/efi" and "efi"
             or (v.LABEL ~= "" and v.LABEL) or string.match(mount, "[^/]+$")
           drive.system = drive.system or mount == "/"
-          table.insert(drive.parts, { title = title, fstype = v.FSTYPE, used = tonumber(v.FSUSED) or 0, size = size })
+          local esp = v.FSTYPE == "vfat" and (mount == "/boot/efi" or mount == "/efi" or mount == "/boot")
+          table.insert(drive.parts, { title = title, fstype = v.FSTYPE, used = tonumber(v.FSUSED) or 0, size = size, esp = esp })
         end
       end
     end
@@ -841,13 +842,19 @@ local function filesystem(body)
       -- keyed per drive: mounting one must not hand its row props to the next
       local items = { subheader(d.name, d.model) }
       for _, p in ipairs(d.parts) do
+        -- the boot partition hardly changes: only worth a line when it runs full
+        if p.esp and p.used / p.size < 0.8 then
+          continue
+        end
         table.insert(items, ui.row({ gap = 6 }, {
           label(p.title .. " (" .. p.fstype .. ")", "on_surface", { flexGrow = 1 }),
           label(bytes(p.used) .. " / " .. bytes(p.size), "on_surface_variant"),
         }))
         table.insert(items, bar(math.floor(100 * p.used / p.size + 0.5)))
       end
-      table.insert(body, ui.column({ key = "fs-" .. d.name, gap = 2 }, items))
+      if #items > 1 then
+        table.insert(body, ui.column({ key = "fs-" .. d.name, gap = 2 }, items))
+      end
     end
   end
 end
