@@ -506,7 +506,13 @@ for key in string.gmatch(noctalia.readFile(FOLD_FILE) or "", "[^\n]+") do
 end
 
 local function fold(key)
-  folded[key] = not folded[key] or nil
+  local shut = not folded[key] or nil
+  -- re-read: a second widget writes the same file
+  folded = {}
+  for k in string.gmatch(noctalia.readFile(FOLD_FILE) or "", "[^\n]+") do
+    folded[k] = true
+  end
+  folded[key] = shut
   folds += 1
   local keys = {}
   for k in pairs(folded) do
@@ -832,10 +838,14 @@ local function network(body)
       { "SSID:", n.ssid }, { "IPv4:", n.addr }, { "IPv6:", n.addrsix }, { "Gateway:", n.gateway },
       { "DNS:", n.dns }, { "MAC:", n.mac }, { "VPN IP:", n.vpnaddr },
     }
+    local shown = {}
     for _, r in ipairs(rows) do
       if r[2] and r[2] ~= "" then
-        table.insert(body, line("├", r[1], r[2]))
+        table.insert(shown, r)
       end
+    end
+    for i, r in ipairs(shown) do
+      table.insert(body, line(i == #shown and "└" or "├", r[1], r[2]))
     end
   end
 end
@@ -924,7 +934,7 @@ local function customCommands(body)
   for i, c in ipairs(list) do
     local x = custom[c.command]
     local items = {}
-    if not subheader(items, c.title, nil, "cmd:" .. c.title) then
+    if not subheader(items, c.title, nil, "cmd:" .. c.command) then
       for text in string.gmatch(x and x.out or "…", "[^\n]+") do
         table.insert(items, label(text))
       end
@@ -955,7 +965,9 @@ local function coverPath(url)
   if not (web or comma) then
     return nil
   end
-  if art.url ~= url or (art.retry and os.time() >= art.retry) then
+  -- another widget's load clears the shared cover files
+  local gone = art.ready and not noctalia.fileExists(art.path)
+  if art.url ~= url or gone or (art.retry and os.time() >= art.retry) then
     -- sampled: a data URL is too long to hash in full within the callback's CPU budget
     local hash = #url
     for i = 1, #url, math.max(1, #url // 256) do
@@ -1001,9 +1013,11 @@ end
 
 local function mediaButton(glyph, action)
   return ui.button({ key = "media-" .. glyph, glyph = glyph, variant = "outline", controlSize = "sm", flexGrow = 1, onClick = function()
-    noctalia.runAsync({ "noctalia", "msg", "media", action }, function()
-      render()
-    end)
+    local cmd = { "noctalia", "msg", "media", action }
+    -- with a callback it is refused while eight other commands run; the next tick redraws then
+    if not noctalia.runAsync(cmd, function() render() end) then
+      noctalia.runAsync(cmd)
+    end
   end })
 end
 
