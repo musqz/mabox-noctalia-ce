@@ -91,8 +91,8 @@ mkdir -p "$(dirname "$state")"
 record() { printf '%s\n' "$@" >> "$state"; }
 
 ver=$(pacman -Q noctalia 2>/dev/null | cut -d' ' -f2 || true)
-if [[ -z $ver ]] || (( $(vercmp "$ver" 5.4) < 0 )); then
-    pacman -Sl maboxlinux >/dev/null 2>&1 || { echo "noctalia 5.4+ is required: enable repo [maboxlinux] in /etc/pacman.conf." >&2; exit 1; }
+if [[ -z $ver ]] || (( $(vercmp "$ver" 5.5) < 0 )); then
+    pacman -Sl maboxlinux >/dev/null 2>&1 || { echo "noctalia 5.5+ is required: enable repo [maboxlinux] in /etc/pacman.conf." >&2; exit 1; }
 fi
 
 mapfile -t repo < <(read_list "$dir/lists/pacman.txt")

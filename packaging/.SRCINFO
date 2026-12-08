@@ -13,7 +13,7 @@ pkgbase = mabox-noctalia-ce
 	depends = gtk-layer-shell
 	depends = imagemagick
 	depends = labwc
-	depends = noctalia
+	depends = noctalia>=5.5
 	depends = kanshi
 	depends = wlr-randr
 	depends = wlopm
