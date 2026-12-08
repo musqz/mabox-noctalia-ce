@@ -16,6 +16,8 @@
 - Remove the selected color in the Cava gradient editor instead of the last one.
 - Fix unused color lines in the cava config showing up in the bars.
 - Frame all title row and toolbar buttons of the panels; the pinned Notes and Places windows group them on the right.
+- Show the chosen Greeter image on the login screen after a Noctalia Sync, and accept AVIF images.
+- Fix the Greeter image picker closing by itself.
 
 ## 0.16.0
 - List AVIF images in the lockscreen picker.
