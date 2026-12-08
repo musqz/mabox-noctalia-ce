@@ -44,6 +44,7 @@ printf 'arch\t%s\n' "$(uname -m)"
 printf 'host\t%s\n' "$(uname -n)"
 printf 'user\t%s\n' "$(id -un)"
 printf 'desktop\t%s\n' "${XDG_CURRENT_DESKTOP%%:*}"
+printf 'editor\t%s\n' "${EDITOR##*/}"
 printf 'session\t%s\n' "$XDG_SESSION_TYPE"
 printf 'boot\t%s\n' "$(date -d "$(uptime -s)" '+%x %H:%M')"
 ]]
@@ -554,7 +555,7 @@ local function information(body)
   if on("system") then
     table.insert(body, subheader("SYSTEM"))
     table.insert(body, line("├", "System:", sys.distro, "Mabox CE:", sys.ce))
-    table.insert(body, line("├", "Noctalia:", sys.noctalia))
+    table.insert(body, line("├", "Noctalia:", sys.noctalia, "Editor:", sys.editor))
     table.insert(body, line("├", "Kernel:", sys.kernel, "Arch:", sys.arch))
     table.insert(body, line("├", "Host:", sys.host, "User:", sys.user))
     table.insert(body, line("└", "Desktop:", sys.desktop, "Display:", sys.session))
