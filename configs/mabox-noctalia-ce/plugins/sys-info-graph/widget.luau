@@ -40,7 +40,11 @@ local SYSTEM_CMD = [[
 [ -r /etc/lsb-release ] && . /etc/lsb-release
 printf 'distro\t%s\n' "$DISTRIB_DESCRIPTION"
 printf 'ce\t%s\n' "$(pacman -Q mabox-noctalia-ce 2>/dev/null | awk '{sub(/-[^-]+$/, "", $2); print $2}')"
-printf 'noctalia\t%s\n' "$(noctalia --version | awk '{sub(/^v/, "", $2); print $2}')"
+# the running binary, which need not be the packaged one
+exe=$(readlink "/proc/$(pgrep -xo -u "$(id -u)" noctalia)/exe")
+exe=${exe% (deleted)}
+case $exe in ''|/usr/bin/noctalia) exe=noctalia ;; *) printf 'devbuild\t1\n' ;; esac
+printf 'noctalia\t%s\n' "$("$exe" --version | awk '{sub(/^v/, "", $2); print $2}')"
 printf 'kernel\t%s\n' "$(uname -r)"
 printf 'arch\t%s\n' "$(uname -m)"
 printf 'host\t%s\n' "$(uname -n)"
@@ -505,14 +509,14 @@ local function keyCell(text)
 end
 
 -- One tree line: a left pair and an optional right pair whose value is right-aligned.
-local function line(branch, key, value, key2, value2, color2)
+local function line(branch, key, value, key2, value2, color2, color)
   local inner = width() - 2 * PAD
   local left = key2 and math.floor(inner * 0.56) or inner
   local cells = {
     ui.row({ gap = 4, width = left }, {
       label(branch, "outline"),
       keyCell(key),
-      label(value or "", "on_surface", { flexGrow = 1 }),
+      label(value or "", color or "on_surface", { flexGrow = 1 }),
     }),
   }
   if key2 then
@@ -565,7 +569,8 @@ local function information(body)
   if on("system") then
     table.insert(body, subheader("SYSTEM"))
     table.insert(body, line("├", "System:", sys.distro, "Mabox CE:", sys.ce))
-    table.insert(body, line("├", "Noctalia:", sys.noctalia, "Editor:", sys.editor))
+    local version = sys.devbuild and sys.noctalia and (sys.noctalia .. " · dev build") or sys.noctalia
+    table.insert(body, line("├", "Noctalia:", version, "Editor:", sys.editor, nil, sys.devbuild and "error"))
     table.insert(body, line("├", "Kernel:", sys.kernel, "Arch:", sys.arch))
     table.insert(body, line("├", "Host:", sys.host, "User:", sys.user))
     table.insert(body, line("└", "Desktop:", sys.desktop, "Display:", sys.session))
