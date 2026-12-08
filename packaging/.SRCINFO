@@ -12,6 +12,7 @@ pkgbase = mabox-noctalia-ce
 	depends = gtk3
 	depends = gtk-layer-shell
 	depends = imagemagick
+	depends = libheif
 	depends = labwc
 	depends = noctalia>=5.5
 	depends = kanshi

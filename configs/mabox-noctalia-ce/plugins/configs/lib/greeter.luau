@@ -153,7 +153,7 @@ end
 
 -- The password prompt closes the panel, so Apply runs detached and the shell sends the notification.
 local APPLY = [[if out=$(mb-greeter apply 2>&1); then
-  notify-send Greeter "greeter.toml updated, applies at the next login"
+  notify-send Greeter "${out:-greeter.toml updated, applies at the next login}"
 else
   notify-send Greeter "Apply failed: $(printf '%s' "$out" | tail -n 1)"
 fi]]

@@ -5,7 +5,8 @@
 # conf lines: section.key = <toml value> (or unset to remove the key), e.g. clock.position = "top-left"
 # wallpaper.file = "<image>" copies the image next to greeter.toml and sets it for every monitor,
 # because the per-monitor wallpapers of a Noctalia Sync beat the single [appearance.wallpaper] path.
-# The greeter cannot read AVIF: an AVIF image, or an AVIF desktop wallpaper when none is chosen, becomes PNG.
+# The greeter cannot read AVIF: an AVIF image becomes PNG, as does an AVIF desktop wallpaper
+# when wallpaper.file = unset (follow Noctalia). With no output.name, that one image covers all monitors.
 set -euo pipefail
 
 conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/greeter.conf
@@ -156,7 +157,8 @@ fi
 settings=
 [[ -f $conf ]] && settings=$(<"$conf")
 image=$(sed -n 's/^wallpaper\.file *= *"\(.*\)" *$/\1/p' <<<"$settings" | tail -n 1)
-if [[ -z $image ]]; then
+chosen=$image
+if grep -q '^wallpaper\.file *= *unset *$' <<<"$settings"; then
   monitor=$(sed -n 's/^output\.name *= *"\(.*\)" *$/\1/p' <<<"$settings" | tail -n 1)
   current=$(noctalia msg wallpaper-get ${monitor:+"$monitor"} 2>/dev/null) || current=
   [[ ${current,,} == *.avif ]] && image=$current
@@ -164,9 +166,14 @@ fi
 if [[ ${image,,} == *.avif ]]; then
   tmp=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/mb-greeter.XXXXXX")
   trap 'rm -rf "$tmp"' EXIT
-  magick "${image}[0]" -depth 8 "$tmp/wallpaper.png"
-  settings=$(sed '/^wallpaper\.file *=/d' <<<"$settings")
-  settings+=$'\n'"wallpaper.file = \"$tmp/wallpaper.png\""
+  if magick "${image}[0]" -depth 8 "$tmp/wallpaper.png"; then
+    settings=$(sed '/^wallpaper\.file *=/d' <<<"$settings")
+    settings+=$'\n'"wallpaper.file = \"$tmp/wallpaper.png\""
+  elif [[ -n $chosen ]]; then
+    exit 1
+  else
+    echo "mb-greeter: could not convert the desktop wallpaper, other settings applied" >&2
+  fi
 fi
 [[ -n $settings ]] || { echo "mb-greeter: nothing to apply ($conf is empty)" >&2; exit 1; }
 pkexec "$(readlink -f "$0")" --root <<<"$settings"
