@@ -82,10 +82,7 @@ A side panel that lists the tabs and containers of Firefox-based browsers. It hi
 | Action | How |
 |---|---|
 | Activate a tab | click it |
-| Find a tab | `W-grave` or `C-W-A-Return` (`tabdock --find`), type, `Enter` |
-| Next, previous workspace | `C-W-A-Right`, `C-W-A-Left` |
-| Next, previous window | `C-W-A-Down`, `C-W-A-Up` |
-| Show all windows, new workspace | `C-W-A-z`, `C-W-A-n` |
+| Find a tab | `W-grave` (`tabdock --find`), type, `Enter` |
 | Panel wider, narrower | `C-W-F1`, `C-W-F2` |
 | Pin or unpin the panel | `S-C-p` |
 | Close a tab | `✕` on the tab, or middle-click |

@@ -154,40 +154,9 @@
     <keybind key="A-grave"><action name="Iconify"/></keybind>
     <keybind key="W-q"><action name="Close" /></keybind>
     <keybind key="W-b"><action name="ToggleDecorations"/></keybind>
-    <keybind key="C-W-A-Return"><action name="Execute"><command>tabdock --find</command></action></keybind>  
     <keybind key="W-h"><action name="Execute"><command>exo-open --launch TerminalEmulator btop</command></action></keybind>
 
      <!-- TABDOCK -->
-    <keybind key="C-W-A-Right">
-      <action name="Execute">
-        <command>tabdock --ws-next</command>
-      </action>
-    </keybind>
-    <keybind key="C-W-A-Left">
-      <action name="Execute">
-        <command>tabdock --ws-prev</command>
-      </action>
-    </keybind>
-    <keybind key="C-W-A-Down">
-      <action name="Execute">
-        <command>tabdock --next</command>
-      </action>
-    </keybind>
-    <keybind key="C-W-A-Up">
-      <action name="Execute">
-        <command>tabdock --prev</command>
-      </action>
-    </keybind>
-    <keybind key="C-W-A-z">
-      <action name="Execute">
-        <command>tabdock --all</command>
-      </action>
-    </keybind>
-    <keybind key="C-W-A-n">
-      <action name="Execute">
-        <command>tabdock --new-workspace</command>
-      </action>
-    </keybind>
     <keybind key="C-W-F1">
       <action name="Execute">
         <command>tabdock --wider</command>
