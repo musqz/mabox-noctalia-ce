@@ -101,7 +101,7 @@ fi]]
 local function wallpaper()
   local v = vals["wallpaper.file"]
   if not v or v == "unset" then
-    return v == "unset" and "Synced" or "Unchanged"
+    return v == "unset" and "Synced wallpaper" or "Wallpaper unchanged"
   end
   return string.match(v, '([^/]*)"?$'):gsub('"$', "")
 end
@@ -192,8 +192,7 @@ function M.rows(render, pinned)
     }))
   end
   table.insert(rows, ui.row({ gap = 8, align = "center" }, {
-    ui.label({ text = "Wallpaper", flexGrow = 1, tooltip = "Image for the login screen, copied to the greeter folder on Apply (AVIF becomes PNG). Synced: follow Noctalia, Apply again after changing an AVIF wallpaper" }),
-    ui.label({ text = wallpaper(), width = 110, maxLines = 1, fontWeight = "bold", color = "primary" }),
+    ui.label({ text = wallpaper(), flexGrow = 1, maxLines = 1, fontWeight = "bold", color = "primary", tooltip = "Image for the login screen, copied to the greeter folder on Apply (AVIF becomes PNG). Synced: follow Noctalia, Apply again after changing an AVIF wallpaper" }),
     ui.button({ key = "gr-wp-pick", glyph = "photo", variant = "ghost", controlSize = "sm", tooltip = "Choose an image", onClick = function() pickWallpaper(render, pinned) end }),
     ui.button({ key = "gr-wp-sync", glyph = "x", variant = "ghost", controlSize = "sm", tooltip = "Follow the Noctalia wallpaper again (Apply, then Sync)", onClick = function() set("wallpaper.file", "unset") render() end }),
   }))
