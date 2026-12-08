@@ -71,3 +71,19 @@ entry = "widget.luau"
   description_key = "settings.hide.description"
   default = ""
   visible_when = { key = "hide", values = ["set-in-configs"] }
+
+  [[desktop_widget.setting]]
+  key = "two_columns"
+  type = "bool"
+  label_key = "settings.two_columns.label"
+  description_key = "settings.two_columns.description"
+  default = false
+  visible_when = { key = "two_columns", values = ["set-in-configs"] }
+
+  [[desktop_widget.setting]]
+  key = "right"
+  type = "string"
+  label_key = "settings.right.label"
+  description_key = "settings.right.description"
+  default = "network diskio filesystem custom"
+  visible_when = { key = "right", values = ["set-in-configs"] }

@@ -192,7 +192,9 @@ The *Solid panels* card in the Configs panel shows while a bar is transparent: s
 
 In *Configs* → *Widgets*, *Edit layout* opens the desktop widget editor. *Corner radius* (click to open) sets the corner radius of the Mabox desktop widgets: *All* together, or Info, Sysinfo, Sys-info-graph and Todo today one by one with `<` and `>`. Each of those widgets also has *Text size* and *Corner radius* in its own settings. The background rectangle in the widget editor has its own radius.
 
-*Sys-info-graph* (shown when that widget is placed) chooses its font, switches its parts on and off and sets *All disks* for *Disk I/O* (off shows the system disk). A filled button is on. *CPU threads* off leaves one processor bar. *Private info* adds the IP, MAC and DNS addresses; leave it off before sharing a screenshot.
+*Sys-info-graph* (shown when that widget is placed) chooses its font, switches its parts on and off and sets *Disk I/O: all disks* while *Disk I/O* is on (off shows the system disk). A filled button is on. *CPU threads* off leaves one processor bar. *Private info* adds the IP, MAC and DNS addresses; leave it off before sharing a screenshot.
+
+*2 columns* draws the card twice as wide; choose below it which parts go in the second column. *Add command* shows the output of your own command in a *Custom* part: give a title, the command and the seconds between runs. At most 5 lines show, and a command is stopped after 5 seconds.
 
 ## Music
 

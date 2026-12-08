@@ -4,6 +4,10 @@
 local TICK_MS = 2000
 local HISTORY = 60
 local PAD = 10
+local GUTTER = 16
+local MAX_COMMANDS = 8
+-- Noctalia runs 8 commands per widget at once; the built-in parts need most of them.
+local MAX_RUNNING = 2
 
 local textSize = require("./lib/fs.luau")
 
@@ -29,15 +33,24 @@ local drives = {}
 local io = {}
 local net = { info = {}, down = {}, up = {} }
 local gpuBusySince, procBusySince = nil, nil
+-- Output of the custom commands, keyed by command.
+local custom = {}
 
 local SYSTEM_CMD = [[
 [ -r /etc/lsb-release ] && . /etc/lsb-release
 printf 'distro\t%s\n' "$DISTRIB_DESCRIPTION"
+printf 'ce\t%s\n' "$(pacman -Q mabox-noctalia-ce 2>/dev/null | awk '{sub(/-[^-]+$/, "", $2); print $2}')"
+# the running binary, which need not be the packaged one
+exe=$(readlink "/proc/$(pgrep -xo -u "$(id -u)" noctalia)/exe")
+exe=${exe% (deleted)}
+case $exe in ''|/usr/bin/noctalia) exe=noctalia ;; *) printf 'devbuild\t1\n' ;; esac
+printf 'noctalia\t%s\n' "$("$exe" --version | awk '{sub(/^v/, "", $2); print $2}')"
 printf 'kernel\t%s\n' "$(uname -r)"
 printf 'arch\t%s\n' "$(uname -m)"
 printf 'host\t%s\n' "$(uname -n)"
 printf 'user\t%s\n' "$(id -un)"
 printf 'desktop\t%s\n' "${XDG_CURRENT_DESKTOP%%:*}"
+printf 'editor\t%s\n' "${EDITOR##*/}"
 printf 'session\t%s\n' "$XDG_SESSION_TYPE"
 printf 'boot\t%s\n' "$(date -d "$(uptime -s)" '+%x %H:%M')"
 ]]
@@ -137,6 +150,14 @@ printf 'mac\t%s\n' "$(cat "/sys/class/net/$dev/address")"
 [ -n "$vpn" ] && printf 'vpnaddr\t%s\n' "$(ip -o -4 addr show dev "$vpn" | awk '{print $4; exit}')"
 command -v iw >/dev/null && printf 'ssid\t%s\n' "$(iw dev "$dev" link 2>/dev/null | sed -n 's/^[[:space:]]*SSID: //p')"
 ]==]
+
+-- At most 5 plain lines. timeout signals its whole process group, so a command that hangs, floods
+-- or leaves a child holding the pipe ends here too.
+local CUSTOM_CMD = [[
+out=$(timeout -s KILL 5 sh -c 'sh -c "$1" 2>&1 | head -c 4000' sh "$1" </dev/null)
+case $? in 124|137) echo 'timed out' ;; esac
+printf '%s\n' "$out" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\t/  /g' | head -n 5 | LC_ALL=C.UTF-8 sed -E 's/^(.{200}).*/\1/'
+]]
 
 -- "hide" is one list so the widget window stays short; Configs, Widgets has the switches.
 local function on(key)
@@ -317,7 +338,8 @@ local function loadDisks()
           local title = mount == "/" and "Root" or mount == "/boot/efi" and "efi"
             or (v.LABEL ~= "" and v.LABEL) or string.match(mount, "[^/]+$")
           drive.system = drive.system or mount == "/"
-          table.insert(drive.parts, { title = title, fstype = v.FSTYPE, used = tonumber(v.FSUSED) or 0, size = size })
+          local esp = v.FSTYPE == "vfat" and (mount == "/boot/efi" or mount == "/efi" or mount == "/boot")
+          table.insert(drive.parts, { title = title, fstype = v.FSTYPE, used = tonumber(v.FSUSED) or 0, size = size, esp = esp })
         end
       end
     end
@@ -401,6 +423,46 @@ local function sampleNet()
   net.dev, net.time, net.rx, net.tx = dev, now, v[1], v[9]
 end
 
+-- Configs, Widgets writes this file: one "seconds<TAB>title<TAB>command" line each.
+local function commands()
+  local base = noctalia.getenv("XDG_CONFIG_HOME")
+  if not base or base == "" then
+    base = (noctalia.getenv("HOME") or "") .. "/.config"
+  end
+  local out = {}
+  for line in string.gmatch(noctalia.readFile(base .. "/mabox-noctalia-ce/sys-info-graph.commands") or "", "[^\n]+") do
+    local every, title, command = string.match(line, "^(%d+)\t([^\t]*)\t(.+)$")
+    if command and #out < MAX_COMMANDS then
+      table.insert(out, { every = math.max(2, tonumber(every) or 10), title = title, command = command })
+    end
+  end
+  return out
+end
+
+local function loadCustom(force)
+  local now = os.time()
+  local running = 0
+  for _, x in pairs(custom) do
+    if x.busy and now - x.busy < 15 then
+      running += 1
+    end
+  end
+  for _, c in ipairs(commands()) do
+    local x = custom[c.command] or {}
+    custom[c.command] = x
+    local idle = not x.busy or now - x.busy >= 15
+    if idle and running < MAX_RUNNING and (force or not x.ran or now - x.ran >= c.every) then
+      -- Noctalia refuses a ninth command at once; a refused one is tried again next tick
+      if noctalia.runAsync({ "sh", "-c", CUSTOM_CMD, "sh", c.command }, function(r)
+        x.busy, x.out = nil, r.stdout or ""
+      end) then
+        x.busy, x.ran = now, now
+        running += 1
+      end
+    end
+  end
+end
+
 local function bytes(n)
   if n >= 2 ^ 40 then
     return string.format("%.1f TiB", n / 2 ^ 40)
@@ -448,14 +510,14 @@ local function keyCell(text)
 end
 
 -- One tree line: a left pair and an optional right pair whose value is right-aligned.
-local function line(branch, key, value, key2, value2, color2)
+local function line(branch, key, value, key2, value2, color2, color)
   local inner = width() - 2 * PAD
   local left = key2 and math.floor(inner * 0.56) or inner
   local cells = {
     ui.row({ gap = 4, width = left }, {
       label(branch, "outline"),
       keyCell(key),
-      label(value or "", "on_surface", { flexGrow = 1 }),
+      label(value or "", color or "on_surface", { flexGrow = 1 }),
     }),
   }
   if key2 then
@@ -507,10 +569,12 @@ local function information(body)
   table.insert(body, header("info-circle", "SYSTEM INFORMATION"))
   if on("system") then
     table.insert(body, subheader("SYSTEM"))
-    table.insert(body, line("├", "System:", sys.distro))
+    table.insert(body, line("├", "System:", sys.distro, "Mabox CE:", sys.ce))
+    local version = sys.devbuild and sys.noctalia and (sys.noctalia .. " · dev build") or sys.noctalia
+    table.insert(body, line("├", "Noctalia:", version, "Editor:", sys.editor, nil, sys.devbuild and "error"))
     table.insert(body, line("├", "Kernel:", sys.kernel, "Arch:", sys.arch))
     table.insert(body, line("├", "Host:", sys.host, "User:", sys.user))
-    table.insert(body, line("└", "Desktop:", sys.desktop, "Session:", sys.session))
+    table.insert(body, line("└", "Desktop:", sys.desktop, "Display:", sys.session))
   end
   if on("packages") then
     local utext, ucolor = updatesText()
@@ -778,36 +842,81 @@ local function filesystem(body)
       -- keyed per drive: mounting one must not hand its row props to the next
       local items = { subheader(d.name, d.model) }
       for _, p in ipairs(d.parts) do
+        -- the boot partition hardly changes: only worth a line when it runs full
+        if p.esp and p.used / p.size < 0.8 then
+          continue
+        end
         table.insert(items, ui.row({ gap = 6 }, {
           label(p.title .. " (" .. p.fstype .. ")", "on_surface", { flexGrow = 1 }),
           label(bytes(p.used) .. " / " .. bytes(p.size), "on_surface_variant"),
         }))
         table.insert(items, bar(math.floor(100 * p.used / p.size + 0.5)))
       end
-      table.insert(body, ui.column({ key = "fs-" .. d.name, gap = 2 }, items))
+      if #items > 1 then
+        table.insert(body, ui.column({ key = "fs-" .. d.name, gap = 2 }, items))
+      end
     end
   end
 end
+
+local function customCommands(body)
+  if not on("custom") then
+    return
+  end
+  local list = commands()
+  if #list == 0 then
+    return
+  end
+  table.insert(body, header("terminal-2", "CUSTOM"))
+  for i, c in ipairs(list) do
+    local x = custom[c.command]
+    local items = { subheader(c.title) }
+    for text in string.gmatch(x and x.out or "…", "[^\n]+") do
+      table.insert(items, label(text))
+    end
+    table.insert(body, ui.column({ key = "cmd" .. i, gap = 2 }, items))
+  end
+end
+
+-- The names "right" lists, in drawing order.
+local PARTS = {
+  { "info", information }, { "processor", processor }, { "gpu", gpu }, { "memory", memory }, { "processes", processes },
+  { "network", network }, { "diskio", diskIo }, { "filesystem", filesystem }, { "custom", customCommands },
+}
 
 local function render()
   scale = textSize(1000) / 1000
   local name = noctalia.getConfig("font")
   font = type(name) == "string" and name or ""
   cardWidth = math.max(260, math.min(700, tonumber(noctalia.getConfig("width")) or 360))
-  local body = {}
+  local two = noctalia.getConfig("two_columns") == true
+  local right = " " .. tostring(noctalia.getConfig("right") or "") .. " "
+  local columns = { {}, {} }
   -- A keyed column per section: Noctalia keeps old props on a reused node when rows come and go.
-  for i, part in ipairs({ information, processor, gpu, memory, processes, network, diskIo, filesystem }) do
+  for i, part in ipairs(PARTS) do
     local items = {}
-    part(items)
+    part[2](items)
     if #items > 0 then
-      table.insert(body, ui.column({ key = "part" .. i, gap = 2, paddingV = fs(3) }, items))
+      local n = two and string.find(right, " " .. part[1] .. " ", 1, true) and 2 or 1
+      table.insert(columns[n], ui.column({ key = "part" .. i, gap = 2, paddingV = fs(3) }, items))
     end
+  end
+
+  -- both are drawn even when one is empty: the saved widget box is two columns wide
+  local body, total = columns[1], width()
+  if two then
+    local inner = width() - 2 * PAD
+    total = 2 * inner + GUTTER + 2 * PAD
+    body = { ui.row({ key = "columns", gap = GUTTER, align = "start" }, {
+      ui.column({ key = "left", gap = 2, width = inner }, columns[1]),
+      ui.column({ key = "right", gap = 2, width = inner }, columns[2]),
+    }) }
   end
 
   desktopWidget.render(ui.column({
     gap = 2,
     padding = PAD,
-    width = width(),
+    width = total,
     fill = "surface/0.85",
     radius = math.max(0, math.min(32, tonumber(noctalia.getConfig("radius")) or 8)),
     border = "outline",
@@ -866,12 +975,18 @@ function update()
     sampleNet()
   end
   load(false)
+  if on("custom") then
+    loadCustom(false)
+  end
   ticks += 1
   render()
 end
 
 function onConfigChanged()
   load(true)
+  if on("custom") then
+    loadCustom(true)
+  end
   render()
 end
 
