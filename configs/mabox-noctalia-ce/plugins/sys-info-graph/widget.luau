@@ -6,6 +6,8 @@ local HISTORY = 60
 local PAD = 10
 local GUTTER = 16
 local MAX_COMMANDS = 8
+-- Noctalia runs 8 commands per widget at once; the built-in parts need most of them.
+local MAX_RUNNING = 2
 
 local textSize = require("./lib/fs.luau")
 
@@ -145,11 +147,12 @@ printf 'mac\t%s\n' "$(cat "/sys/class/net/$dev/address")"
 command -v iw >/dev/null && printf 'ssid\t%s\n' "$(iw dev "$dev" link 2>/dev/null | sed -n 's/^[[:space:]]*SSID: //p')"
 ]==]
 
--- At most 5 plain lines; a command that hangs or asks for input is cut off.
+-- At most 5 plain lines. timeout signals its whole process group, so a command that hangs, floods
+-- or leaves a child holding the pipe ends here too.
 local CUSTOM_CMD = [[
-out=$(timeout -k 1 5 sh -c "$1" </dev/null 2>&1)
-[ $? = 124 ] && echo 'timed out'
-printf '%s\n' "$out" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\t/  /g' | head -n 5 | cut -c1-200
+out=$(timeout -s KILL 5 sh -c 'sh -c "$1" 2>&1 | head -c 4000' sh "$1" </dev/null)
+case $? in 124|137) echo 'timed out' ;; esac
+printf '%s\n' "$out" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\t/  /g' | head -n 5 | LC_ALL=C.UTF-8 sed -E 's/^(.{200}).*/\1/'
 ]]
 
 -- "hide" is one list so the widget window stays short; Configs, Widgets has the switches.
@@ -433,16 +436,23 @@ end
 
 local function loadCustom(force)
   local now = os.time()
+  local running = 0
+  for _, x in pairs(custom) do
+    if x.busy and now - x.busy < 15 then
+      running += 1
+    end
+  end
   for _, c in ipairs(commands()) do
     local x = custom[c.command] or {}
     custom[c.command] = x
     local idle = not x.busy or now - x.busy >= 15
-    if idle and (force or not x.ran or now - x.ran >= c.every) then
+    if idle and running < MAX_RUNNING and (force or not x.ran or now - x.ran >= c.every) then
       -- Noctalia refuses a ninth command at once; a refused one is tried again next tick
       if noctalia.runAsync({ "sh", "-c", CUSTOM_CMD, "sh", c.command }, function(r)
         x.busy, x.out = nil, r.stdout or ""
       end) then
         x.busy, x.ran = now, now
+        running += 1
       end
     end
   end
@@ -880,9 +890,9 @@ local function render()
     end
   end
 
-  -- an empty column is not drawn
-  local body, total = #columns[1] > 0 and columns[1] or columns[2], width()
-  if #columns[1] > 0 and #columns[2] > 0 then
+  -- both are drawn even when one is empty: the saved widget box is two columns wide
+  local body, total = columns[1], width()
+  if two then
     local inner = width() - 2 * PAD
     total = 2 * inner + GUTTER + 2 * PAD
     body = { ui.row({ key = "columns", gap = GUTTER, align = "start" }, {

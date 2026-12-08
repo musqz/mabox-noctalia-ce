@@ -23,6 +23,7 @@ local note = nil
 -- The command being added or edited, and the one waiting for a delete confirm.
 local form, deleting, generation = nil, nil, 0
 local commandRows
+local resizing = false
 -- Values just written, until the state file has them.
 local pending = {}
 -- The font name on screen: the dialog runs detached, so the panel has to watch for the new one.
@@ -127,6 +128,11 @@ exit $rc
 ]]
 
 local function setColumns(kind, two, render)
+  -- a second click would resize from the box the first has not saved yet
+  if resizing then
+    return
+  end
+  resizing = true
   local args = {}
   for _, w in ipairs(kind.placed) do
     local card = math.max(260, math.min(700, tonumber(w.settings.width) or 360))
@@ -147,6 +153,7 @@ local function setColumns(kind, two, render)
   end
   pending.two_columns = two
   noctalia.runAsync({ "sh", "-c", COLUMNS_CMD, "sh", tostring(two), table.unpack(args) }, function(r)
+    resizing = false
     note = nil
     if r.exitCode ~= nil and r.exitCode ~= 0 then
       pending.two_columns = nil
@@ -248,7 +255,9 @@ local function saveCommands(list)
   end
   if not noctalia.writeFile(commandsFile(), table.concat(out)) then
     note = "Could not save the command"
+    return false
   end
+  return true
 end
 
 local function oneLine(text)
@@ -264,8 +273,10 @@ local function saveForm(render)
   local every = math.max(2, math.min(86400, math.floor(tonumber(form.every) or 10)))
   local list = readCommands()
   list[form.index or #list + 1] = { every = tostring(every), title = title, command = command }
-  form, note = nil, nil
-  saveCommands(list)
+  note = nil
+  if saveCommands(list) then
+    form = nil
+  end
   render()
 end
 
