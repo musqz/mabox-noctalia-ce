@@ -9,7 +9,6 @@
 - Add a *Media* part to Sys-info-graph with cover, progress and player buttons.
 - Fold Sys-info-graph sections by clicking their title; network addresses fold apart from the traffic.
 - Add a *Height* setting to Sys-info-graph that keeps text size and position when sections fold or music starts.
-- Require noctalia 5.5 or newer.
 - Fix the KEYS panel logo disappearing after a theme change.
 - Fix the Keys panel search stalling and its clear button staying disabled; a search shows at most 60 results.
 - Take the *Follow wallpaper colors* of the Cava panel from the wallpaper picture: *Mono*, *Duo* or *Full* (up to 8 colors), with *Reverse*.
