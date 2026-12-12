@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.17.0
 - Add the *Sys-info-graph* desktop widget: system, processor, GPU, memory, processes, network, disks and filesystems with bars and graphs.
 - Add its options to *Configs* → *Widgets*: font chooser, parts on or off, CPU threads and private network info.
 - Add *2 columns* to Sys-info-graph with a column choice per part.
