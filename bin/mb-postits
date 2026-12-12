@@ -338,7 +338,8 @@ class Note:
         """Put the cursor on an empty line under the line that ends at end."""
         n = end.get_line()
         nxt = end.copy()
-        if not nxt.forward_line() or nxt.get_line() == n or not nxt.ends_line():
+        nxt.forward_line()  # False on an empty last line too, so compare line numbers
+        if nxt.get_line() == n or not nxt.ends_line():
             self.buf.insert(end, "\n")
         self.buf.place_cursor(self.buf.get_iter_at_line(n + 1))
 
