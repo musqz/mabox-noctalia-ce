@@ -375,11 +375,18 @@ local function recBlock()
       action(r1, 1, "Screen", "device-desktop", function() record(false) end),
       action(r1, 2, "Area", "crop", function() record(true) end),
     }))
-    table.insert(rows, ui.row({ gap = 4 }, {
+    local opts = {
       cycle(r2, 1, nil, "rec_container", { "mp4", "mkv" }, nil, nil, "Container"),
       cycle(r2, 2, nil, "rec_fps", { "15", "30", "60" }, " fps", nil, "Frame rate"),
-      cycle(r2, 3, "Audio", "rec_audio", { "none", "system", "mic" }),
-    }))
+    }
+    local audio = cycle(pinned and nextRow() or r2, pinned and 1 or 3, "Audio", "rec_audio", { "none", "system", "mic" })
+    if not pinned then
+      table.insert(opts, audio)
+    end
+    table.insert(rows, ui.row({ gap = 4 }, opts))
+    if pinned then
+      table.insert(rows, ui.row({ gap = 4 }, { audio }))
+    end
   end
   return card(rows)
 end
@@ -425,8 +432,14 @@ local function intervalBlock()
     table.insert(opts, cycle(r3, 1, "Every", "interval", { "2", "5", "10", "30", "60" }, "s"))
     table.insert(opts, cycle(r3, 2, nil, "iv_mode", { "screen", "area" }, nil, nil, "Capture"))
   end
-  table.insert(opts, cycle(r3, 3, "GIF", "gif_size", { "480", "800", "1280", "1920", "0" }, nil, { ["0"] = "original" }, "GIF size (longest side)"))
+  local gif = cycle(pinned and nextRow() or r3, pinned and 1 or 3, "GIF", "gif_size", { "480", "800", "1280", "1920", "0" }, nil, { ["0"] = "original" }, "GIF size (longest side)")
+  if not pinned then
+    table.insert(opts, gif)
+  end
   table.insert(rows, ui.row({ gap = 4 }, opts))
+  if pinned then
+    table.insert(rows, ui.row({ gap = 4 }, { gif }))
+  end
   return card(rows)
 end
 
