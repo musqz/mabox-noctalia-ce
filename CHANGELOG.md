@@ -22,6 +22,8 @@
 - Set the update check interval in the updates panel.
 - Fix *Add current* in the Wallpaper folders panel staying disabled after picking a folder.
 - Fix the cut-off *Audio* and *GIF* buttons in the pinned Capture window.
+- Fix picking red or orange for a new note post-it.
+- Fix typing after a dropped image in a post-it; only the thumbnail opens the image.
 
 ## 0.16.0
 - List AVIF images in the lockscreen picker.
