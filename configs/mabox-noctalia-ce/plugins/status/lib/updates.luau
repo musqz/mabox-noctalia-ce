@@ -7,6 +7,9 @@ local counts = {}
 local orphans = 0
 local has = {}
 local checking = false
+local every = nil
+local draft = nil
+local everyError = nil
 local view = "main"
 local render
 
@@ -77,8 +80,8 @@ end
 local INFO = {
   { "Checking", {
     "Counts pacman, AUR, Flatpak, Snap, npm and pipx updates.",
-    "Runs 30 s after start, every six hours and after ",
-    "each pacman change.",
+    "Runs 30 s after start, on the chosen interval",
+    "and after each pacman change.",
     "Check now runs it by hand.",
   } },
   { "Updating", {
@@ -113,6 +116,49 @@ local function infoView()
     table.insert(cards, card("info-" .. sec[1], rows))
   end
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12 }, cards))
+end
+
+-- systemd prints spans as "1h 30min" or "1d"; the panel works in minutes.
+local function loadInterval()
+  noctalia.runAsync({ "mb-updates-ce", "interval" }, function(result)
+    local out = result.stdout or ""
+    local n = (tonumber(string.match(out, "(%d+)w")) or 0) * 10080 + (tonumber(string.match(out, "(%d+)d")) or 0) * 1440 + (tonumber(string.match(out, "(%d+)h")) or 0) * 60 + (tonumber(string.match(out, "(%d+)min")) or 0)
+    every = n > 0 and n or nil
+    render()
+  end)
+end
+
+local function saveInterval()
+  local n = tonumber(draft or every)
+  if not n or n % 1 ~= 0 or n < 60 or n > 1440 then
+    everyError = "Enter whole minutes, 60 to 1440"
+    render()
+    return
+  end
+  everyError = nil
+  noctalia.runAsync({ "mb-updates-ce", "interval", string.format("%d", n) }, function(result)
+    if result.exitCode ~= 0 then
+      everyError = "Could not set the interval"
+      render()
+      return
+    end
+    draft = nil
+    loadInterval()
+  end)
+end
+
+local function intervalRows()
+  local rows = {
+    ui.row({ gap = 6, align = "center" }, {
+      ui.label({ text = "Check every (minutes)", fontSize = 12, flexGrow = 1 }),
+      ui.input({ key = "every" .. tostring(every), value = draft or (every and tostring(every)) or "", width = 64, controlSize = "sm", frameVisible = true, tooltip = "60 to 1440, Enter saves", onChange = function(t) draft = t end, onSubmit = saveInterval }),
+      ui.button({ glyph = "device-floppy", text = "Save", variant = "ghost", controlSize = "sm", onClick = saveInterval }),
+    }),
+  }
+  if everyError then
+    table.insert(rows, ui.label({ text = everyError, fontSize = 11, color = "error" }))
+  end
+  return ui.column({ gap = 4 }, rows)
 end
 
 local function start(argv)
@@ -184,7 +230,7 @@ render = function()
     end
     table.insert(items, card("mirrors", mirrors))
   end
-  table.insert(items, card("check", { ui.button({
+  table.insert(items, card("check", { intervalRows(), ui.button({
     text = "Check now",
     glyph = "refresh",
     variant = "ghost",
@@ -205,8 +251,11 @@ end
 return function()
   checking = false
   view = "main"
+  draft = nil
+  everyError = nil
   load()
   render()
+  loadInterval()
   noctalia.runAsync({ "sh", "-c", "command -v pacman-mirrors >/dev/null && echo mirrors; command -v reflector >/dev/null && echo reflector; true" }, function(result)
     has = { mirrors = string.find(result.stdout or "", "mirrors", 1, true) ~= nil, reflector = string.find(result.stdout or "", "reflector", 1, true) ~= nil }
     render()

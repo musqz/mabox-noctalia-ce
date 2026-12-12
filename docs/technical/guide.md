@@ -22,10 +22,10 @@ In the dropdown the card has the fields *Name*, *Path* (`~` allowed) and *Commen
 
 - Counts repo, AUR, flatpak, snap, npm and pipx updates. npm and pipx count only when you have user-level global packages.
 - Tooltip shows the split: `5 updates (2 repo, 1 AUR, 2 flatpak)`.
-- Check runs 30 s after login, then every 6 hours, and after every change to `pacman.log` (offline, no refresh).
+- Check runs 30 s after login, then every 6 hours (`mb-updates-ce interval <minutes>`, 60 to 1440, writes the timer drop-in `zz-interval.conf`), and after every change to `pacman.log` (offline, no refresh).
 - `yay` is used when installed, else `pacman`.
 - Snap is skipped in the check and hidden in the menu while `snapd` is stopped.
-- Command line: `mb-updates-ce [check|offline|upgrade [all|aur|repo|flatpak|snap|npm|pipx]|orphans|mirrors [fasttrack|continent|all|reflector]|menu]`.
+- Command line: `mb-updates-ce [check|offline|interval [minutes]|upgrade [all|aur|repo|flatpak|snap|npm|pipx]|orphans|mirrors [fasttrack|continent|all|reflector]|menu]`.
 
 For Thunderbird as the calendar app: `xdg-mime default org.mozilla.Thunderbird.desktop text/calendar`.
 

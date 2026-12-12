@@ -1,5 +1,5 @@
 [Unit]
-Description=Check pending package updates every 6 hours
+Description=Check pending package updates on a timer
 
 [Timer]
 OnActiveSec=30

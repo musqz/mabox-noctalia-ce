@@ -2,6 +2,7 @@
 # Count pending pacman/AUR/flatpak/snap/npm/pipx updates and show the result on the noctalia bar button [widget.updates].
 #   mb-updates-ce [check]    sync a temporary db, count, update the button, print the count
 #   mb-updates-ce offline    same without network (reuses the last synced db and AUR list)
+#   mb-updates-ce interval [minutes]   show or set the time between checks (60 to 1440)
 #   mb-updates-ce repaint    redraw the button from the last result (used by mb-status-warn)
 #   mb-updates-ce upgrade [all|aur|auronly|repo|flatpak|snap|npm|pipx]   upgrade in a terminal, then recount
 #   mb-updates-ce orphans    list orphaned packages in a terminal and remove them after confirmation
@@ -147,6 +148,22 @@ check() {
     echo "$n"
 }
 
+# The drop-in sorts after override.conf, so the last choice wins over a hand-edited one.
+interval() {
+    local d=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/mb-updates-ce.timer.d
+    if [[ -z ${1:-} ]]; then
+        systemctl --user show mb-updates-ce.timer -p TimersMonotonic |
+            sed -n 's/.*OnUnitActiveUSec=\([^;}]*[^;} ]\).*/\1/p'
+        return
+    fi
+    [[ $1 =~ ^[0-9]{1,4}$ ]] && (( 10#$1 >= 60 && 10#$1 <= 1440 )) || { echo "interval: whole minutes, 60 to 1440" >&2; return 2; }
+    mkdir -p "$d"
+    # An empty On...= clears every trigger, so the first run after start has to be set again.
+    printf '[Timer]\nOnUnitActiveSec=\nOnActiveSec=30\nOnUnitActiveSec=%smin\n' "$((10#$1))" > "$d/zz-interval.conf"
+    systemctl --user daemon-reload
+    systemctl --user try-restart mb-updates-ce.timer
+}
+
 upgrade() {
     local what=${1:-all} cmd="" has_snap=0
     systemctl is-active --quiet snapd.socket snapd.service && has_snap=1
@@ -206,7 +223,8 @@ case ${1:-check} in
     check|offline) check "${1:-check}" ;;
     upgrade) upgrade "${2:-all}" ;;
     repaint) paint ;;
+    interval) interval "${2:-}" ;;
     orphans) orphans ;;
     mirrors) mirrors "${2:-fasttrack}" ;;
-    *) echo "usage: ${0##*/} [check|offline|upgrade [all|aur|auronly|repo|flatpak|snap|npm|pipx]|orphans|mirrors [fasttrack|continent|all|reflector]]" >&2; exit 2 ;;
+    *) echo "usage: ${0##*/} [check|offline|interval [minutes]|upgrade [all|aur|auronly|repo|flatpak|snap|npm|pipx]|orphans|mirrors [fasttrack|continent|all|reflector]]" >&2; exit 2 ;;
 esac

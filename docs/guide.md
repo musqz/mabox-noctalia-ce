@@ -103,7 +103,7 @@ The RAM button is a noctalia `sysmon` widget: it shows memory use and has no cli
 
 - Counts repo, AUR, flatpak, snap, npm and pipx updates.
 - The tooltip shows the split, for example `5 updates (2 repo, 1 AUR, 2 flatpak)`.
-- The check runs after login, then every 6 hours, and after every package change.
+- The check runs after login, then every 6 hours, and after every package change. Set another time in the panel: **Check every**, 60 to 1440 minutes, then *Save*.
 
 ### Change a bar button
 
