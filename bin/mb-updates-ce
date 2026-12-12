@@ -158,8 +158,10 @@ interval() {
     fi
     [[ $1 =~ ^[0-9]{1,4}$ ]] && (( 10#$1 >= 60 && 10#$1 <= 1440 )) || { echo "interval: whole minutes, 60 to 1440" >&2; return 2; }
     mkdir -p "$d"
-    printf '[Timer]\nOnUnitActiveSec=\nOnUnitActiveSec=%smin\n' "$((10#$1))" > "$d/zz-interval.conf"
+    # An empty On...= clears every trigger, so the first run after start has to be set again.
+    printf '[Timer]\nOnUnitActiveSec=\nOnActiveSec=30\nOnUnitActiveSec=%smin\n' "$((10#$1))" > "$d/zz-interval.conf"
     systemctl --user daemon-reload
+    systemctl --user try-restart mb-updates-ce.timer
 }
 
 upgrade() {

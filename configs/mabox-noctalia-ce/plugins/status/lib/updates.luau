@@ -122,7 +122,7 @@ end
 local function loadInterval()
   noctalia.runAsync({ "mb-updates-ce", "interval" }, function(result)
     local out = result.stdout or ""
-    local n = (tonumber(string.match(out, "(%d+)d")) or 0) * 1440 + (tonumber(string.match(out, "(%d+)h")) or 0) * 60 + (tonumber(string.match(out, "(%d+)min")) or 0)
+    local n = (tonumber(string.match(out, "(%d+)w")) or 0) * 10080 + (tonumber(string.match(out, "(%d+)d")) or 0) * 1440 + (tonumber(string.match(out, "(%d+)h")) or 0) * 60 + (tonumber(string.match(out, "(%d+)min")) or 0)
     every = n > 0 and n or nil
     render()
   end)
