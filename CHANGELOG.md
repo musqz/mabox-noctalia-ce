@@ -19,6 +19,9 @@
 - Fix the Greeter image picker closing by itself.
 - Remove the Ctrl+Super+Alt Tabdock key binds from the default config.
 - Fix the Tabdock entries in the Keys panel saying windows instead of tabs.
+- Set the update check interval in the updates panel.
+- Fix *Add current* in the Wallpaper folders panel staying disabled after picking a folder.
+- Fix the cut-off *Audio* and *GIF* buttons in the pinned Capture window.
 
 ## 0.16.0
 - List AVIF images in the lockscreen picker.
