@@ -170,6 +170,7 @@ class Note:
         self.buf.connect("changed", self.queue_format)
         self.view.connect("button-press-event", lambda _v, ev: setattr(self, "multi", ev.type != Gdk.EventType.BUTTON_PRESS) or False)
         self.view.connect("button-release-event", self.on_click)
+        self.view.connect("key-press-event", self.on_key)
         self.view.connect("focus-out-event", lambda *_: self.save() or False)
         self.monitor = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.NONE, None)
         self.monitor.connect("changed", self.on_disk)
@@ -281,20 +282,66 @@ class Note:
         bx, by = view.window_to_buffer_coords(Gtk.TextWindowType.TEXT, int(ev.x), int(ev.y))
         over, it = view.get_iter_at_location(bx, by)
         off = it.get_offset()
-        if over and not ctrl:
-            ls, le = it.copy(), it.copy()
-            ls.set_line_offset(0)
-            if not le.ends_line():
-                le.forward_to_line_end()
-            m = IMG_RE.match(self.buf.get_text(ls, le, False).strip())
-            if m and os.path.isfile(os.path.expanduser(m.group(1))):
-                open_image(os.path.expanduser(m.group(1)))
+        if not ctrl:
+            path = self.thumb_at(view, bx, by)
+            if path:
+                open_image(path)
                 return True
         for a, b, url in self.links:
             if ctrl and over and a <= off < b:
                 subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 return True
         return False
+
+    def image_line(self, it):
+        """Path and thumbnail position of the image line at it, or None."""
+        ls = it.copy()
+        ls.set_line_offset(0)
+        le = ls.copy()
+        if not le.ends_line():
+            le.forward_to_line_end()
+        m = IMG_RE.match(self.buf.get_text(ls, le, False).strip())
+        pix = le.copy()
+        if not m or not pix.backward_char() or not pix.get_pixbuf():
+            return None
+        return os.path.expanduser(m.group(1)), pix
+
+    def thumb_at(self, view, bx, by):
+        """The image whose thumbnail is under the pointer, not the padding beside it."""
+        line = self.image_line(view.get_line_at_y(by)[0])
+        if not line:
+            return None
+        path, pix = line
+        rect, pb = view.get_iter_location(pix), self.thumb(path)
+        if pb and rect.x <= bx < rect.x + pb.get_width() and rect.y <= by < rect.y + pb.get_height():
+            return path
+        return None
+
+    def on_key(self, _view, ev):
+        """Typing after an image goes to the line below, so the ![](path) line stays whole."""
+        if ev.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK) or self.buf.get_has_selection():
+            return False
+        enter = ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter)
+        uni = Gdk.keyval_to_unicode(ev.keyval)
+        if not enter and not (uni and chr(uni).isprintable()):
+            return False
+        it = self.buf.get_iter_at_mark(self.buf.get_insert())
+        le = it.copy()
+        if not le.ends_line():
+            le.forward_to_line_end()
+        if not self.image_line(it) or self.buf.get_text(it, le, False):
+            return False
+        self.cursor_below(le)
+        return enter
+
+    def cursor_below(self, end):
+        """Put the cursor on an empty line under the line that ends at end."""
+        n = end.get_line()
+        nxt = end.copy()
+        nxt.forward_line()  # False on an empty last line too, so compare line numbers
+        if nxt.get_line() == n or not nxt.ends_line():
+            self.buf.insert(end, "\n")
+        self.buf.place_cursor(self.buf.get_iter_at_line(n + 1))
 
     def on_width(self, view, alloc):
         w = alloc.width - 16
@@ -373,11 +420,16 @@ class Note:
         over, it = view.get_iter_at_location(bx, by)
         if not over:
             it = self.buf.get_end_iter()
-        it.forward_to_line_end()
-        text = "".join(f"\n![]({p})" for p in paths)
+        if not it.ends_line():  # on an empty line forward_to_line_end jumps to the next one
+            it.forward_to_line_end()
+        text = "\n".join(f"![]({p})" for p in paths)
+        if not it.starts_line():
+            text = "\n" + text
         self.buf.insert(it, text)
+        self.cursor_below(it)
         self.save(force=True)
         self.show_images()
+        view.grab_focus()
         Gtk.drag_finish(ctx, True, False, time)
 
     def switch_off(self):
