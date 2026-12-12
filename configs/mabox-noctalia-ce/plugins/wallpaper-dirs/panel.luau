@@ -43,6 +43,7 @@ local pvGen = 0
 local pvBusy = false
 
 local render
+local loadFavs
 
 local pvNext = nil
 
@@ -188,6 +189,7 @@ local function pick(p)
       current = p
       err = nil
       note = "Wallpaper folder set"
+      loadFavs()
     else
       note = nil
       err = "Could not set the folder (see the notification)"
@@ -233,7 +235,7 @@ local function setAuto(key, value, apply)
   end)
 end
 
-local function loadFavs()
+function loadFavs()
   favs.list(function(list)
     favList = list
     render()
