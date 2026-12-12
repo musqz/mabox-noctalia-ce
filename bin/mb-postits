@@ -1206,12 +1206,14 @@ class NewDialog(Gtk.Window):
         box.pack_start(self.entry, False, False, 0)
         row = Gtk.Box(spacing=6)
         self.dots = {}
+        first = None
         for name, hex_color in COLORS.items():
-            b = Gtk.ToggleButton(relief=Gtk.ReliefStyle.NONE, tooltip_text=name.capitalize())
+            b = Gtk.RadioButton(group=first, draw_indicator=False, relief=Gtk.ReliefStyle.NONE, tooltip_text=name.capitalize())
+            first = first or b
             lab = Gtk.Label()
             lab.set_markup(f'<span foreground="{hex_color}" size="x-large">●</span>')
             b.add(lab)
-            b.connect("clicked", lambda _b, n=name: self.pick(n))
+            b.connect("toggled", lambda b, n=name: b.get_active() and setattr(self, "color", n))
             self.dots[name] = b
             row.pack_start(b, False, False, 0)
         box.pack_start(row, False, False, 0)
@@ -1225,14 +1227,9 @@ class NewDialog(Gtk.Window):
         box.pack_start(buttons, False, False, 0)
         self.connect("key-press-event", lambda _w, ev: ev.keyval == Gdk.KEY_Escape and self.destroy())
         self.add(box)
-        self.pick("yellow")
+        self.dots["yellow"].set_active(True)
         self.show_all()
         self.entry.grab_focus()
-
-    def pick(self, name):
-        self.color = name
-        for n, b in self.dots.items():
-            b.set_active(n == name)
 
     def create(self):
         self.on_create(self.entry.get_text().strip(), self.color)
