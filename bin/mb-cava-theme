@@ -25,7 +25,7 @@ case $wallpaper in
   color:*) picture=xc:${wallpaper#color:} ;;
   *)
     [[ -f $wallpaper ]] || die "$wallpaper not found"
-    picture=${wallpaper}[0]
+    picture="${wallpaper}[0]"
     ;;
 esac
 

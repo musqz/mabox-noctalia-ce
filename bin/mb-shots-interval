@@ -53,7 +53,7 @@ if running; then
     exit 0
 fi
 
-output= area=
+output='' area=''
 while getopts o:a opt; do
     case $opt in
         o) output=$OPTARG ;;
@@ -95,9 +95,10 @@ getcfg() {
 }
 setcfg() { noctalia msg config-set "widget.screenrec.$1" "\"$2\"" >/dev/null || true; }
 stop_cmd='exec mb-shots-interval'
-tip= gly= act_l=
+tip='' gly='' act_l=
 restore() {
     rm -f "$pidfile"
+    # shellcheck disable=SC2046
     kill $(jobs -p) 2>/dev/null || true
     # only undo what this script set; a recording may own the button now
     if [[ $(getcfg tooltip) == "interval:"* ]]; then

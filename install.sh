@@ -58,7 +58,7 @@ case ${1:-} in
         backup_config
         for d in mabox-noctalia-ce noctalia; do
             [[ -d $conf/$d.$tag-$pick ]] || continue
-            rm -rf "$conf/$d"
+            rm -rf "$conf/${d:?}"
             cp -a "$conf/$d.$tag-$pick" "$conf/$d"
         done
         labwc --reconfigure >/dev/null 2>&1 || true
@@ -205,11 +205,11 @@ report() {
         echo "[todo] keybinds or bar button still use the old plugin ids; run:"
         echo "         sed -i 's#musqz/\(notes\|colors\|music\)#mabox/\1#g' ~/.config/mabox-noctalia-ce/rc.xml ~/.config/noctalia/config.toml && labwc --reconfigure"
     fi
-    local skel=/etc/skel/.config/mabox-noctalia-ce live=$conf/mabox-noctalia-ce repo=$dir/configs/mabox-noctalia-ce f pl out=()
+    local skel=/etc/skel/.config/mabox-noctalia-ce live=$conf/mabox-noctalia-ce src_cfg=$dir/configs/mabox-noctalia-ce f pl out=()
     if [[ -d $live ]]; then
         while IFS= read -r f; do
-            if [[ -e $live/$f ]]; then out+=("         meld $repo/$f $live/$f")
-            else out+=("         cp -n $repo/$f $live/$f   # new in the package"); fi
+            if [[ -e $live/$f ]]; then out+=("         meld $src_cfg/$f $live/$f")
+            else out+=("         cp -n $src_cfg/$f $live/$f   # new in the package"); fi
         done < <(cd "$skel" && find . -type f ! -name autostart.local ! -path './plugins/*' -print | sed 's#^\./##' | sort \
                  | while read -r f; do cmp -s "$skel/$f" "$live/$f" || echo "$f"; done)
         if (( ${#out[@]} )); then
