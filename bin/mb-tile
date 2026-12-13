@@ -44,7 +44,7 @@ target=
 [[ -f $conf ]] && target=$(awk '$1 == "monitor" { print $2 }' "$conf")
 if [[ -z $target || $target == follow ]]; then
     while read -r out; do
-        if on_output "$out" | grep -qx "${ids[0]}"; then target=$out; break; fi
+        if grep -qx "${ids[0]}" < <(on_output "$out"); then target=$out; break; fi
     done < <(wlr-randr --json | python3 -c 'import json,sys; [print(o["name"]) for o in json.load(sys.stdin) if o["enabled"]]')
 fi
 [[ -n $target ]] || { echo "mb-tile: cannot tell which monitor to use" >&2; exit 1; }

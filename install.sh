@@ -217,7 +217,7 @@ report() {
             printf '%s\n' "${out[@]}"
         else echo "[done] config matches the package default"; fi
     fi
-    if command -v mb-reset-wl >/dev/null && mb-reset-wl 2>/dev/null | grep -Eq '^noctalia[[:space:]]+differs'; then
+    if command -v mb-reset-wl >/dev/null && grep -Eq '^noctalia[[:space:]]+differs' < <(mb-reset-wl 2>/dev/null); then
         echo "[todo] bar and theme differ from the new defaults: mb-reset-wl -c noctalia to compare, mb-reset-wl noctalia to reset, then log out and in"
     fi
     pl=$conf/mabox/mb-music/yt_music_list.csv src=$dir/configs/mabox/mb-music/yt_music_list.csv
