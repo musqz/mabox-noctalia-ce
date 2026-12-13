@@ -20,6 +20,8 @@ python-pillow
 gifski
 pipewire
 wireplumber
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
 wl-clipboard
 qt6ct
 nwg-look

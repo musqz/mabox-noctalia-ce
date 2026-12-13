@@ -256,3 +256,10 @@ printf '<labwc_config><keyboard>\n    <keybind key="A-3"><action name="Execute" 
 migrate; echo 48 > "$tmp/state/mabox-noctalia-ce/config-version"; migrate
 [[ $(count 'key="A-3"') == 1 && $(count 'command="mine"') == 1 && $(count 'mb-tile') == 3 ]] || { echo "FAIL migrate_49: tiling keys"; exit 1; }
 valid || { echo "FAIL migrate_49: rc.xml is no longer valid"; exit 1; }
+
+# migrate_50: the shipped, commented-out session stop is switched on once.
+f=$conf/mabox-noctalia-ce/shutdown
+echo 49 > "$tmp/state/mabox-noctalia-ce/config-version"
+printf '# mine\n# systemctl --user stop graphical-session.target\n' > "$f"
+migrate; echo 49 > "$tmp/state/mabox-noctalia-ce/config-version"; migrate
+[[ $(<"$f") == $'# mine\n[ "$LABWC_PID" = "$MB_SESSION_PID" ] && systemctl --user stop graphical-session.target' ]] || { echo "FAIL migrate_50: session stop"; exit 1; }
