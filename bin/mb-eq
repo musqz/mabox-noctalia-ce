@@ -58,7 +58,7 @@ on)
 off)
     if [[ $(pactl get-default-sink) == "$sink" ]]; then
         old=$(cat "$prev" 2>/dev/null || true)
-        if [[ -z $old ]] || ! pactl list sinks short | awk '{ print $2 }' | grep -qxF "$old"; then
+        if [[ -z $old ]] || ! grep -qxF "$old" < <(pactl list sinks short | awk '{ print $2 }'); then
             # No usable previous sink: take the first real one.
             old=$(pactl list sinks short | awk -v s="$sink" '$2 != s { print $2; exit }')
         fi

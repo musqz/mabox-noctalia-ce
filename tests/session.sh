@@ -44,9 +44,9 @@ grep -qx $'sleeper\tsleep 77' <<<"$out" || fail "running cmdline: $out"
 [[ $("$ms" list) == $'work\t1\t3' ]] || fail "list: $("$ms" list)"
 "$ms" save hobby --workspace 1 2>/dev/null && fail "shared workspace accepted"
 "$ms" save hobby 2>/dev/null; [[ $("$ms" list | grep -c .) == 2 ]] || fail "second session"
-"$ms" list | grep -qx $'hobby\t2\t3' || fail "next free workspace"
+out=$("$ms" list) && grep -qx $'hobby\t2\t3' <<<"$out" || fail "next free workspace"
 
-"$ms" rename hobby play; "$ms" list | grep -q '^play' || fail "rename"
+"$ms" rename hobby play; out=$("$ms" list) && grep -q '^play' <<<"$out" || fail "rename"
 "$ms" rename play work 2>/dev/null && fail "rename onto existing"
 "$ms" rename "bad/name" x 2>/dev/null && fail "bad name accepted"
 "$ms" remove play firefox; [[ $("$ms" list | grep play) == $'play\t2\t2' ]] || fail "remove app"
@@ -92,9 +92,9 @@ printf 'Toucher: b\n' > "$MB_WINDOWS"; rm -f "$tmp/started" "$tmp/started2"
 for n in multi two t work; do "$ms" delete "$n" 2>/dev/null || true; done
 printf 'firefox: a\n' > "$MB_WINDOWS"
 "$ms" save wide --workspace 1-2 2>/dev/null || fail "range save"
-"$ms" list | grep -qx $'wide\t1-2\t1' || fail "range list: $("$ms" list)"
+out=$("$ms" list) && grep -qx $'wide\t1-2\t1' <<<"$out" || fail "range list: $("$ms" list)"
 "$ms" save other --workspace 2 2>/dev/null && fail "overlap accepted"
-"$ms" save other 2>/dev/null; "$ms" list | grep -qx $'other\t3\t1' || fail "next free after a range"
+"$ms" save other 2>/dev/null; out=$("$ms" list) && grep -qx $'other\t3\t1' <<<"$out" || fail "next free after a range"
 
 # replace: the session you are in is saved, every window is closed, the target starts
 printf 'firefox: a\nToucher: b\n' > "$MB_WINDOWS"; rm -f "$tmp/started"

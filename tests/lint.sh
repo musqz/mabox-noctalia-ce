@@ -13,9 +13,10 @@ while IFS= read -r -d '' f; do
     first=
 done < <(git ls-files -z -- . ':!*.png' ':!*.jpg' ':!docs')
 
-shellcheck -S warning "${sh[@]}"
+# SC2336: cp -r is fine, this is Linux only
+shellcheck -S warning -e SC2336 "${sh[@]}"
 # these have no shebang
-shellcheck -S warning -s bash configs/mabox-noctalia-ce/{autostart,shutdown}
+shellcheck -S warning -e SC2336 -s bash configs/mabox-noctalia-ce/{autostart,shutdown}
 
 python3 - "${py[@]}" <<'PY'
 import subprocess, sys
