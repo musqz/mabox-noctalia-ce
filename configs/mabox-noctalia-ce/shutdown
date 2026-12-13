@@ -4,10 +4,6 @@
 # itself.
 # For further details see labwc-config(5).
 
-# When running under systemd, uncomment the systemctl line below to tear down
-# graphical-session.target (which cascades to labwc-session.target via
-# BindsTo, and to any service declaring PartOf=graphical-session.target).
-# Running synchronously here ensures those services are stopped before the
-# Wayland socket goes away, avoiding "Broken pipe" failures on teardown.
-#
-# systemctl --user stop graphical-session.target
+# Stop the session's user services, so they do not carry over into the next login.
+# A nested or test labwc has another PID and leaves them running.
+[ "$LABWC_PID" = "$MB_SESSION_PID" ] && systemctl --user stop graphical-session.target
