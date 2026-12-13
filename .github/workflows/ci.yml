@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: [docs/**, '*.md']
+  pull_request:
+    paths-ignore: [docs/**, '*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 20
+    steps:
+      # git before checkout, or it downloads a tarball and `git ls-files` fails
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed git python shellcheck
+
+      - uses: actions/checkout@v4
+
+      - name: Lint
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          tests/lint.sh
+
+      - name: Tests
+        run: |
+          for t in tests/*.sh tests/sysreport/check.sh; do
+              case $t in tests/lint.sh|tests/iso-check.sh) continue ;; esac
+              echo "== $t"
+              bash "$t"
+          done
+
+      # The PKGBUILD points at a release tarball; build this checkout instead.
+      - name: Build package
+        run: |
+          set -euo pipefail
+          ver=$(sed -n 's/^pkgver=//p' packaging/PKGBUILD)
+          install -d /tmp/build
+          git archive --prefix="mabox-noctalia-ce-$ver/" -o "/tmp/build/mabox-noctalia-ce-$ver.tar.gz" HEAD
+          cp packaging/PKGBUILD packaging/*.install /tmp/build/
+          useradd -m builder
+          chown -R builder /tmp/build
+          cd /tmp/build
+          su builder -c 'makepkg --nodeps --skipchecksums --noconfirm'

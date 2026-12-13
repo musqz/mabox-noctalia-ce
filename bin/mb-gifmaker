@@ -32,6 +32,7 @@ quality=100
 EOF
 fi
 
+# shellcheck source=/dev/null
 source "$CONF_FILE"
 # Read the interval folder from the interval config, so both tools agree.
 icnf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-interval-shots.conf
@@ -88,6 +89,8 @@ for img in "${frames[@]}"; do
     (( i++ ))
 done
 
+# fps and quality come from the sourced config
+# shellcheck disable=SC2154
 /usr/bin/gifski \
     --quality "$quality" \
     --fps     "$fps"     \

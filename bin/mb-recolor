@@ -7,7 +7,7 @@
 # SRC is files or a directory. Output goes to ~/Pictures/<palette>/<group>/, never overwriting.
 set -euo pipefail
 
-mode=clut group=all out= blur=0 balance=50 skip= resume=0
+mode=clut group=all out='' blur=0 balance=50 skip='' resume=0
 here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 dirs=("$HOME/.local/share/mabox-noctalia-ce/palettes" /usr/share/mabox-noctalia-ce/palettes "$here/../lists/palettes")
 
