@@ -123,11 +123,15 @@ One palette drives everything. Change it in the Noctalia settings or with the wa
 
 ## Root menu
 
-`A-Space`. Entries: favorites, Mabox Config (settings, control center, wallpaper, edit and reload labwc), applications, running windows, screenshot, screen recording, converter.
+`A-Space`. Entries: favorites, Mabox noctalia ce, Tools noctalia ce, wallpapers, desktop widgets, sessions, applications, running windows, screenshot, record and capture.
+
+*Wallpapers*, *Sessions*, *Screenshot*, *Record and capture*, *Places*, *Status* and *Reset configs* are submenus. Their panels open from the launcher and from their keys.
+
+An existing setup keeps its old menu. To get the new one, run `mb-reset-wl menu` and then `labwc --reconfigure`. Your own menu is saved as a backup.
 
 <p align="center"><a href="img/root-menu-mabox.png"><img style="margin: 8px" src="img/thumb/root-menu-mabox.png" alt="Root menu with the Mabox noctalia ce submenu"></a> <a href="img/root-menu.png"><img style="margin: 8px" src="img/thumb/root-menu.png" alt="Root menu with the Tools noctalia ce submenu"></a></p>
 
-*Reset configs* (Mabox noctalia ce submenu) compares your rc.xml, menu, autostart, environment, themerc and shutdown with the shipped defaults and restores the ones you pick.
+*Reset configs* (submenu under Mabox noctalia ce, or the panel from the launcher) compares your rc.xml, menu, autostart, environment, themerc and shutdown with the shipped defaults and restores the ones you pick.
 
 <p align="center"><a href="img/reset-configs.png"><img src="img/thumb/reset-configs.png" alt="Reset configs panel"></a></p>
 
@@ -164,7 +168,7 @@ Set one image from a folder:
 1. Right-click the folder → *Set wallpaper dir*. A running slideshow keeps running.
 2. Pick the image in the Noctalia wallpaper chooser.
 
-Saved folders: `W-A-w`, the bar photo button, the *Wallpaper folders* entry in the root menu Mabox Config or `/wp` in the launcher (`/wp list`, `/wp add`). *Add folder* opens a chooser; select a circle to switch. The current folder is listed automatically.
+Saved folders: `W-A-w`, the bar photo button, the *Wallpapers* submenu of the root menu or `/wp` in the launcher (`/wp list`, `/wp add`). *Add folder* opens a chooser; select a circle to switch. The current folder is listed automatically.
 
 Favorites: *Add current* saves the wallpaper on screen with its theme, a click applies one, the trash button removes it. They are the same favorites as the stars in the Noctalia wallpaper panel.
 
