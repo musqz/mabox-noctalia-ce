@@ -77,7 +77,7 @@ The bar is noctalia's. Switch bars on and off, add bars and set their length in 
 | Button | Left click | Right click |
 |---|---|---|
 | <span class="nw"><img src="img/icon-updates.png" width="34" alt=""> Updates</span> | panel: update all, repo + AUR, repo only, flatpak, snap, npm, pipx, remove orphans (when any), mirrors (pacman-mirrors fasttrack, continent, choose; reflector on plain Arch), check now; `?` button explains the checker, `i` button opens the System panel | check now |
-| <span class="nw"><img src="img/icon-screenrec.png" width="34" alt=""> Screenshot/rec</span> | area screenshot | Capture panel |
+| <span class="nw"><img src="img/icon-screenrec.png" width="34" alt=""> Screenshot/rec</span> | screenshot menu; middle click: area screenshot | recording, interval shots and GIF |
 | <span class="nw"><img src="img/icon-calendar.png" width="34" alt=""> Calendar</span> | opens rencal | |
 
 A right-click on the clock opens rencal too.
@@ -129,7 +129,7 @@ One palette drives everything. Change it in the Noctalia settings or with the wa
 
 ### Menus or panels
 
-The bar buttons and hotkeys for wallpapers, sessions, reset, places, status, updates and capture open a panel or a menu. Panels do not fit a small screen.
+The bar buttons and hotkeys for wallpapers, sessions, reset, places, status, updates, screenshots and capture open a panel or a menu. Panels do not fit a small screen.
 
 Choose under *Mabox noctalia ce* → *Bar and keys open*, or run `mb-ui menu`, `mb-ui panel` or `mb-ui auto`. *Automatic* takes the menus when a screen is 800 pixels high or less.
 

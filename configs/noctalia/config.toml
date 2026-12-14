@@ -62,12 +62,12 @@ stat = "ram"
 type = "custom_button"
 glyph = "camera"
 color = "on_surface"
-tooltip = "L:Area shot R:Capture"
+tooltip = "L:Screenshot M:Area R:Record"
 capsule = false
 
 [widget.screenrec.actions]
-left = "exec mb-screenshot screenshot-region"
-middle = "none"
+left = "exec mb-show-menu screenshot"
+middle = "exec mb-screenshot screenshot-region"
 right = "exec mb-show-menu capture"
 
 [widget.colors]

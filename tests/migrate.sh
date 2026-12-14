@@ -289,11 +289,11 @@ cat > "$m" <<'XML'
 </menu>
 </openbox_menu>
 XML
-printf '[widget.screenrec.actions]\nright = "exec noctalia msg panel-toggle mabox/capture:main"\n[widget.mine.actions]\nleft = "exec mine"\n' > "$conf/noctalia/config.toml"
+printf '[widget.screenrec.actions]\nleft = "exec mb-screenshot screenshot-region"\nmiddle = "none"\nright = "exec noctalia msg panel-toggle mabox/capture:main"\n[widget.mine.actions]\nleft = "exec mb-screenshot screenshot-region"\nmiddle = "none"\n' > "$conf/noctalia/config.toml"
 migrate; echo 50 > "$tmp/state/mabox-noctalia-ce/config-version"; migrate
 [[ $(count 'mb-show-menu places') == 1 && $(count 'command="mine"') == 2 && $(count 'menu="status-menu"') == 1 && $(count 'menu="wallpaper-menu"') == 0 ]] || { echo "FAIL migrate_51: keys"; exit 1; }
 valid || { echo "FAIL migrate_51: rc.xml is no longer valid"; exit 1; }
-grep -q 'exec mb-show-menu capture' "$conf/noctalia/config.toml" && grep -q 'exec mine' "$conf/noctalia/config.toml" || { echo "FAIL migrate_51: bar buttons"; exit 1; }
+[[ $(<"$conf/noctalia/config.toml") == $'[widget.screenrec.actions]\nleft = "exec mb-show-menu screenshot"\nmiddle = "exec mb-screenshot screenshot-region"\nright = "exec mb-show-menu capture"\n[widget.mine.actions]\nleft = "exec mb-screenshot screenshot-region"\nmiddle = "none"' ]] || { echo "FAIL migrate_51: bar buttons"; exit 1; }
 python3 - "$m" <<'PY' || { echo "FAIL migrate_51: menu.xml"; exit 1; }
 import sys, xml.dom.minidom as dom
 d = dom.parse(sys.argv[1])

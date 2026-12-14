@@ -646,7 +646,17 @@ capture capture:main
 wallpaper wallpaper-dirs:dirs
 PANELS
     replace 'exec noctalia msg panel-open mabox/wallpaper-dirs:dirs' 'exec mb-show-menu wallpaper'
-    replace 'L:Area shot R:Panel' 'L:Area shot R:Capture'
+    replace 'L:Area shot R:Panel' 'L:Screenshot M:Area R:Record'
+    replace 'L:Area shot R:Capture' 'L:Screenshot M:Area R:Record'
+    # camera button: left opens the screenshot menu, middle takes the area shot; only in its own table
+    local c
+    for c in "${files[@]}"; do
+        [[ -f $c ]] || continue
+        sed -i '/^[[:space:]]*\[widget\.screenrec\.actions\]/,/^[[:space:]]*\[/{
+            s#^\([[:space:]]*left = \)\(["'\'']\)exec mb-screenshot screenshot-region\2#\1\2exec mb-show-menu screenshot\2#
+            s#^\([[:space:]]*middle = \)\(["'\'']\)none\2#\1\2exec mb-screenshot screenshot-region\2#
+        }' "$c"
+    done
     python3 - "$d/rc.xml" "$d/menu.xml" <<'PY' || echo "mb-migrate: the menus were not added" >&2
 import re
 import sys
