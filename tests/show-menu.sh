@@ -27,22 +27,25 @@ STUB
 echo 768 > "$tmp/height"
 chmod +x "$tmp/bin/"*
 ui=$root/bin/mb-ui
+choice=$XDG_CONFIG_HOME/mabox-noctalia-ce/ui
+forget() { rm -f "$choice"; }
 [[ $("$ui") == menu ]] || fail "low screen"
-echo 1080 > "$tmp/height"; [[ $("$ui") == panel ]] || fail "tall screen"
+echo 1080 > "$tmp/height"; [[ $("$ui") == menu ]] || fail "first choice not kept"
+forget; [[ $("$ui") == panel ]] || fail "tall screen"
 # a mode without a refresh rate has no comma after px
 mv "$tmp/bin/wlr-randr" "$tmp/wlr-randr.rate"
 cat > "$tmp/bin/wlr-randr" <<'STUB'
 #!/bin/sh
 printf 'H "h"\n  Enabled: yes\n  Modes:\n    1920x1080 px (current)\n'
 STUB
-chmod +x "$tmp/bin/wlr-randr"; [[ $("$ui") == panel ]] || fail "no refresh rate"
+chmod +x "$tmp/bin/wlr-randr"; forget; [[ $("$ui") == panel ]] || fail "no refresh rate"
 mv "$tmp/wlr-randr.rate" "$tmp/bin/wlr-randr"
 "$ui" menu; [[ $("$ui") == menu ]] || fail "chosen menu"
 # the smallest screen decides, and a rotated one counts by its short side
 cp "$tmp/bin/wlr-randr" "$tmp/wlr-randr.height"
 printf '#!/bin/sh\nprintf '"'"'A "a"\\n  Enabled: yes\\n    1080x1920 px (current)\\nB "b"\\n  Enabled: yes\\n    1366x768 px (current)\\n'"'"'\n' > "$tmp/bin/wlr-randr"
-chmod +x "$tmp/bin/wlr-randr"; "$ui" auto; [[ $("$ui") == menu ]] || fail "smallest screen"
-printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/wlr-randr"; [[ $("$ui") == menu ]] || fail "no wlr-randr"
+chmod +x "$tmp/bin/wlr-randr"; forget; [[ $("$ui") == menu ]] || fail "smallest screen"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/wlr-randr"; forget; [[ $("$ui") == menu && ! -e $choice ]] || fail "no wlr-randr"
 mv "$tmp/wlr-randr.height" "$tmp/bin/wlr-randr"
 "$ui" panel; "$root/bin/mb-show-menu" screenshot menu
 grep -qx 'wtype -k F19' "$tmp/calls" || fail "forced menu: $(cat "$tmp/calls")"
@@ -51,7 +54,7 @@ grep -qx 'wtype -k F19' "$tmp/calls" || fail "forced menu: $(cat "$tmp/calls")"
 grep -qx 'noctalia msg panel-toggle mabox/status:updates' "$tmp/calls" || fail "panel: $(cat "$tmp/calls")"
 grep -q wtype "$tmp/calls" && fail "panel mode pressed a key"
 out=$("$ui" pipe); grep -q '● Panels' <<<"$out" || fail "pipe menu"
-"$ui" auto; echo 768 > "$tmp/height"; : > "$tmp/calls"
+forget; echo 768 > "$tmp/height"; : > "$tmp/calls"
 for m in wallpaper sessions reset places status capture screenshot updates; do
     "$root/bin/mb-show-menu" $m || fail "no bind for $m"
 done
@@ -74,7 +77,6 @@ grep -qx 'noctalia msg panel-toggle mabox/status:main' "$tmp/calls" || fail "umb
 "$ui" panel; : > "$tmp/calls"
 "$root/bin/mb-show-menu" status open
 grep -qx 'noctalia msg panel-open mabox/status:main' "$tmp/calls" || fail "open toggles: $(cat "$tmp/calls")"
-"$ui" auto
 
 # a saved wallpaper folder can be dropped
 list=$XDG_STATE_HOME/noctalia/plugins/data/mabox/wallpaper-dirs/dirs
