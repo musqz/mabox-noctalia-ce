@@ -18,6 +18,9 @@ local function uiScale()
   return math.max(0.5, math.min(2.0, v or 1.0))
 end
 
+local height = nil
+
+-- Read once per open: focus can move to another monitor while the panel is shown.
 local function screenHeight()
   local name = noctalia.focusedOutputName()
   for _, o in ipairs(noctalia.outputs()) do
@@ -28,13 +31,20 @@ local function screenHeight()
   return nil
 end
 
+local M = {}
+
+function M.open()
+  height = screenHeight()
+end
+
 -- full: height of the whole panel; chrome: what stays above the body (title row, padding).
-return function(full, chrome, body)
-  local h = screenHeight()
+function M.wrap(full, chrome, body, revealKey)
   -- 100: bar and screen gaps
-  local room = h and math.floor((h - 100) / uiScale())
+  local room = height and math.floor((height - 100) / uiScale())
   if not room or room >= full then
     return body
   end
-  return ui.column({ key = "fit", height = room - chrome }, { ui.scroll({ key = "fitscroll", flexGrow = 1 }, { body }) })
+  return ui.column({ key = "fit", height = room - chrome }, { ui.scroll({ key = "fitscroll", flexGrow = 1, revealKey = revealKey }, { body }) })
 end
+
+return M

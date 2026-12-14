@@ -128,6 +128,11 @@ end
 
 local function toggleFold(key)
   closed[key] = (not closed[key]) or nil
+  if key == "folders" then
+    revealCurrent = true
+    armed = nil
+    kbd.clear()
+  end
   local list = {}
   for k in pairs(closed) do
     table.insert(list, k)
@@ -316,6 +321,20 @@ local function removeFav(p)
   end)
 end
 
+-- Estimated height of the cards, to tell whether the panel fits the screen.
+local function bodyHeight()
+  local function h(key, open)
+    return closed[key] and 52 or open
+  end
+  local left = h("inuse", 107) + h("transition", 350) + h("slideshow", 140) + 20
+  local favRows = math.min(math.max(#favList, 1), 5) * 38 + 4
+  local right = h("favorites", 66 + favRows) + h("folders", 310) + 10
+  if not (closed.folders and closed.favorites) then
+    right += 208
+  end
+  return math.max(left, right)
+end
+
 local function favoritesCard()
   local rows = {}
   for i, p in ipairs(favList) do
@@ -363,8 +382,10 @@ function render()
     if seen[label] > 1 then
       label = (string.match(p, "([^/]+)/[^/]+/*$") or "") .. "/" .. label
     end
-    kbd.stop("p" .. i, i, 1, function() pick(p) end)
-    kbd.stop("d" .. i, i, 2, function() remove(i) end)
+    if not closed.folders then
+      kbd.stop("p" .. i, i, 1, function() pick(p) end)
+      kbd.stop("d" .. i, i, 2, function() remove(i) end)
+    end
     if p == current then
       currentKey, currentLabel = "r" .. i .. "c", label
     end
@@ -383,7 +404,7 @@ function render()
     table.insert(rows, ui.label({ text = "No saved folders", color = "on_surface_variant" }))
   end
   local reveal = kbd.reveal() or (revealCurrent and currentKey or nil)
-  if currentKey then
+  if currentKey and not closed.folders then
     revealCurrent = false
   end
   local slideToggle = ui.toggle({ key = "auto", checked = auto, onChange = function(v)
@@ -401,7 +422,7 @@ function render()
       ui.button({ key = "close", glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     err and ui.label({ text = err, color = "error" }) or note and ui.label({ text = note, color = "primary" }) or ui.box({ height = 0 }),
-    fit(900, 90, ui.row({ gap = 8, align = "start" }, {
+    fit.wrap(90 + bodyHeight() + ((err or note) and 25 or 0), 90, ui.row({ gap = 8, align = "start" }, {
       ui.column({ gap = 10, flexGrow = 1 }, {
       foldable("inuse", "Wallpaper folder in use", {
         ui.label({ text = current == "" and "unknown" or dirs.name(current), fontSize = 18, fontWeight = "bold", color = "primary", maxLines = 1 }),
@@ -438,7 +459,7 @@ function render()
           (preview and ui.image({ path = preview, width = 314, height = 150, fit = "contain", radius = 6 }) or ui.box({ height = 150 })),
         }),
       }),
-    })),
+    }), string.match(kbd.reveal() or "", "^[pd]%d") and "listbox" or nil),
   }))
 end
 
@@ -463,6 +484,7 @@ function onOpen()
   current = dirs.currentSync()
   kbd.clear()
   loadFolds()
+  fit.open()
   draft = nil
   local enabled = dirs.autoSync("enabled")
   auto = enabled == "true"
