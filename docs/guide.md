@@ -175,6 +175,16 @@ Favorites: *Add current* saves the wallpaper on screen with its theme, a click a
 </tr>
 </table>
 
+## Monitors
+
+To arrange your monitors in a window, install `kanshi-gtk4` from the AUR:
+
+```
+yay -S kanshi-gtk4
+```
+
+It is built on your computer, which takes long on an older one. Open *Displays* from the launcher, arrange the screens and press *Apply*. The layout is kept for the next login.
+
 ## Power
 
 <p align="center"><img src="power.png" alt="Power card in the Configs panel"></p>
