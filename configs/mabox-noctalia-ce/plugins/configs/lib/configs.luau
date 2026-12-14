@@ -204,7 +204,7 @@ local EXAMPLE = {
   name = "status",
   glyph = "activity",
   tooltip = "system status",
-  left = "exec noctalia msg panel-toggle mabox/status:main",
+  left = "exec mb-show-menu status",
   middle = "none",
   right = "exec noctalia msg panel-toggle mabox/status:pinned-left",
 }

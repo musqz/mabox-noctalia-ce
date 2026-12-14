@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+# labwc pipe menus for screenshots, recording, interval shots and GIFs, the root menu version of the Capture panel.
+#   mb-capture-menu                    recording, interval shots and GIFs
+#   mb-capture-menu shot               screenshots
+#   mb-capture-menu set <key> <value>  a choice of the Capture panel
+#   mb-capture-menu folder <key>       choose an output folder (--default: forget it)
+#   mb-capture-menu timer <target> [output]   ask for the seconds, then take the screenshot
+#   mb-capture-menu every              ask for the seconds between interval shots
+set -euo pipefail
+
+# the Capture panel's settings; the capture scripts read the same file
+settings=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/mabox/capture/settings
+setting() {
+    local v
+    v=$(sed -n "s/^$1=//p" "$settings" 2>/dev/null | tail -n1) || v=
+    printf '%s' "${v:-$2}"
+}
+# save <key> [value]: without a value the key is dropped
+save() {
+    mkdir -p "${settings%/*}"
+    { grep -v "^$1=" "$settings" 2>/dev/null || true; [[ -z ${2-} ]] || printf '%s=%s\n' "$1" "$2"; } > "$settings.new"
+    mv "$settings.new" "$settings"
+}
+kind_of() { case $1 in shot_dir) echo shot ;; rec_dir) echo rec ;; iv_dir) echo iv ;; gif_dir) echo gif ;; *) return 1 ;; esac; }
+
+seconds() {
+    local n
+    n=$(yad --entry --center --title="Capture" --text="$1 (seconds)" --entry-text="$2") || return 1
+    [[ $n =~ ^[1-9][0-9]{0,3}$ ]] || { notify-send "Capture" "Enter whole seconds, 1 to 9999"; return 1; }
+    printf '%s' "$n"
+}
+
+view=record
+case ${1-} in
+    set) save "${2:?key}" "${3:?value}"; exit 0 ;;
+    folder)
+        kind=$(kind_of "${2-}") || { echo "folder: shot_dir, rec_dir, iv_dir or gif_dir" >&2; exit 2; }
+        if [[ ${3-} == --default ]]; then save "$2"; exit 0; fi
+        d=$(yad --file --directory --center --width=700 --height=450 --title="Folder" --filename="$(mb-capture-dir "$kind")/") || exit 0
+        save "$2" "$d"
+        exit 0 ;;
+    open)
+        d=$(mb-capture-dir "${2:?kind}")
+        mkdir -p "$d"
+        exec xdg-open "$d" ;;
+    timer)
+        target=${2:?target}
+        n=$(seconds "Screenshot after" 5) || exit 0
+        exec mb-screenshot --delay "$n" "$target" "${@:3}" ;;
+    every)
+        n=$(seconds "Time between interval shots" "$(setting interval 5)") || exit 0
+        save interval "$n"
+        exit 0 ;;
+    shot) view=shot ;;
+    "") ;;
+    *) echo "usage: mb-capture-menu [shot]" >&2; exit 2 ;;
+esac
+
+xml() { local s=$1; s=${s//&/\&amp;}; s=${s//</\&lt;}; s=${s//>/\&gt;}; printf '%s' "${s//\"/\&quot;}"; }
+# labwc takes "_" in a label for a mnemonic
+label() { xml "${1//_/__}"; }
+quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
+item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$(label "$1")" "$(xml "$2")"; }
+open() { printf '<menu id="capture-menu-%s" label="%s">\n' "$1" "$(label "$2")"; }
+end() { echo '</menu>'; }
+# choice <key> <current> <value:label>...
+choice() {
+    local key=$1 current=$2 c v m
+    shift 2
+    for c in "$@"; do
+        v=${c%%:*}
+        [[ $v == "$current" ]] && m='● ' || m='○ '
+        item "$m${c#*:}" "mb-capture-menu set $key $v"
+    done
+}
+
+# recent <ident> <label> <kind> <extension>...: the newest five files of a folder
+recent() {
+    local ident=$1 label=$2 dir f name
+    dir=$(mb-capture-dir "$3")
+    shift 3
+    local match=()
+    for f in "$@"; do match+=(-o -iname "*.$f"); done
+    local files=()
+    while IFS= read -r f; do
+        # labwc would replace a "~" in the command
+        [[ $f == *'~'* ]] || files+=("$f")
+    done < <(find "$dir" -maxdepth 1 -type f \( "${match[@]:1}" \) -printf '%T@ %p\n' 2>/dev/null |
+        sort -rn | awk 'NR <= 5' | cut -d' ' -f2-)
+    (( ${#files[@]} )) || return 0
+    open "$ident" "$label"
+    for f in "${files[@]}"; do
+        name=${f##*/}
+        (( ${#name} <= 30 )) || name=${name:0:18}…${name: -11}
+        item "$name" "xdg-open $(quote "$f")"
+    done
+    end
+}
+# folder <key> <label>: open, choose, back to the default
+folder() {
+    local kind
+    kind=$(kind_of "$1")
+    open "$1" "$2"
+    item "Open" "mb-capture-menu open $kind"
+    item "Choose..." "mb-capture-menu folder $1"
+    [[ -z $(setting "$1" '') ]] || item "Use the default" "mb-capture-menu folder $1 --default"
+    end
+}
+# submenu with the usual delays for a screenshot target
+timer() {
+    local ident=$1 label=$2 d
+    shift 2
+    open "$ident" "$label"
+    for d in 3 5 10 30; do item "${d}s" "mb-screenshot --delay $d $*"; done
+    item "Other..." "mb-capture-menu timer $*"
+    end
+}
+
+# enabled monitors; the choice only matters with more than one
+outputs=()
+while IFS= read -r o; do
+    [[ $o =~ ^[A-Za-z0-9._-]+$ ]] && outputs+=("$o")
+done < <(wlr-randr 2>/dev/null | awk '/^[^ ]/{n=$1} /Enabled: yes/{print n}')
+
+echo '<openbox_pipe_menu>'
+if [[ $view == shot ]]; then
+    item "Screen" "mb-screenshot screenshot-fullscreen"
+    if (( ${#outputs[@]} > 1 )); then
+        open one "One screen"
+        for o in "${outputs[@]}"; do item "$o" "mb-screenshot screenshot-fullscreen $o"; done
+        item "Click a screen" "mb-screenshot screenshot-fullscreen pick"
+        end
+        item "All screens" "mb-screenshot screenshot-fullscreen all"
+    fi
+    item "Window" "mb-screenshot screenshot-window"
+    item "Select area" "mb-screenshot screenshot-region"
+    item "Annotate" "noctalia msg screenshot-annotate"
+    echo '<separator/>'
+    open timer "Timer"
+    timer t-area "Select area after..." screenshot-region
+    timer t-screen "Screen after..." screenshot-fullscreen
+    timer t-window "Window after..." screenshot-window
+    if (( ${#outputs[@]} > 1 )); then
+        timer t-all "All screens after..." screenshot-fullscreen all
+        for o in "${outputs[@]}"; do timer "t-$o" "$o after..." screenshot-fullscreen "$o"; done
+    fi
+    end
+    format=$(setting shot_format png)
+    open format "Format ($format)"
+    choice shot_format "$format" png:png jpg:jpg webp:webp avif:avif
+    end
+    recent recent "Recent" shot png jpg jpeg webp avif
+    folder shot_dir "Screenshot folder"
+else
+    run=${XDG_RUNTIME_DIR:-/tmp}
+    running() { [[ -f $1 ]] && kill -0 "$(<"$1")" 2>/dev/null; }
+    # like shots-interval: a reused pid of an old pid file does not count
+    shooting() { [[ -f $1 ]] && grep -qa shots-interval "/proc/$(<"$1")/cmdline" 2>/dev/null; }
+    interval=$(setting interval 5)
+    gif=$(setting gif_size 1280)
+    [[ $interval =~ ^[0-9]+$ ]] || interval=5
+    [[ $gif =~ ^[0-9]+$ ]] || gif=1280
+    count=$(mb-shots-interval -n 2>/dev/null) || count=0
+
+    if running "$run/mb-screenrec/pid"; then
+        item "Stop recording" "screenrec-toggle --stop"
+        item "Pause / resume" "screenrec-toggle --pause"
+    elif pgrep -x wl-screenrec >/dev/null; then
+        # not started by screenrec-toggle: it can only be stopped
+        item "Stop recording" "screenrec-toggle --stop"
+    else
+        item "Record screen" "screenrec-toggle -o auto"
+        if (( ${#outputs[@]} > 1 )); then
+            open rec-one "Record one screen"
+            for o in "${outputs[@]}"; do item "$o" "screenrec-toggle -o $o"; done
+            end
+        fi
+        item "Record area" "screenrec-toggle"
+    fi
+    ! shooting "$run/mb-shots-interval.pid" || item "Stop interval shots ($count)" "mb-shots-interval -s"
+    echo '<separator/>'
+    container=$(setting rec_container mp4)
+    open container "Video format ($container)"
+    choice rec_container "$container" mp4:mp4 mkv:mkv
+    end
+    fps=$(setting rec_fps 30)
+    open fps "Frame rate ($fps)"
+    choice rec_fps "$fps" "15:15 fps" "30:30 fps" "60:60 fps"
+    end
+    open audio "Audio"
+    choice rec_audio "$(setting rec_audio none)" none:None "system:System sound" mic:Microphone
+    end
+    recent rec-recent "Recent recordings" rec mp4 mkv
+    folder rec_dir "Recording folder"
+
+    echo '<separator/>'
+    open iv "Interval and GIF"
+    if ! shooting "$run/mb-shots-interval.pid"; then
+        item "Start: screen, every ${interval}s" "mb-shots-interval -o auto $interval"
+        item "Start: area, every ${interval}s" "mb-shots-interval -a $interval"
+        item "Seconds between shots..." "mb-capture-menu every"
+    fi
+    echo '<separator/>'
+    item "Make a GIF ($count images)" "mb-gifmaker -s $gif"
+    open gif "GIF size"
+    choice gif_size "$gif" 480:480 800:800 1280:1280 1920:1920 0:Original
+    end
+    recent gifs "Recent GIFs" gif gif
+    if (( count > 0 )) && ! shooting "$run/mb-shots-interval.pid"; then
+        open clean "Clean images ($count)"
+        item "Back up and clear" "mb-shots-interval -b"
+        open delete "Delete..."
+        item "Delete all $count images" "mb-shots-interval -x"
+        end
+        end
+    fi
+    echo '<separator/>'
+    folder iv_dir "Image folder"
+    folder gif_dir "GIF folder"
+    end
+    echo '<separator/>'
+    item "Screenshot..." "mb-show-menu screenshot menu"
+fi
+echo '</openbox_pipe_menu>'

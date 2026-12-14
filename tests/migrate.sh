@@ -76,7 +76,7 @@ valid || { echo "FAIL migrate_18: rc.xml is no longer valid"; exit 1; }
 mkdir -p "$conf/noctalia"
 printf '[widget.workspaces]\n\n[widget.wallpaper]\ncapsule = false\n' > "$conf/noctalia/config.toml"
 migrate; migrate
-[[ $(grep -c 'wallpaper-dirs:dirs' "$conf/noctalia/config.toml") == 1 ]] || { echo "FAIL migrate_19: expected one right-click action"; exit 1; }
+[[ $(grep -c 'mb-show-menu wallpaper' "$conf/noctalia/config.toml") == 1 ]] || { echo "FAIL migrate_19: expected one right-click action"; exit 1; }
 printf '[widget.wallpaper]\ncapsule = false\n\n[widget.wallpaper.actions]\nright = "mine"\n' > "$conf/noctalia/config.toml"
 migrate
 [[ $(grep -c 'mine' "$conf/noctalia/config.toml") == 1 && $(grep -c 'wallpaper-dirs' "$conf/noctalia/config.toml") == 0 ]] || { echo "FAIL migrate_19: overwrote the user's action"; exit 1; }
@@ -181,7 +181,7 @@ migrate; migrate
 echo 39 > "$tmp/state/mabox-noctalia-ce/config-version"
 sed -i 's#mabox/sessions:main#mabox/places:sessions#' "$conf/mabox-noctalia-ce/rc.xml"
 migrate; migrate
-[[ $(grep -c 'mabox/sessions:main' "$conf/mabox-noctalia-ce/rc.xml") == 1 && $(grep -c 'places:sessions' "$conf/mabox-noctalia-ce/rc.xml") == 0 ]] || { echo "FAIL migrate_40: A-F1 command"; exit 1; }
+[[ $(grep -c 'mb-show-menu sessions' "$conf/mabox-noctalia-ce/rc.xml") == 1 && $(grep -c 'places:sessions' "$conf/mabox-noctalia-ce/rc.xml") == 0 ]] || { echo "FAIL migrate_40: A-F1 command"; exit 1; }
 valid || { echo "FAIL migrate_40: rc.xml is no longer valid"; exit 1; }
 
 # migrate_42: Luciole's colour template becomes the builtin one and the old user block goes, whatever the shape of the list; once.
@@ -263,3 +263,43 @@ echo 49 > "$tmp/state/mabox-noctalia-ce/config-version"
 printf '# mine\n# systemctl --user stop graphical-session.target\n' > "$f"
 migrate; echo 49 > "$tmp/state/mabox-noctalia-ce/config-version"; migrate
 [[ $(<"$f") == $'# mine\n[ "$LABWC_PID" = "$MB_SESSION_PID" ] && systemctl --user stop graphical-session.target' ]] || { echo "FAIL migrate_50: session stop"; exit 1; }
+
+# migrate_51: an old setup gets the menus once; lines of the user stay.
+echo 50 > "$tmp/state/mabox-noctalia-ce/config-version"
+m=$conf/mabox-noctalia-ce/menu.xml
+printf '<labwc_config><keyboard>\n    <keybind key="W-p"><action name="Execute" command="noctalia msg panel-toggle mabox/places:main"/></keybind>\n    <keybind key="W-A-s"><action name="Execute" command="mine"/></keybind>\n    <keybind key="F13"><action name="Execute" command="mine"/></keybind>\n</keyboard></labwc_config>\n' > "$conf/mabox-noctalia-ce/rc.xml"
+cat > "$m" <<'XML'
+<openbox_menu>
+<menu id="root-menu">
+  <item label="Places" icon="folder">
+    <action name="Execute" command="noctalia msg panel-toggle mabox/places:main" />
+  </item>
+  <item label="Status" icon="x">
+    <action name="Execute" command="mine" />
+  </item>
+  <menu id="widgets-menu" label="Desktop widgets" execute="mb-widget menu" />
+  <menu id="record-menu" label="Screen recording" icon="media-record">
+    <item label="Record region / stop">
+      <action name="Execute" command="screenrec-toggle" />
+    </item>
+    <item label="Open recordings folder" icon="folder-videos">
+      <action name="Execute" command="sh -c 'd=$(mb-capture-dir rec); mkdir -p &quot;$d&quot; &amp;&amp; xdg-open &quot;$d&quot;'" />
+    </item>
+  </menu>
+</menu>
+</openbox_menu>
+XML
+printf '[widget.screenrec.actions]\nleft = "exec mb-screenshot screenshot-region"\nmiddle = "none"\nright = "exec noctalia msg panel-toggle mabox/capture:main"\n[widget.mine.actions]\nleft = "exec mb-screenshot screenshot-region"\nmiddle = "none"\n' > "$conf/noctalia/config.toml"
+migrate; echo 50 > "$tmp/state/mabox-noctalia-ce/config-version"; migrate
+[[ $(count 'mb-show-menu places') == 1 && $(count 'command="mine"') == 2 && $(count 'menu="status-menu"') == 1 && $(count 'menu="wallpaper-menu"') == 0 ]] || { echo "FAIL migrate_51: keys"; exit 1; }
+valid || { echo "FAIL migrate_51: rc.xml is no longer valid"; exit 1; }
+[[ $(<"$conf/noctalia/config.toml") == $'[widget.screenrec.actions]\nleft = "exec mb-show-menu screenshot"\nmiddle = "exec mb-screenshot screenshot-region"\nright = "exec mb-show-menu capture"\n[widget.mine.actions]\nleft = "exec mb-screenshot screenshot-region"\nmiddle = "none"' ]] || { echo "FAIL migrate_51: bar buttons"; exit 1; }
+python3 - "$m" <<'PY' || { echo "FAIL migrate_51: menu.xml"; exit 1; }
+import sys, xml.dom.minidom as dom
+d = dom.parse(sys.argv[1])
+ids = [e.getAttribute("id") for e in d.getElementsByTagName("menu")]
+assert len(ids) == len(set(ids)), ids
+assert {f"{n}-menu" for n in ("wallpaper", "sessions", "reset", "places", "status", "capture", "screenshot", "updates")} <= set(ids), ids
+assert "record-menu" not in ids, ids
+assert [e.getAttribute("command") for e in d.getElementsByTagName("action")] == ["mine"], "user line lost or old line left"
+PY

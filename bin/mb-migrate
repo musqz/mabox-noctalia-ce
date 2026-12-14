@@ -634,6 +634,113 @@ migrate_50() {
     sed -i 's/^# systemctl --user stop graphical-session\.target$/[ "$LABWC_PID" = "$MB_SESSION_PID" ] \&\& systemctl --user stop graphical-session.target/' "$f"
 }
 
+# Bar buttons and keys open a menu or a panel (mb-ui), and the root menu has the menus. Every button that runs a
+# shipped panel command follows the choice; other commands and changed menu lines stay.
+migrate_51() {
+    local d=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce name panel
+    while read -r name panel; do
+        replace "exec noctalia msg panel-toggle mabox/$panel" "exec mb-show-menu $name"
+    done <<'PANELS'
+status status:main
+updates status:updates
+capture capture:main
+wallpaper wallpaper-dirs:dirs
+PANELS
+    replace 'exec noctalia msg panel-open mabox/wallpaper-dirs:dirs' 'exec mb-show-menu wallpaper open'
+    replace 'L:Area shot R:Panel' 'L:Screenshot M:Area R:Record'
+    replace 'L:Area shot R:Capture' 'L:Screenshot M:Area R:Record'
+    # camera button: left opens the screenshot menu, middle takes the area shot; only in its own table
+    local c
+    for c in "${files[@]}"; do
+        [[ -f $c ]] || continue
+        sed -i '/^[[:space:]]*\[widget\.screenrec\.actions\]/,/^[[:space:]]*\[/{
+            s#^\([[:space:]]*left = \)\(["'\'']\)exec mb-screenshot screenshot-region\2#\1\2exec mb-show-menu screenshot\2#
+            s#^\([[:space:]]*middle = \)\(["'\'']\)none\2#\1\2exec mb-screenshot screenshot-region\2#
+        }' "$c"
+    done
+    python3 - "$d/rc.xml" "$d/menu.xml" <<'PY' || echo "mb-migrate: the menus were not added" >&2
+import re
+import sys
+rc, menu = sys.argv[1:3]
+
+
+def read(path):
+    try:
+        return open(path, encoding="utf-8").read()
+    except (FileNotFoundError, UnicodeDecodeError):
+        return None
+
+
+s = read(rc)
+if s and "</keyboard>" in s:
+    for key, panel, name in (("W-A-s", "status:main", "status"), ("W-A-w", "wallpaper-dirs:dirs", "wallpaper"),
+                             ("W-A-r", "capture:main", "capture"), ("W-p", "places:main", "places"),
+                             ("A-F1", "sessions:main", "sessions")):
+        s = s.replace(f'key="{key}"><action name="Execute" command="noctalia msg panel-toggle mabox/{panel}"',
+                      f'key="{key}"><action name="Execute" command="mb-show-menu {name}"')
+    add = "".join(f'    <keybind key="F{n}"><action name="ShowMenu" menu="{m}-menu"/></keybind>\n'
+                  for n, m in ((13, "wallpaper"), (14, "sessions"), (15, "reset"), (16, "places"), (17, "status"),
+                               (18, "capture"), (19, "screenshot"), (21, "updates"))
+                  if f'key="F{n}"' not in s)
+    s = re.sub(r"[ \t]*</keyboard>", lambda m: add + m[0], s, count=1)
+    open(rc, "w", encoding="utf-8").write(s)
+
+s = read(menu)
+if not s or "</openbox_menu>" not in s:
+    sys.exit(0)
+
+
+def item(label, command):
+    return (rf'<item label="{label}"[^>]*>\s*<action name="Execute" command="{re.escape(command)}"\s*/>\s*</item>')
+
+
+def pipe(ident, label, icon, command):
+    return f'<menu id="{ident}-menu" label="{label}" icon="{icon}" execute="{command}" />'
+
+
+s = re.sub(r"[ \t]*" + item("Wallpaper folders", "noctalia msg panel-toggle mabox/wallpaper-dirs:dirs") + r"[ \t]*\n", "", s)
+for label, panel, args in (("Reset configs", "reset:main", ("reset", "Reset configs", "edit-undo", "mb-reset-menu")),
+                           ("Places", "places:main", ("places", "Places", "folder", "mb-places-menu")),
+                           ("Status", "status:main", ("status", "Status", "utilities-system-monitor", "mb-status-menu"))):
+    s = re.sub(item(label, "noctalia msg panel-toggle mabox/" + panel), lambda m: pipe(*args), s)
+
+
+def shipped(ident, entries):
+    """A whole static menu as it was shipped: entries are (label, command) pairs or literal tags."""
+    parts = [rf'<menu id="{ident}"[^>]*>']
+    for e in entries:
+        parts.append(item(e[0], e[1]) if isinstance(e, tuple) else e)
+    return r"\s*".join(parts + ["</menu>"])
+
+
+shot = [(a, "mb-screenshot " + b) for a, b in (("Screen", "screenshot-fullscreen"), ("All screens", "screenshot-fullscreen all"),
+        ("Pick a screen", "screenshot-fullscreen pick"), ("Window", "screenshot-window"), ("Select area", "screenshot-region"))]
+shot += [("Annotate", "noctalia msg screenshot-annotate"), "<separator />",
+         r'<menu id="shot-delay-screen"[^>]*/>', r'<menu id="shot-delay-area"[^>]*/>']
+s = re.sub(shipped("screenshot-menu", shot),
+           lambda m: pipe("screenshot", "Screenshot", "accessories-screenshot", "mb-capture-menu shot"), s)
+folder = "sh -c 'd=$(mb-capture-dir rec); mkdir -p &quot;$d&quot; &amp;&amp; xdg-open &quot;$d&quot;'"
+s = re.sub(shipped("record-menu", [("Record region / stop", "screenrec-toggle"), ("Open recordings folder", folder)]),
+           lambda m: pipe("capture", "Record and capture", "media-record", "mb-capture-menu"), s)
+
+if 'execute="mb-wallpaper-menu"' not in s:
+    s = re.sub(r'([ \t]*)(<menu id="widgets-menu")',
+               lambda m: m[1] + pipe("wallpaper", "Wallpapers", "preferences-desktop-wallpaper", "mb-wallpaper-menu") + "\n" + m[1] + m[2], s, count=1)
+if "mb-ui pipe" not in s:
+    s = re.sub(r'([ \t]*)(<item label="Reconfigure")',
+               lambda m: m[1] + pipe("ui", "Bar and keys open", "preferences-other", "mb-ui pipe") + "\n" + m[1] + m[2], s, count=1)
+# every id the F keys open must exist; a menu outside the root menu is only reached by its key
+for ident, label, command in (("wallpaper", "Wallpapers", "mb-wallpaper-menu"), ("sessions", "Sessions", "mb-session menu"),
+                              ("reset", "Reset configs", "mb-reset-menu"), ("places", "Places", "mb-places-menu"),
+                              ("status", "Status", "mb-status-menu"), ("capture", "Record and capture", "mb-capture-menu"),
+                              ("screenshot", "Screenshot", "mb-capture-menu shot"), ("updates", "Updates", "mb-status-menu updates")):
+    if f'id="{ident}-menu"' not in s:
+        s = s.replace("</openbox_menu>", f'<menu id="{ident}-menu" label="{label}" execute="{command}" />\n</openbox_menu>')
+open(menu, "w", encoding="utf-8").write(s)
+PY
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
 applied=$(cat "$stamp" 2>/dev/null || echo 0)
 last=$(compgen -A function migrate_ | wc -l)
 for ((n = applied + 1; n <= last; n++)); do "migrate_$n"; done

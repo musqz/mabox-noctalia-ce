@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Open a Mabox menu, or its panel when mb-ui says so: mb-show-menu <name> [menu|open]
+# "menu" opens the menu whatever the choice is; "open" never closes a panel that is already open.
+# labwc has no command to open a menu, so the key that rc.xml binds to it is pressed.
+case ${1-} in
+    wallpaper) key=F13 panel=wallpaper-dirs:dirs ;;
+    sessions) key=F14 panel=sessions:main ;;
+    reset) key=F15 panel=reset:main ;;
+    places) key=F16 panel=places:main ;;
+    status) key=F17 panel=status:main ;;
+    capture) key=F18 panel=capture:main ;;
+    screenshot) key=F19 panel=capture:main ;;
+    updates) key=F21 panel=status:updates ;;
+    *) echo "usage: mb-show-menu wallpaper|sessions|reset|places|status|capture|screenshot|updates" >&2; exit 2 ;;
+esac
+panel() {
+    local how='panel-toggle'
+    [[ $mode != open ]] || how='panel-open'
+    exec noctalia msg "$how" "mabox/$panel"
+}
+mode=${2-}
+# Umbriel uses the same bar and has no labwc menus
+if [[ -n ${MB_UMBRIEL_CONFIG-} ]] || ! pgrep -x labwc >/dev/null || { [[ $mode != menu && $(mb-ui) == panel ]]; }; then
+    panel
+fi
+rc=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+# the bind may be split over lines
+if ! tr '\n' ' ' < "$rc" 2>/dev/null | grep -qE "key=\"$key\"[^>]*>[[:space:]]*<action name=\"ShowMenu\" menu=\"$1-menu\""; then
+    notify-send "Mabox" "rc.xml has no $key key for the $1 menu, so the panel opens. Add it: ShowMenu $1-menu, then labwc --reconfigure." || true
+    panel
+fi
+exec wtype -k "$key"

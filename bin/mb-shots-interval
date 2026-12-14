@@ -118,9 +118,9 @@ restore() {
     if [[ $(getcfg tooltip) == "interval:"* ]]; then
         setcfg glyph "${gly:-camera}"
         setcfg color on_surface
-        setcfg tooltip "${tip:-L:Area shot R:Panel}"
+        setcfg tooltip "${tip:-L:Screenshot M:Area R:Record}"
     fi
-    [[ $(getcfg actions.left) == "$stop_cmd" ]] && setcfg actions.left "${act_l:-exec mb-screenshot screenshot-region}"
+    [[ $(getcfg actions.left) == "$stop_cmd" ]] && setcfg actions.left "${act_l:-exec mb-show-menu screenshot}"
     return 0
 }
 trap restore EXIT
