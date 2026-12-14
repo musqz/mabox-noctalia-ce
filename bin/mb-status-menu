@@ -140,6 +140,14 @@ xml() { local s=$1; s=${s//&/\&amp;}; s=${s//</\&lt;}; s=${s//>/\&gt;}; printf '
 label() { xml "${1//_/__}"; }
 quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
 item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$(label "$1")" "$(xml "$2")"; }
+# <command> <path> for a menu item: labwc replaces every "~" of a command, so mb-places-menu run decodes it
+on_path() {
+    local p=${!#} cmd="${*:1:$#-1}"
+    if [[ $p == *'~'* ]]; then
+        p=${p//%/%25}; p=${p//'~'/%7E}; cmd="mb-places-menu run $cmd"
+    fi
+    printf '%s %s' "$cmd" "$(quote "$p")"
+}
 info() { printf '<item label="%s"/>\n' "$(label "$1")"; }
 open() { printf '<menu id="status-menu-%s" label="%s">\n' "$1" "$(label "$2")"; }
 end() { echo '</menu>'; }
@@ -199,7 +207,7 @@ while read -r _ total_size _ percent mount; do
     (( limit == 0 || ${percent%\%} < limit )) || warn='! '
     name=$mount
     (( ${#name} <= 16 )) || name=…${name: -15}
-    item "$warn$name  $percent of $total_size" "mb-files $(quote "$mount")"
+    item "$warn$name  $percent of $total_size" "$(on_path mb-files "$mount")"
 # local discs only, and a time limit: a dead mount must not keep the menu from opening
 done < <(timeout 3 df -lh --output=source,size,used,pcent,target 2>/dev/null |
     awk 'NR>1 && $1 ~ /^\/dev\// && $1 !~ /loop/ && $5 !~ /^\/(boot|run)/ && !seen[$1]++')
@@ -252,7 +260,7 @@ item "Open" "mb-files trash://"
 clean "Empty..." trash
 end
 d=$(xdg-user-dir DOWNLOAD 2>/dev/null) || d=
-[[ ! -d $d ]] || item "Downloads" "mb-files $(quote "$d")"
+[[ ! -d $d ]] || item "Downloads" "$(on_path mb-files "$d")"
 
 echo '<separator/>'
 open system "System"

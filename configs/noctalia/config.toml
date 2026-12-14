@@ -197,7 +197,7 @@ right = "exec noctalia msg panel-toggle mabox/equalizer:main"
 capsule = false
 
 [widget.wallpaper.actions]
-right = "exec mb-show-menu wallpaper"
+right = "exec mb-show-menu wallpaper open"
 
 [widget.workspaces]
 capsule = false

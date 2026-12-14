@@ -509,7 +509,7 @@ def main(argv):
     elif c == "login":
         login(a)
     elif c == "login-run":
-        subprocess.run(["mb-show-menu", "sessions"])
+        subprocess.run(["mb-show-menu", "sessions", "open"])
     elif c == "switch" and a:
         switch(read(a[0])[0])
     else:

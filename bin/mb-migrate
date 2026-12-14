@@ -634,7 +634,8 @@ migrate_50() {
     sed -i 's/^# systemctl --user stop graphical-session\.target$/[ "$LABWC_PID" = "$MB_SESSION_PID" ] \&\& systemctl --user stop graphical-session.target/' "$f"
 }
 
-# Bar buttons and keys open a menu or a panel (mb-ui), and the root menu has the menus. Lines the user changed stay.
+# Bar buttons and keys open a menu or a panel (mb-ui), and the root menu has the menus. Every button that runs a
+# shipped panel command follows the choice; other commands and changed menu lines stay.
 migrate_51() {
     local d=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce name panel
     while read -r name panel; do
@@ -645,7 +646,7 @@ updates status:updates
 capture capture:main
 wallpaper wallpaper-dirs:dirs
 PANELS
-    replace 'exec noctalia msg panel-open mabox/wallpaper-dirs:dirs' 'exec mb-show-menu wallpaper'
+    replace 'exec noctalia msg panel-open mabox/wallpaper-dirs:dirs' 'exec mb-show-menu wallpaper open'
     replace 'L:Area shot R:Panel' 'L:Screenshot M:Area R:Record'
     replace 'L:Area shot R:Capture' 'L:Screenshot M:Area R:Record'
     # camera button: left opens the screenshot menu, middle takes the area shot; only in its own table

@@ -32,6 +32,14 @@ fi
 xml() { local s=$1; s=${s//&/\&amp;}; s=${s//</\&lt;}; s=${s//>/\&gt;}; printf '%s' "${s//\"/\&quot;}"; }
 # one argument of a labwc command, which is split like a shell line
 quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
+# <command> <path> for a menu item: labwc replaces every "~" of a command, so mb-places-menu run decodes it
+on_path() {
+    local p=${!#} cmd="${*:1:$#-1}"
+    if [[ $p == *'~'* ]]; then
+        p=${p//%/%25}; p=${p//'~'/%7E}; cmd="mb-places-menu run $cmd"
+    fi
+    printf '%s %s' "$cmd" "$(quote "$p")"
+}
 mark() { [[ $1 == "$2" ]] && printf '● ' || printf '○ '; }
 item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$(xml "${1//_/__}")" "$(xml "$2")"; }
 
@@ -77,10 +85,12 @@ echo '</menu>'
 echo '<separator/>'
 item "Add folder..." "mb-wallpaper-menu add"
 ((${#dirs[@]})) || echo '<item label="No saved folders"/>'
+declare -A shown=()
 for d in "${dirs[@]}"; do
     name=${d##*/}
     if [[ ${count[x$name]} -gt 1 ]]; then parent=${d%/*}; name=${parent##*/}/$name; fi
-    item "$(mark "$d" "$current")$name" "mb-wallpaper-dir $(quote "$d")"
+    shown[x$d]=$name
+    item "$(mark "$d" "$current")$name" "$(on_path mb-wallpaper-dir "$d")"
 done
 # the folder in use would be saved again at the next opening
 others=()
@@ -88,7 +98,7 @@ for d in "${dirs[@]}"; do [[ $d == "$current" ]] || others+=("$d"); done
 if ((${#others[@]})); then
     echo '<separator/>'
     echo '<menu id="wallpaper-menu-remove" label="Remove from list">'
-    for d in "${others[@]}"; do item "${d##*/}" "mb-wallpaper-menu remove $(quote "$d")"; done
+    for d in "${others[@]}"; do item "${shown[x$d]}" "$(on_path mb-wallpaper-menu remove "$d")"; done
     echo '</menu>'
 fi
 echo '</openbox_pipe_menu>'

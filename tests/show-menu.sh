@@ -59,8 +59,22 @@ done
 
 echo '<labwc_config/>' > "$tmp/.config/mabox-noctalia-ce/rc.xml"
 : > "$tmp/calls"
-"$root/bin/mb-show-menu" status && fail "missing bind accepted"
-grep -q 'mb-reset-wl rc menu' "$tmp/calls" || fail "no hint"
+"$root/bin/mb-show-menu" status
+grep -q 'no F17 key' "$tmp/calls" || fail "no hint"
+grep -qx 'noctalia msg panel-toggle mabox/status:main' "$tmp/calls" || fail "no panel without the bind: $(cat "$tmp/calls")"
+grep -q '^wtype' "$tmp/calls" && fail "pressed an unbound key"
+# a bind split over lines counts
+printf '<labwc_config><keyboard><keybind key="F17">\n  <action name="ShowMenu" menu="status-menu"/>\n</keybind></keyboard></labwc_config>\n' > "$tmp/.config/mabox-noctalia-ce/rc.xml"
+: > "$tmp/calls"
+"$root/bin/mb-show-menu" status
+grep -qx 'wtype -k F17' "$tmp/calls" || fail "split bind: $(cat "$tmp/calls")"
+: > "$tmp/calls"
+MB_UMBRIEL_CONFIG=x "$root/bin/mb-show-menu" status menu
+grep -qx 'noctalia msg panel-toggle mabox/status:main' "$tmp/calls" || fail "umbriel: $(cat "$tmp/calls")"
+"$ui" panel; : > "$tmp/calls"
+"$root/bin/mb-show-menu" status open
+grep -qx 'noctalia msg panel-open mabox/status:main' "$tmp/calls" || fail "open toggles: $(cat "$tmp/calls")"
+"$ui" auto
 
 # a saved wallpaper folder can be dropped
 list=$XDG_STATE_HOME/noctalia/plugins/data/mabox/wallpaper-dirs/dirs

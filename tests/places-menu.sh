@@ -44,4 +44,12 @@ assert any(c[0] == "xdg-open" and c[1].endswith("it\x27s a file.txt") for c in c
 
 [[ $("$root/bin/mb-places-menu" run echo 'a%7E%25') == 'a~%' ]] || fail "run does not decode"
 
+# a "~" in a folder name survives the wallpaper and status menus
+mkdir -p "$tmp/best~of" "$XDG_STATE_HOME/noctalia/plugins/data/mabox/wallpaper-dirs"
+echo "$tmp/best~of" > "$XDG_STATE_HOME/noctalia/plugins/data/mabox/wallpaper-dirs/dirs"
+printf '#!/bin/sh\n' > "$tmp/bin/noctalia"; chmod +x "$tmp/bin/noctalia"
+out=$("$root/bin/mb-wallpaper-menu")
+grep -q "mb-places-menu run mb-wallpaper-dir .*best%7Eof" <<<"$out" || fail "wallpaper ~: $out"
+grep -q '<command>[^<]*best~of' <<<"$out" && fail "raw ~ in a command"
+
 echo ok
