@@ -131,7 +131,7 @@ One palette drives everything. Change it in the Noctalia settings or with the wa
 
 The bar buttons and hotkeys for wallpapers, sessions, reset, places, status, updates, screenshots and capture open a panel or a menu. Panels do not fit a small screen.
 
-Choose under *Mabox noctalia ce* → *Bar and keys open*, or run `mb-ui menu` or `mb-ui panel`. The first choice follows your screen: menus when it is 800 pixels high or less, panels otherwise.
+Choose under *Mabox noctalia ce* → *Bar and keys open*, or run `mb-ui menu` or `mb-ui panel`. The first choice follows your screens: menus when the smallest is 800 pixels high or less, panels otherwise.
 
 <p align="center"><a href="img/root-menu-mabox.png"><img style="margin: 8px" src="img/thumb/root-menu-mabox.png" alt="Root menu with the Mabox noctalia ce submenu"></a> <a href="img/root-menu.png"><img style="margin: 8px" src="img/thumb/root-menu.png" alt="Root menu with the Tools noctalia ce submenu"></a></p>
 
