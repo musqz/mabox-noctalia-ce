@@ -51,15 +51,6 @@ sed -i 's#</keyboard>#<keybind key="W-A-c"><action name="Execute" command="mine"
 migrate
 [[ $(count 'mb-pinned colors') == 1 && $(count 'command="mine"') == 1 ]] || { echo "FAIL migrate_14: removed the Colors key without moving configs"; exit 1; }
 
-# migrate_12 and 28: the Calamares launcher runs through sudo -E with an empty DISPLAY, and an existing user copy is left alone.
-if [[ -f /usr/share/applications/calamares.desktop ]]; then
-    desk=$tmp/.local/share/applications/calamares.desktop
-    migrate
-    grep -qx 'Exec=sudo -E env DISPLAY= /usr/bin/calamares' "$desk" || { echo "FAIL migrate_28: Exec not rewritten"; exit 1; }
-    echo mine > "$desk"; migrate
-    [[ $(<"$desk") == mine ]] || { echo "FAIL migrate_12: overwrote the user's launcher"; exit 1; }
-fi
-
 # migrate_15: the Todo key is added once, and an existing binding of W-y is left alone.
 grep -v -e 'key="W-y"' "$root/configs/mabox-noctalia-ce/rc.xml" > "$conf/mabox-noctalia-ce/rc.xml"
 migrate; migrate
@@ -123,15 +114,15 @@ a=$conf/mabox-noctalia-ce/autostart
 bash -n "$a" || { echo "FAIL migrate_27: autostart no longer parses"; exit 1; }
 [[ $(grep -c 'panel-toggle mabox/autostart:main' "$conf/mabox-noctalia-ce/menu.xml") == 1 ]] || { echo "FAIL migrate_27: menu entry"; exit 1; }
 
-# migrate_28: the old DISPLAY=:0 launcher of migrate_12 is rewritten once, other launchers stay.
+# migrate_52: our Calamares launchers in the home are removed, the user's own stays.
 desk=$tmp/.local/share/applications/calamares.desktop
 mkdir -p "${desk%/*}" "$tmp/state/mabox-noctalia-ce"
-printf '[Desktop Entry]\nExec=env DISPLAY=:0 /usr/bin/calamares_polkit %%f\nName=Calamares\n' > "$desk"
-echo 27 > "$tmp/state/mabox-noctalia-ce/config-version"
-migrate; migrate
-[[ $(grep -c '^Exec=sudo -E env DISPLAY= /usr/bin/calamares$' "$desk") == 1 && $(grep -c 'Name=Calamares' "$desk") == 1 ]] || { echo "FAIL migrate_28: old launcher not rewritten"; exit 1; }
-printf 'Exec=mine\n' > "$desk"; echo 27 > "$tmp/state/mabox-noctalia-ce/config-version"; migrate
-[[ $(<"$desk") == Exec=mine ]] || { echo "FAIL migrate_28: overwrote the user's launcher"; exit 1; }
+for exec in 'sudo -E env DISPLAY= /usr/bin/calamares' 'env DISPLAY=:0 /usr/bin/calamares_polkit %f'; do
+    printf '[Desktop Entry]\nExec=%s\n' "$exec" > "$desk"; echo 51 > "$tmp/state/mabox-noctalia-ce/config-version"; migrate
+    [[ ! -e $desk ]] || { echo "FAIL migrate_52: launcher not removed: $exec"; exit 1; }
+done
+printf 'Exec=mine\n' > "$desk"; echo 51 > "$tmp/state/mabox-noctalia-ce/config-version"; migrate
+[[ $(<"$desk") == Exec=mine ]] || { echo "FAIL migrate_52: removed the user's launcher"; exit 1; }
 
 # migrate_34: the session workspace binds are added once, four workspaces at least, a user-bound key stays.
 grep -v 'key="W-A-C-F\|toggle="yes"' "$root/configs/mabox-noctalia-ce/rc.xml" | sed 's#<desktops number="4" />#<desktops number="2" />#; s#</keyboard>#    <keybind key="W-A-C-F2"><action name="Execute" command="mine"/></keybind>\n  </keyboard>#' > "$conf/mabox-noctalia-ce/rc.xml"

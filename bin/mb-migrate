@@ -111,14 +111,8 @@ migrate_11() {
     labwc --reconfigure >/dev/null 2>&1 || true
 }
 
-# calamares_polkit passes DISPLAY to root; a terminal started by a GTK launcher has DISPLAY=wayland-0 and Calamares aborts.
-migrate_12() {
-    local src=/usr/share/applications/calamares.desktop dst=${XDG_DATA_HOME:-$HOME/.local/share}/applications/calamares.desktop
-    [[ -f $src && ! -e $dst ]] || return 0
-    mkdir -p "${dst%/*}"
-    sed 's#^Exec=/usr/bin/calamares_polkit.*#Exec=sudo -E env DISPLAY= /usr/bin/calamares#' "$src" > "$dst.tmp"
-    mv "$dst.tmp" "$dst"
-}
+# Retired: the session scripts provide the Calamares launcher, see migrate_52.
+migrate_12() { :; }
 
 # W-p opens the Places panel; a key the user already bound stays as it is.
 migrate_13() {
@@ -281,12 +275,8 @@ migrate_27() {
     fi
 }
 
-# Calamares needs the wayland session variables: sudo -E keeps them, the empty DISPLAY makes Qt use wayland (as in manjaro-sway).
-migrate_28() {
-    local dst=${XDG_DATA_HOME:-$HOME/.local/share}/applications/calamares.desktop
-    [[ -f $dst ]] && grep -q '^Exec=env DISPLAY=:0 /usr/bin/calamares_polkit' "$dst" || return 0
-    sed 's#^Exec=env DISPLAY=:0 /usr/bin/calamares_polkit.*#Exec=sudo -E env DISPLAY= /usr/bin/calamares#' "$dst" > "$dst.tmp" && mv "$dst.tmp" "$dst"
-}
+# Retired with migrate_12.
+migrate_28() { :; }
 
 # W-A-y shows the post-its; a key the user already bound stays as it is.
 migrate_29() {
@@ -739,6 +729,13 @@ for ident, label, command in (("wallpaper", "Wallpapers", "mb-wallpaper-menu"), 
 open(menu, "w", encoding="utf-8").write(s)
 PY
     labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# A calamares.desktop in the home also applies in Openbox, where its empty DISPLAY stops Calamares.
+migrate_52() {
+    local dst=${XDG_DATA_HOME:-$HOME/.local/share}/applications/calamares.desktop
+    [[ -f $dst ]] && grep -qE '^Exec=(sudo -E env DISPLAY= /usr/bin/calamares$|env DISPLAY=:0 /usr/bin/calamares_polkit)' "$dst" || return 0
+    rm -f "$dst"
 }
 
 applied=$(cat "$stamp" 2>/dev/null || echo 0)
