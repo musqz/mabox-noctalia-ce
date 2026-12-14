@@ -3,6 +3,7 @@
 ## Unreleased
 - Stop the session's user services on logout, so they do not carry over into the next login.
 - Depend on the wlr and gtk portals; screen sharing needs the wlr one.
+- Fix the camera button when a recording and interval shots run together; a custom button is kept.
 
 ## 0.17.0
 - Add the *Sys-info-graph* desktop widget: system, processor, GPU, memory, processes, network, disks and filesystems with bars and graphs.
