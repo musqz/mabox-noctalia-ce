@@ -17,8 +17,8 @@
   mb-session menu                       labwc pipe menu
   mb-session ui COMMAND ...             a command from the menu: errors are notifications,
                                         save and rename without a name ask for it
-  mb-session login [on|off]             show or set: open the Sessions panel at login (autostart.skip)
-  mb-session login-run                  autostart: open the Sessions panel
+  mb-session login [on|off]             show or set: open Sessions at login (autostart.skip)
+  mb-session login-run                  autostart: open Sessions (menu or panel, mb-ui)
 
 Sessions: ~/.config/mabox-noctalia-ce/sessions/NAME.session, first line
 "# workspace N", then "app_id<TAB>command". start skips an app whose window is
@@ -509,7 +509,7 @@ def main(argv):
     elif c == "login":
         login(a)
     elif c == "login-run":
-        subprocess.run(["noctalia", "msg", "panel-open", "mabox/sessions:main"])
+        subprocess.run(["mb-show-menu", "sessions"])
     elif c == "switch" and a:
         switch(read(a[0])[0])
     else:

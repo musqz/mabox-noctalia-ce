@@ -125,9 +125,13 @@ One palette drives everything. Change it in the Noctalia settings or with the wa
 
 `A-Space`. Entries: favorites, Mabox noctalia ce, Tools noctalia ce, wallpapers, desktop widgets, sessions, applications, running windows, screenshot, record and capture.
 
-*Wallpapers*, *Sessions*, *Screenshot*, *Record and capture*, *Places*, *Status* and *Reset configs* are submenus. Their panels open from the launcher and from their keys.
+*Wallpapers*, *Sessions*, *Screenshot*, *Record and capture*, *Places*, *Status* and *Reset configs* are submenus.
 
-An existing setup keeps its old menu. To get the new one, run `mb-reset-wl menu` and then `labwc --reconfigure`. Your own menu is saved as a backup.
+### Menus or panels
+
+The bar buttons and hotkeys for wallpapers, sessions, reset, places, status, updates and capture open a panel or a menu. Panels do not fit a small screen.
+
+Choose under *Mabox noctalia ce* → *Bar and keys open*, or run `mb-ui menu`, `mb-ui panel` or `mb-ui auto`. *Automatic* takes the menus when a screen is 800 pixels high or less.
 
 <p align="center"><a href="img/root-menu-mabox.png"><img style="margin: 8px" src="img/thumb/root-menu-mabox.png" alt="Root menu with the Mabox noctalia ce submenu"></a> <a href="img/root-menu.png"><img style="margin: 8px" src="img/thumb/root-menu.png" alt="Root menu with the Tools noctalia ce submenu"></a></p>
 

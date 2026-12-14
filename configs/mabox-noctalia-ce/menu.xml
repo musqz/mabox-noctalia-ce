@@ -90,6 +90,7 @@
     <item label="Autostart" icon="edit">
       <action name="Execute" command="noctalia msg panel-toggle mabox/autostart:main" />
     </item>
+    <menu id="ui-menu" label="Bar and keys open" icon="preferences-other" execute="mb-ui pipe" />
     <item label="Reconfigure" icon="view-refresh">
       <action name="Reconfigure" />
     </item>
@@ -183,5 +184,8 @@
     <action name="Execute" command="noctalia msg panel-toggle session" />
   </item>
 </menu>
+
+<!-- opened by the update button of the bar -->
+<menu id="updates-menu" label="Updates" execute="mb-status-menu updates" />
 
 </openbox_menu>

@@ -89,9 +89,9 @@
     <keybind key="W-A-y"><action name="Execute" command="mb-postits --front"/></keybind>
     <keybind key="W-n"><action name="Execute" command="noctalia msg panel-open mabox/notes:main new"/></keybind>
     <keybind key="C-W-n"><action name="Execute" command="mb-pinned notes"/></keybind>
-    <keybind key="W-A-s"><action name="Execute" command="noctalia msg panel-toggle mabox/status:main"/></keybind>
-    <keybind key="W-A-w"><action name="Execute" command="noctalia msg panel-toggle mabox/wallpaper-dirs:dirs"/></keybind>
-    <keybind key="W-A-r"><action name="Execute" command="noctalia msg panel-toggle mabox/capture:main"/></keybind>
+    <keybind key="W-A-s"><action name="Execute" command="mb-show-menu status"/></keybind>
+    <keybind key="W-A-w"><action name="Execute" command="mb-show-menu wallpaper"/></keybind>
+    <keybind key="W-A-r"><action name="Execute" command="mb-show-menu capture"/></keybind>
     <keybind key="C-W-s"><action name="Execute" command="mb-pinned status"/></keybind>
 
     <!-- Sessions: mb-session presses these to reach a session workspace -->
@@ -131,9 +131,18 @@
     <keybind key="F2" name.action="Execute" command.action="jumpapp -m doublecmd"/>
     <keybind key="C-A-v" name.action="Execute" command.action="jumpapp -m -c cava-transparent mb-cava"/>
     <keybind key="W-A-v" name.action="Execute" command.action="noctalia msg panel-open mabox/cava:main"/>
-    <keybind key="W-p"><action name="Execute" command="noctalia msg panel-toggle mabox/places:main"/></keybind>
+    <keybind key="W-p"><action name="Execute" command="mb-show-menu places"/></keybind>
     <keybind key="C-W-p"><action name="Execute" command="mb-pinned places"/></keybind>
-    <keybind key="A-F1"><action name="Execute" command="noctalia msg panel-toggle mabox/sessions:main"/></keybind>
+    <keybind key="A-F1"><action name="Execute" command="mb-show-menu sessions"/></keybind>
+    <!-- mb-show-menu presses these; no keyboard has them -->
+    <keybind key="F13"><action name="ShowMenu" menu="wallpaper-menu"/></keybind>
+    <keybind key="F14"><action name="ShowMenu" menu="sessions-menu"/></keybind>
+    <keybind key="F15"><action name="ShowMenu" menu="reset-menu"/></keybind>
+    <keybind key="F16"><action name="ShowMenu" menu="places-menu"/></keybind>
+    <keybind key="F17"><action name="ShowMenu" menu="status-menu"/></keybind>
+    <keybind key="F18"><action name="ShowMenu" menu="capture-menu"/></keybind>
+    <keybind key="F19"><action name="ShowMenu" menu="screenshot-menu"/></keybind>
+    <keybind key="F21"><action name="ShowMenu" menu="updates-menu"/></keybind>
     <keybind key="W-y"><action name="Execute" command="noctalia msg panel-toggle mabox/todo:main"/></keybind>
     <keybind key="W-A-q"><action name="Execute" command="noctalia msg panel-toggle mabox/equalizer:main"/></keybind>
     <keybind key="W-e" name.action="Execute" command.action="geany"/>

@@ -7,5 +7,5 @@ end
 
 -- The short sleep lets the launcher close first.
 function onActivate(id)
-  noctalia.runAsync({ "sh", "-c", "sleep 0.2; exec noctalia msg panel-open mabox/sessions:main" })
+  noctalia.runAsync({ "sh", "-c", "sleep 0.2; exec mb-show-menu sessions" })
 end

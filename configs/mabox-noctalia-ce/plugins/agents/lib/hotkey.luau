@@ -23,10 +23,20 @@ local function load()
   end
 end
 
+-- panels that rc.xml opens through mb-show-menu
+local MENUS = {
+  ["mabox/wallpaper-dirs:dirs"] = "wallpaper",
+  ["mabox/sessions:main"] = "sessions",
+  ["mabox/places:main"] = "places",
+  ["mabox/status:main"] = "status",
+  ["mabox/capture:main"] = "capture",
+}
+
 return function(command)
   load()
+  local menu = MENUS[command] and "mb-show-menu " .. MENUS[command]
   for _, b in ipairs(binds) do
-    if string.find(b.line, command, 1, true) then
+    if string.find(b.line, command, 1, true) or (menu and string.find(b.line, menu, 1, true)) then
       return "(" .. b.key .. ")"
     end
   end

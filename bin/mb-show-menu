@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Open a Mabox menu, or its panel when mb-ui says so: mb-show-menu <name> [menu]
+# "menu" opens the menu whatever the choice is.
+# labwc has no command to open a menu, so the key that rc.xml binds to it is pressed.
+case ${1-} in
+    wallpaper) key=F13 panel=wallpaper-dirs:dirs ;;
+    sessions) key=F14 panel=sessions:main ;;
+    reset) key=F15 panel=reset:main ;;
+    places) key=F16 panel=places:main ;;
+    status) key=F17 panel=status:main ;;
+    capture) key=F18 panel=capture:main ;;
+    screenshot) key=F19 panel=capture:main ;;
+    updates) key=F21 panel=status:updates ;;
+    *) echo "usage: mb-show-menu wallpaper|sessions|reset|places|status|capture|screenshot|updates" >&2; exit 2 ;;
+esac
+# Umbriel uses the same bar and has no labwc menus
+if ! pgrep -x labwc >/dev/null || { [[ ${2-} != menu && $(mb-ui) == panel ]]; }; then
+    exec noctalia msg panel-toggle "mabox/$panel"
+fi
+rc=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+if ! grep -q "key=\"$key\".*menu=\"$1-menu\"" "$rc" 2>/dev/null; then
+    notify-send "Mabox" "The menu keys are missing. Run: mb-reset-wl rc menu" || true
+    exit 1
+fi
+exec wtype -k "$key"

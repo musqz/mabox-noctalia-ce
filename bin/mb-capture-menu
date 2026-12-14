@@ -218,5 +218,7 @@ else
     folder iv_dir "Image folder"
     folder gif_dir "GIF folder"
     end
+    echo '<separator/>'
+    item "Screenshot..." "mb-show-menu screenshot menu"
 fi
 echo '</openbox_pipe_menu>'
