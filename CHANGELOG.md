@@ -5,7 +5,7 @@
 - Depend on the wlr and gtk portals; screen sharing needs the wlr one.
 - Fix the camera button when a recording and interval shots run together; a custom button is kept.
 - Add *Wallpapers*, *Places*, *Status*, *Reset configs*, *Screenshot*, *Record and capture* and *Manage* sessions menus to the root menu.
-- Choose with `mb-ui` or *Bar and keys open* whether the bar buttons and hotkeys open menus or panels; small screens get menus.
+- Choose with `mb-ui` or *Bar and keys open* whether the bar buttons and hotkeys open menus or panels; the first choice gives small screens menus.
 - Change the camera button: left click opens the screenshot menu, middle click takes an area shot, right click opens the record menu.
 - Take screenshots in the format chosen in Capture, also from the keys and the root menu.
 
