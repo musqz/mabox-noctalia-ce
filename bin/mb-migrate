@@ -714,10 +714,10 @@ s = re.sub(shipped("record-menu", [("Record region / stop", "screenrec-toggle"),
 
 if 'execute="mb-wallpaper-menu"' not in s:
     s = re.sub(r'([ \t]*)(<menu id="widgets-menu")',
-               lambda m: m[1] + pipe("wallpaper", "Wallpapers", "preferences-desktop-wallpaper", "mb-wallpaper-menu") + "\n" + m[1] + m[2], s, 1)
+               lambda m: m[1] + pipe("wallpaper", "Wallpapers", "preferences-desktop-wallpaper", "mb-wallpaper-menu") + "\n" + m[1] + m[2], s, count=1)
 if "mb-ui pipe" not in s:
     s = re.sub(r'([ \t]*)(<item label="Reconfigure")',
-               lambda m: m[1] + pipe("ui", "Bar and keys open", "preferences-other", "mb-ui pipe") + "\n" + m[1] + m[2], s, 1)
+               lambda m: m[1] + pipe("ui", "Bar and keys open", "preferences-other", "mb-ui pipe") + "\n" + m[1] + m[2], s, count=1)
 # every id the F keys open must exist; a menu outside the root menu is only reached by its key
 for ident, label, command in (("wallpaper", "Wallpapers", "mb-wallpaper-menu"), ("sessions", "Sessions", "mb-session menu"),
                               ("reset", "Reset configs", "mb-reset-menu"), ("places", "Places", "mb-places-menu"),
