@@ -17,6 +17,10 @@
 <h4 align="center">Work in progress: features, keys and docs change. Expect bugs.</h4>
 
 
+## Hardware
+
+Tested on an Intel Core i7-12700T, 32 GB RAM, Intel UHD 770. Recommended: 4 or more cores, 8 GB RAM or more and GPU acceleration through Mesa. On 2 cores and 4 GB RAM (tested on a Medion E6412T) it runs slow and some panels fail.
+
 ## Install
 
 Needs Mabox Linux and `noctalia` 5.5 or newer (repo `[maboxlinux]`).
