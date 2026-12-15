@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Add *Default apps* to *Configs*: pick the app for web links, mail, folders, images, video, music, PDF, text, office files, archives and torrents.
 - Stop the session's user services on logout, so they do not carry over into the next login.
 - Depend on the wlr and gtk portals; screen sharing needs the wlr one.
 - Fix the camera button when a recording and interval shots run together; a custom button is kept.
