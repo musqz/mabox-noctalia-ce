@@ -33,6 +33,7 @@ DATA = STATE + "/plugins/data/mabox/bars"
 HEADER = re.compile(r"^\s*\[([^\[\]]+)\]\s*(#.*)?$")
 CROP_W = 420
 SHIPPED = "mb-"
+BASE = "default"  # the bar Noctalia starts with
 HERE = os.path.dirname(os.path.realpath(__file__))
 LOOK_DIRS = (os.path.join(HERE, "..", "lists", "bars"), "/usr/share/mabox-noctalia-ce/bars")
 
@@ -401,7 +402,7 @@ def cmd_anchor():
 
 def cmd_bar_rename(old, new):
     valid_bar_name(new)
-    if old.startswith(SHIPPED):
+    if old.startswith(SHIPPED) or old == BASE:
         die("a shipped bar cannot be renamed")
 
     def fn(blocks, order):
@@ -424,8 +425,8 @@ def cmd_bar_rename(old, new):
 
 
 def cmd_bar_delete(name):
-    if name.startswith(SHIPPED):
-        die("a shipped bar cannot be deleted")
+    if name.startswith(SHIPPED) or name == BASE:
+        die("this bar cannot be deleted")
 
     def fn(blocks, order):
         if name not in order:
@@ -473,7 +474,7 @@ def cmd_list():
             length = 100
         size = {k: round(eff.get(k, d), 2) for k, (_, _, d) in SIZE_KEYS.items()}
         size["radius"] = round(eff.get("radius_top_left", eff.get("radius", SIZE_KEYS["radius"][2])), 2)
-        bars.append(dict(b, length=length, size=size, shots=pictures(n), shipped=n.startswith(SHIPPED), title=look.get("title", n) if look else n, picture=pic))
+        bars.append(dict(b, length=length, size=size, shots=pictures(n), shipped=n.startswith(SHIPPED) or n == BASE, title=look.get("title", n) if look else n, picture=pic))
     print(json.dumps({"bars": bars}))
 
 

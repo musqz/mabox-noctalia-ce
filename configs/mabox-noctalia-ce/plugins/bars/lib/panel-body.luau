@@ -1,7 +1,7 @@
 --!nonstrict
 return function()
 -- The bars of the state file as one list: each bar switches on and off by itself (mb-bars does the file work).
--- The shipped bars (mb-*) cannot be renamed or deleted and are tuned in Noctalia's bar settings.
+-- The shipped bars (mb-*) and the default bar cannot be renamed or deleted and are tuned in Noctalia's bar settings.
 
 local logo = require("./celogo.luau")
 local lapse = require("./lapse.luau")
