@@ -45,7 +45,7 @@ end
 
 -- setsid: runAsync ends a long command, which closed the file dialog; poll until the dialog is gone.
 local function waitPick(render)
-  noctalia.runAsync({ "sh", "-c", "sleep 2; pgrep -f 'Choose an app' >/dev/null && echo busy" }, function(r)
+  noctalia.runAsync({ "sh", "-c", "sleep 2; pgrep -f '[C]hoose an app' >/dev/null && echo busy" }, function(r)
     if string.find(r.stdout or "", "busy", 1, true) then
       waitPick(render)
     else

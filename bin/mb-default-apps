@@ -107,16 +107,18 @@ set_default() {
 
 pick() {
     local f base id dir=${XDG_DATA_HOME:-$HOME/.local/share}/applications
-    f=$(yad --file --center --width=900 --height=600 --title="Choose an app" --filename=/usr/bin/) || exit 0
+    local rc=0
+    f=$(yad --file --center --width=900 --height=600 --title="Choose an app" --filename=/usr/bin/) || rc=$?
+    case $rc in 0) ;; 1|252) exit 0 ;; *) echo "mb-default-apps: the file dialog failed (is yad installed?)" >&2; exit 1 ;; esac
     [[ -f $f ]] || exit 0
     if [[ $f == *.desktop ]]; then
         id=${f##*/}
         [[ $id =~ ^[A-Za-z0-9._-]+\.desktop$ ]] || { echo "mb-default-apps: bad file name $id" >&2; exit 2; }
         [[ -e $dir/$id ]] || awk -F'\t' -v a="$id" '$1 == a { f = 1 } END { exit !f }' <<< "$(apps)" || { mkdir -p "$dir"; cp "$f" "$dir/$id"; }
     else
-        [[ -x $f && $f != *[\"%]* ]] || { echo "mb-default-apps: $f is not a usable program" >&2; exit 2; }
+        [[ -x $f && $f != *[\"%\\$\`]* && $f != *$'\n'* ]] || { echo "mb-default-apps: $f is not a usable program" >&2; exit 2; }
         base=$(printf '%s' "${f##*/}" | tr -c 'A-Za-z0-9._-' '_')
-        id=mb-$base.desktop
+        id=mbpick-$base.desktop
         mkdir -p "$dir"
         printf '[Desktop Entry]\nType=Application\nName=%s\nExec="%s" %%U\nNoDisplay=true\n' "${f##*/}" "$f" > "$dir/$id"
     fi
