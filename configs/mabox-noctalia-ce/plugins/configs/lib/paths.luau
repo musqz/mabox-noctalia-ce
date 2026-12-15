@@ -16,7 +16,6 @@ return {
   "Noctalia|templates|noctalia|~/.config/noctalia/templates",
   "Terminals|kitty|kitty|~/.config/kitty/kitty.conf",
   "Terminals|foot|foot|~/.config/foot/foot.ini",
-  "Terminals|terminator|terminator|~/.config/terminator/config",
   "Terminals|alacritty|alacritty|~/.config/alacritty/alacritty.toml",
   "Tools|default apps|-|~/.config/mimeapps.list",
   "Tools|mpv|mpv|~/.config/mpv/mpv.conf",
