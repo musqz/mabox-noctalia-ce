@@ -2,7 +2,7 @@
 
 The bar is the strip with the launcher, workspaces, tray and clock. The Bars panel lists every bar, switches each one on or off and sets its length.
 
-<p align="center"><a href="img/bars.png"><img src="img/bars.png" alt="The Bars panel with the new bar row and three bars, Floating island running"></a></p>
+<p align="center"><a href="img/bars.png"><img src="img/bars.png" alt="The Bars panel with the new bar row and three bars, Floating bar running"></a></p>
 
 | Open | |
 |---|---|
@@ -24,11 +24,11 @@ The bar is the strip with the launcher, workspaces, tray and clock. The Bars pan
 
 Five bars come with the session, all off. They have your buttons with another shape:
 
-- **Floating island**: a solid rounded bar, shorter than the screen.
-- **Full width**: a solid flat bar over the whole edge.
-- **Transparent round**: no bar background, round buttons.
+- **Floating bar**: a solid rounded bar, shorter than the screen.
+- **Solid bar**: a solid flat bar over the whole edge.
+- **Clear bar**: no bar background, round buttons.
 - **Side bar**: vertical bar on the left, running apps in the middle.
-- **Transparent outline**: no bar background, buttons with a border line.
+- **Outline bar**: no bar background, buttons with a border line.
 
 You cannot rename or delete these. To change one, copy it and change the copy.
 
