@@ -19,7 +19,7 @@
 
 ## Hardware
 
-Tested on an Intel Core i7-12700T, 32 GB RAM, Intel UHD 770. Recommended: 4 or more cores, 8 GB RAM or more and GPU acceleration through Mesa. On 2 cores and 4 GB RAM (tested on a Medion E6412T) it runs slow and some panels fail.
+Tested on an Intel Core i7-12700T, 32 GB RAM, Intel UHD 770. Recommended: 4 or more cores, 8 GB RAM or more and GPU acceleration through Mesa. Screen: 1920×1080 or larger. On 2 cores and 4 GB RAM (tested on a Medion E6412T) it runs slow and some panels fail.
 
 ## Install
 
