@@ -17,6 +17,7 @@ app "$tmp/usr" annot 'Annotator' 'image/png;' 'NoDisplay=true'
 app "$tmp/usr" gone Gone 'image/png;'
 app "$tmp/local" gone Gone 'image/png;' 'Hidden=true'
 app "$tmp/usr" geany Geany 'text/plain;'
+ln -s "$tmp/missing.desktop" "$tmp/usr/applications/dangling.desktop"
 mkdir -p "$tmp/config"
 printf '[Default Applications]\nimage/png=viewnior.desktop;pix.desktop;\ntext/plain=viewnior.desktop;\n\n[Added Associations]\ntext/plain=geany.desktop;\n' > "$tmp/config/mimeapps.list"
 
