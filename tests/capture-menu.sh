@@ -41,7 +41,7 @@ for want in sys.argv[1:]:
     "mb-screenshot screenshot-fullscreen HDMI-A-1" "mb-screenshot --delay 5 screenshot-region" \
     "mb-capture-menu timer screenshot-fullscreen DP-1" || fail "screenshot menu"
 [[ $("$ms" shot | grep -c 'label="old') == 4 ]] || fail "not the last five"
-"$ms" shot | grep -q 'DP-2' && fail "disabled monitor offered"
+grep -q 'DP-2' < <("$ms" shot) && fail "disabled monitor offered"
 "$ms" | check "Record screen" "Record one screen" "Interval and GIF" "Seconds between shots..." "Make a GIF (3 images)" "Clean images (3)" \
     "Use the default" "screenrec-toggle -o DP-1" "mb-shots-interval -a 30" || fail "record menu"
 
