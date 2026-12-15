@@ -10,6 +10,14 @@ mkdir -p "$HOME/.icons" "$HOME/.local/share/mabox-noctalia-ce"
 conf="$HOME/.config/qt6ct/qt6ct.conf"
 [[ -e $conf ]] || { mkdir -p "${conf%/*}"; printf '[Appearance]\ncolor_scheme_path=%s/.config/qt6ct/colors/noctalia.conf\ncustom_palette=true\nstyle=Fusion\n' "$HOME" > "$conf"; }
 export PATH="$HOME/bin:$PATH"
+# Calamares needs the wayland variables and an empty DISPLAY. Only this session may see that launcher.
+sys=/usr/share/applications/calamares.desktop
+if [[ -f $sys && -n ${XDG_RUNTIME_DIR:-} ]]; then
+    xdg=$XDG_RUNTIME_DIR/mabox-noctalia-ce
+    mkdir -p "$xdg/applications"
+    sed 's#^Exec=/usr/bin/calamares_polkit.*#Exec=sudo -E env DISPLAY= /usr/bin/calamares#' "$sys" > "$xdg/applications/calamares.desktop"
+    export XDG_DATA_DIRS="$xdg:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+fi
 export MB_UMBRIEL_CONFIG="$cfg/umbriel.toml"
 command -v start-umbriel >/dev/null || { echo "mabox-umbriel-ce: install umbriel-git" >&2; exit 1; }
 mb-umbriel-config "$MB_UMBRIEL_CONFIG" >/dev/null || [[ -f $MB_UMBRIEL_CONFIG ]] || exit 1
