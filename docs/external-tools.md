@@ -14,6 +14,8 @@ Five small programs by the same author run next to the CE panels. All five are a
 
 Bind a key to an application: the key starts it, or focuses its window when it already runs. Press again to cycle through its windows. A fork of [mkropat/jumpapp](https://github.com/mkropat/jumpapp) for labwc.
 
+On labwc it needs `wlrctl` and `lswt` (AUR: `yay -S lswt`). Without `lswt` the jumpapp keys do nothing.
+
 Examples from `rc.xml`:
 
 ```xml
