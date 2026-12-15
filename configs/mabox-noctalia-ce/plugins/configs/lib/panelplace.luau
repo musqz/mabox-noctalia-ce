@@ -6,11 +6,12 @@ local M = {}
 local CHOICES = {
   { "bar", "layout-navbar", "On the bar" },
   { "top", "arrow-up", "Top, in the middle" },
-  { "top-left", "arrow-up-left", "Top left" },
   { "top-right", "arrow-up-right", "Top right" },
   { "left", "arrow-left", "Left edge, in the middle" },
   { "right", "arrow-right", "Right edge, in the middle" },
+  { "bottom-left", "arrow-down-left", "Bottom left" },
   { "bottom", "arrow-down", "Bottom, in the middle" },
+  { "bottom-right", "arrow-down-right", "Bottom right" },
 }
 local DEFAULT = "default"
 
