@@ -1457,20 +1457,20 @@ render = function()
   end
   table.insert(cards, card(appsRows, sync))
 
-  local ppOpen = expanded["Panel position"]
+  local ppOpen = expanded["Panels"]
   row += 1
-  stop("h-pp", 1, function() toggle("Panel position") end)
+  stop("h-pp", 1, function() toggle("Panels") end)
   local ppRows = {
     ui.button({
       key = "h-pp",
       selected = kbd.sel("h-pp"),
-      text = "Panel position",
+      text = "Panels",
       glyph = ppOpen and "chevron-down" or "chevron-right",
       variant = "outline",
       controlSize = "sm",
       contentAlign = "start",
-      tooltip = "Open the Mabox panels at the left or right edge, or set each panel",
-      onClick = function() toggle("Panel position") end,
+      tooltip = "Where each Mabox panel opens: all at once above, or one by one",
+      onClick = function() toggle("Panels") end,
     }),
   }
   if ppOpen then

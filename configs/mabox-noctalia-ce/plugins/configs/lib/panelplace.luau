@@ -1,5 +1,5 @@
 --!nonstrict
--- Panel position card: where the Mabox panels open (mb-panels writes the Noctalia state file).
+-- Panels card: where the Mabox panels open (mb-panels writes the Noctalia state file).
 local M = {}
 
 -- id, button text, tooltip; short texts so seven fit in the pinned panel
@@ -16,7 +16,6 @@ local ALL = { { "center", "Default" }, { "left", "Left" }, { "right", "Right" } 
 
 M.panels = nil
 M.mode = ""
-local perOpen = false
 local busy = false
 
 function M.probe(render)
@@ -75,7 +74,7 @@ local function panelRow(p, render)
     }))
   end
   return ui.column({ gap = 4 }, {
-    ui.label({ text = p.label }),
+    ui.label({ text = p.label, color = "on_surface" }),
     ui.row({ gap = 4 }, btns),
   })
 end
@@ -106,25 +105,8 @@ function M.rows(render)
     ui.label({ text = "Where the Mabox panels open", color = "on_surface_variant", fontSize = 12 }),
     ui.row({ gap = 6 }, btns),
   }
-  if M.mode == "mixed" then
-    table.insert(out, ui.label({ text = "Set per panel", color = "on_surface_variant", fontSize = 12 }))
-  end
-  table.insert(out, ui.button({
-    key = "pp-per",
-    text = "Per panel",
-    glyph = perOpen and "chevron-down" or "chevron-right",
-    variant = "ghost",
-    controlSize = "sm",
-    contentAlign = "start",
-    onClick = function()
-      perOpen = not perOpen
-      render()
-    end,
-  }))
-  if perOpen then
-    for _, p in ipairs(M.panels) do
-      table.insert(out, panelRow(p, render))
-    end
+  for _, p in ipairs(M.panels) do
+    table.insert(out, panelRow(p, render))
   end
   return out
 end
