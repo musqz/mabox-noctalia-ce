@@ -27,7 +27,7 @@ apps() {
     local d dirs=()
     for d in "${datadirs[@]}"; do [[ -d $d/applications ]] && dirs+=("$d/applications"); done
     (( ${#dirs[@]} )) || return 0
-    find "${dirs[@]}" -maxdepth 1 -name '*.desktop' -print0 | xargs -0 -r awk '
+    find "${dirs[@]}" -maxdepth 1 -xtype f -name '*.desktop' -print0 | xargs -0 -r awk '
         function flush() { if (id != "") print id "\t" name "\t;" mime ";\t" hide }
         FNR == 1 { flush(); id = FILENAME; sub(/.*\//, "", id); name = ""; mime = ""; hide = 0; ins = 0 }
         /^\[/ { ins = ($0 == "[Desktop Entry]"); next }
