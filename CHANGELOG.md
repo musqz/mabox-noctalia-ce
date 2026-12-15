@@ -10,6 +10,7 @@
 - Change the camera button: left click opens the screenshot menu, middle click takes an area shot, right click opens the record menu.
 - Take screenshots in the format chosen in Capture, also from the keys and the root menu.
 - Use kitty as the default terminal instead of terminator.
+- Add *Panels* to *Configs*: set where each Mabox panel opens (bar, top, top right, left, right, bottom left, bottom, bottom right), for all panels or one by one, and pick the bar that panels on the bar attach to; `mb-panels` does the same in a terminal.
 
 ## 0.17.0
 - Add the *Sys-info-graph* desktop widget: system, processor, GPU, memory, processes, network, disks and filesystems with bars and graphs.
