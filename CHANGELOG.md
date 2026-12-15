@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.18.0
 - Add *Default apps* to *Configs*: pick the app for web links, mail, folders, images, video, music, PDF, text, office files, archives and torrents.
 - Stop the session's user services on logout, so they do not carry over into the next login.
 - Depend on the wlr and gtk portals; screen sharing needs the wlr one.
@@ -13,6 +15,10 @@
 - Add *Panels* to *Configs*: set where each Mabox panel opens (bar, top, top right, left, right, bottom left, bottom, bottom right), for all panels or one by one, and pick the bar that panels on the bar attach to; `mb-panels` does the same in a terminal.
 - Replace the *Transparent plain* bar with a vertical *Side bar*; rename the shipped bars to *Floating bar*, *Solid bar*, *Clear bar*, *Side bar* and *Outline bar*.
 - Keep the *default* bar from being renamed or deleted in the Bars panel.
+- Fix the Wallpaper folders panel on low screens: it scrolls, and opening a folder no longer stalls.
+- Fix the Calamares launcher leaving a file in the home directory.
+- Fix opening the saved screenshot when Noctalia adds the target (region, window) to the file name.
+- List `lswt` as optional dependency: without it the jumpapp keys do nothing on labwc.
 
 ## 0.17.0
 - Add the *Sys-info-graph* desktop widget: system, processor, GPU, memory, processes, network, disks and filesystems with bars and graphs.
