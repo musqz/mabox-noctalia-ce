@@ -2,6 +2,7 @@
 # Default app per kind of file, for Configs → Default apps.
 # mb-default-apps list: KIND|Label|current|app.desktop=Name;... per kind; the apps are the installed ones that open
 #   the first type of the kind. current is the default from mimeapps.list, "!app.desktop" when it is not installed, empty when none is set.
+# mb-default-apps pick KIND: choose a program or .desktop file in a file dialog and make it the default; a program gets a hidden .desktop file in ~/.local/share/applications.
 # mb-default-apps set KIND APP.desktop: APP becomes the default in ~/.config/mimeapps.list for every type of KIND it opens.
 set -euo pipefail
 
@@ -67,7 +68,7 @@ list() {
         # the current default is a choice too, also when its desktop file lists no types
         opts=$(awk -F'\t' -v t=";$key;" -v c="$cur" 'index($3, t) || $1 == c { print $2 "\t" $1 }' <<< "$all" |
             sort -f | awk -F'\t' '{ nm[NR] = $1; id[NR] = $2; seen[$1]++ }
-                END { for (i = 1; i <= NR; i++) { n = nm[i]; if (seen[n] > 1) n = n " (" substr(id[i], 1, length(id[i]) - 8) ")"
+                END { for (i = 1; i <= NR; i++) { n = nm[i]; if (seen[n] > 1) n = n " (" (id[i] ~ /^userapp-/ ? "user" : substr(id[i], 1, length(id[i]) - 8)) ")"
                       printf "%s%s=%s", (i > 1 ? ";" : ""), id[i], n } }')
         echo "$id|$label|$cur|$opts"
     done
@@ -88,6 +89,8 @@ set_default() {
     for t in "${all[@]}"; do
         [[ $t == "${all[0]}" || $have == *";$t;"* ]] && list+=("$t")
     done
+    # an app that lists none of the types is a deliberate choice: it takes all of them
+    (( ${#list[@]} > 1 )) || [[ $have == *";${all[0]};"* ]] || list=("${all[@]}")
     mkdir -p "${conf%/*}"
     [[ -e $conf ]] || : > "$conf"
     awk -v app="$app" -v types="${list[*]}" '
@@ -102,8 +105,29 @@ set_default() {
     mv "$conf.new" "$conf"
 }
 
+pick() {
+    local f base id dir=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+    local rc=0
+    f=$(yad --file --center --width=900 --height=600 --title="Choose an app" --filename=/usr/bin/) || rc=$?
+    case $rc in 0) ;; 1|252) exit 0 ;; *) echo "mb-default-apps: the file dialog failed (is yad installed?)" >&2; exit 1 ;; esac
+    [[ -f $f ]] || exit 0
+    if [[ $f == *.desktop ]]; then
+        id=${f##*/}
+        [[ $id =~ ^[A-Za-z0-9._-]+\.desktop$ ]] || { echo "mb-default-apps: bad file name $id" >&2; exit 2; }
+        [[ -e $dir/$id ]] || awk -F'\t' -v a="$id" '$1 == a { f = 1 } END { exit !f }' <<< "$(apps)" || { mkdir -p "$dir"; cp "$f" "$dir/$id"; }
+    else
+        [[ -x $f && $f != *[\"%\\$\`]* && $f != *$'\n'* ]] || { echo "mb-default-apps: $f is not a usable program" >&2; exit 2; }
+        base=$(printf '%s' "${f##*/}" | tr -c 'A-Za-z0-9._-' '_')
+        id=mbpick-$base.desktop
+        mkdir -p "$dir"
+        printf '[Desktop Entry]\nType=Application\nName=%s\nExec="%s" %%U\nNoDisplay=true\n' "${f##*/}" "$f" > "$dir/$id"
+    fi
+    set_default "$1" "$id"
+}
+
 case ${1-} in
     list) list ;;
     set) [[ $# -eq 3 ]] || { echo "usage: mb-default-apps set KIND APP.desktop" >&2; exit 2; }; set_default "$2" "$3" ;;
-    *) echo "usage: mb-default-apps list | set KIND APP.desktop" >&2; exit 2 ;;
+    pick) [[ $# -eq 2 ]] || { echo "usage: mb-default-apps pick KIND" >&2; exit 2; }; pick "$2" ;;
+    *) echo "usage: mb-default-apps list | set KIND APP.desktop | pick KIND" >&2; exit 2 ;;
 esac
