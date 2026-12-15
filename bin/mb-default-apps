@@ -74,19 +74,19 @@ list() {
 }
 
 set_default() {
-    local kind=$1 app=$2 k id label types have t list=()
+    local kind=$1 app=$2 k id types have t all=() list=()
     [[ $app =~ ^[A-Za-z0-9._-]+\.desktop$ ]] || { echo "mb-default-apps: bad app $app" >&2; exit 2; }
     for k in "${KINDS[@]}"; do
-        IFS='|' read -r id label types <<< "$k"
+        IFS='|' read -r id _ types <<< "$k"
         [[ $id == "$kind" ]] && break
         types=
     done
     [[ -n $types ]] || { echo "mb-default-apps: unknown kind $kind" >&2; exit 2; }
     have=$(awk -F'\t' -v a="$app" '$1 == a { print $3 }' <<< "$(apps)")
     [[ -n $have ]] || { echo "mb-default-apps: $app is not installed" >&2; exit 1; }
-    read -ra types <<< "$types"
-    for t in "${types[@]}"; do
-        [[ $t == "${types[0]}" || $have == *";$t;"* ]] && list+=("$t")
+    read -ra all <<< "$types"
+    for t in "${all[@]}"; do
+        [[ $t == "${all[0]}" || $have == *";$t;"* ]] && list+=("$t")
     done
     mkdir -p "${conf%/*}"
     [[ -e $conf ]] || : > "$conf"
