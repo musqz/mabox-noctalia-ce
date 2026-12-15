@@ -27,6 +27,10 @@ Mabox Noctalia CE is a labwc session for Mabox Linux with the Noctalia shell: a 
 - [External tools](external-tools.md): jumpapp-ng, skippy-wl, fittsmon-wl and tabdock.
 - [Snapshot ISO](snapshot.md): build an ISO of your system, then USB or VM.
 
+## Hardware
+
+Tested on an Intel Core i7-12700T, 32 GB RAM, Intel UHD 770. Recommended: 4 or more cores, 8 GB RAM or more and GPU acceleration through Mesa. On 2 cores and 4 GB RAM (tested on a Medion E6412T) it runs slow and some panels fail.
+
 ## About this project
 
 Mabox Noctalia CE is a hobby project. It builds on the work of Daniel, the developer of Mabox Linux.
