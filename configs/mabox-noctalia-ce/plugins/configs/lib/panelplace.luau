@@ -2,14 +2,15 @@
 -- Panel position card: where the Mabox panels open (mb-panels writes the Noctalia state file).
 local M = {}
 
+-- id, button text, tooltip; short texts so seven fit in the pinned panel
 local CHOICES = {
-  { "bar", "On the bar" },
-  { "top", "Top" },
-  { "top-left", "Top left" },
-  { "top-right", "Top right" },
-  { "left", "Left" },
-  { "right", "Right" },
-  { "bottom", "Bottom" },
+  { "bar", "Bar", "On the bar" },
+  { "top", "↑", "Top, in the middle" },
+  { "top-left", "↖", "Top left" },
+  { "top-right", "↗", "Top right" },
+  { "left", "←", "Left edge, in the middle" },
+  { "right", "→", "Right edge, in the middle" },
+  { "bottom", "↓", "Bottom, in the middle" },
 }
 local ALL = { { "center", "Default" }, { "left", "Left" }, { "right", "Right" } }
 
@@ -55,39 +56,27 @@ local function run(args, render)
 end
 
 local function panelRow(p, render)
-  local names, ids, sel = {}, {}, 0
-  local known = false
+  local btns = {}
   for _, c in ipairs(CHOICES) do
-    if c[1] == p.choice then
-      known = true
-    end
-  end
-  if not known then
-    table.insert(names, p.choice)
-    table.insert(ids, false)
-  end
-  for _, c in ipairs(CHOICES) do
-    table.insert(names, c[2])
-    table.insert(ids, c[1])
-    if c[1] == p.choice then
-      sel = #names - 1
-    end
-  end
-  return ui.row({ gap = 8, align = "center" }, {
-    ui.label({ text = p.label, flexGrow = 1 }),
-    ui.select({
-      key = "pp-" .. p.plugin .. "-" .. p.panel .. "-" .. p.choice,
-      width = 150,
-      options = names,
-      selectedIndex = sel,
-      onChange = function(idx)
-        local c = ids[(tonumber(idx) or 0) + 1]
-        if c and c ~= p.choice then
-          p.choice = c
-          run({ "mb-panels", "set-one", p.plugin, p.panel, c }, render)
+    local on = p.choice == c[1]
+    table.insert(btns, ui.button({
+      key = "pp-" .. p.plugin .. "-" .. p.panel .. "-" .. c[1] .. (on and "1" or "0"),
+      text = c[2],
+      variant = on and "primary" or "outline",
+      controlSize = "sm",
+      flexGrow = 1,
+      tooltip = c[3],
+      onClick = function()
+        if not on then
+          p.choice = c[1]
+          run({ "mb-panels", "set-one", p.plugin, p.panel, c[1] }, render)
         end
       end,
-    }),
+    }))
+  end
+  return ui.column({ gap = 4 }, {
+    ui.label({ text = p.label }),
+    ui.row({ gap = 4 }, btns),
   })
 end
 
