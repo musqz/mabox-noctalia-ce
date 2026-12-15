@@ -18,7 +18,12 @@ if [[ ${1-} == --view ]]; then
         if [[ $ext == avif ]]; then
             magick "$f" "$out"
         else
-            for _ in {1..20}; do [[ -s $out ]] && break; sleep 0.1; done
+            # noctalia may add the target to the name (-region), so match on the prefix
+            for _ in {1..20}; do
+                out=$(compgen -G "$dir/$name*.*" | head -n1) || out=
+                [[ -s $out ]] && break
+                sleep 0.1
+            done
         fi
         [[ -s $out ]] && rm -f "$f" || out=
     fi
