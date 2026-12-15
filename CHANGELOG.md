@@ -9,6 +9,7 @@
 - Choose with `mb-ui` or *Bar and keys open* whether the bar buttons and hotkeys open menus or panels; the first choice gives small screens menus.
 - Change the camera button: left click opens the screenshot menu, middle click takes an area shot, right click opens the record menu.
 - Take screenshots in the format chosen in Capture, also from the keys and the root menu.
+- Use kitty as the default terminal instead of terminator.
 
 ## 0.17.0
 - Add the *Sys-info-graph* desktop widget: system, processor, GPU, memory, processes, network, disks and filesystems with bars and graphs.
