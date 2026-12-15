@@ -7,7 +7,7 @@ arch=('any')
 url='https://github.com/musqz/mabox-noctalia-ce'
 license=('GPL')
 depends=('python' 'python-gobject' 'python-cairo' 'gtk3' 'gtk-layer-shell' 'imagemagick' 'libheif' 'labwc' 'noctalia>=5.5' 'kanshi' 'wlr-randr' 'wlopm' 'wtype' 'wlrctl' 'grim' 'slurp' 'yad'
-         'geany' 'libnotify' 'ddcutil' 'terminator' 'foot' 'pacman-contrib' 'gmrun' 'qt6ct' 'nwg-look' 'jq' 'python-pywayland'
+         'geany' 'libnotify' 'ddcutil' 'kitty' 'foot' 'pacman-contrib' 'gmrun' 'qt6ct' 'nwg-look' 'jq' 'python-pywayland'
          'xdg-desktop-portal-wlr' 'xdg-desktop-portal-gtk')
 optdepends=('umbriel-git: the Umbriel CE session (Mabox repo)'
             'mabox-colorizer: cavactl for the Cava panel'

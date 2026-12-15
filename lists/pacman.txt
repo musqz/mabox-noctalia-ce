@@ -10,7 +10,7 @@ slurp
 yad
 libnotify
 ddcutil
-terminator
+kitty
 foot
 gmrun
 geany

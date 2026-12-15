@@ -738,6 +738,14 @@ migrate_52() {
     rm -f "$dst"
 }
 
+# Terminator is no longer a dependency: W-Return and the quake terminals open kitty.
+migrate_53() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] || return 0
+    sed -i 's#<keybind key="W-Return"><action name="Execute" command="terminator" />#<keybind key="W-Return"><action name="Execute" command="kitty" />#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
 applied=$(cat "$stamp" 2>/dev/null || echo 0)
 last=$(compgen -A function migrate_ | wc -l)
 for ((n = applied + 1; n <= last; n++)); do "migrate_$n"; done

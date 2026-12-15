@@ -4,12 +4,12 @@ side=${1:-right}
 [[ $side == left || $side == right ]] || { echo "usage: q-term-toggle [right|left]" >&2; exit 1; }
 T=q-term-$side
 
-if ! wlrctl toplevel find title:"$T"; then
-    terminator -T "$T" &
-elif wlrctl toplevel find title:"$T" state:minimized; then
-    wlrctl toplevel focus title:"$T"
-elif wlrctl toplevel find title:"$T" state:focused; then
-    wlrctl toplevel minimize title:"$T"
+if ! wlrctl toplevel find app_id:"$T"; then
+    kitty --class "$T" --title "$T" &
+elif wlrctl toplevel find app_id:"$T" state:minimized; then
+    wlrctl toplevel focus app_id:"$T"
+elif wlrctl toplevel find app_id:"$T" state:focused; then
+    wlrctl toplevel minimize app_id:"$T"
 else
-    wlrctl toplevel focus title:"$T"
+    wlrctl toplevel focus app_id:"$T"
 fi
