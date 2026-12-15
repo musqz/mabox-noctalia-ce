@@ -12,7 +12,7 @@
   mb-bars bar-size NAME KEY=VALUE...   thickness, scale (icons), font_scale (text), radius (all four corners) or background_opacity of the bar, one write
   mb-bars bar-size NAME reset       back to the shipped look, else the Noctalia defaults
 
-The shipped bars (names starting mb-) cannot be renamed or deleted; their keys come
+The default bar and the shipped bars (names starting mb-) cannot be renamed or deleted; their keys come
 from lists/bars/*.toml once, and the user tunes them afterwards. The pictures live in
 ~/.local/state/noctalia/plugins/data/mabox/bars.
 """
@@ -402,8 +402,8 @@ def cmd_anchor():
 
 def cmd_bar_rename(old, new):
     valid_bar_name(new)
-    if old.startswith(SHIPPED) or old == BASE:
-        die("a shipped bar cannot be renamed")
+    if is_fixed(old):
+        die("this bar cannot be renamed")
 
     def fn(blocks, order):
         if old not in order:
@@ -424,8 +424,13 @@ def cmd_bar_rename(old, new):
         os.rename(pics_dir(old), pics_dir(new))
 
 
+def is_fixed(name):
+    """The default bar and the shipped bars; an old mb-* bar without a look file can go."""
+    return name == BASE or any(n == name for n, _, _ in shipped_looks())
+
+
 def cmd_bar_delete(name):
-    if name.startswith(SHIPPED) or name == BASE:
+    if is_fixed(name):
         die("this bar cannot be deleted")
 
     def fn(blocks, order):
@@ -474,7 +479,7 @@ def cmd_list():
             length = 100
         size = {k: round(eff.get(k, d), 2) for k, (_, _, d) in SIZE_KEYS.items()}
         size["radius"] = round(eff.get("radius_top_left", eff.get("radius", SIZE_KEYS["radius"][2])), 2)
-        bars.append(dict(b, length=length, size=size, shots=pictures(n), shipped=n.startswith(SHIPPED) or n == BASE, title=look.get("title", n) if look else n, picture=pic))
+        bars.append(dict(b, length=length, size=size, shots=pictures(n), shipped=is_fixed(n), title=look.get("title", n) if look else n, picture=pic))
     print(json.dumps({"bars": bars}))
 
 

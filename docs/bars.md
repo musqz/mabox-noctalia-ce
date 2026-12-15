@@ -22,7 +22,7 @@ The bar is the strip with the launcher, workspaces, tray and clock. The Bars pan
 
 ## The shipped bars
 
-Five bars come with the session, all off. They have your buttons with another shape:
+Five bars come with the session, all off:
 
 - **Floating bar**: a solid rounded bar, shorter than the screen.
 - **Solid bar**: a solid flat bar over the whole edge.
@@ -30,7 +30,7 @@ Five bars come with the session, all off. They have your buttons with another sh
 - **Side bar**: vertical bar on the left, running apps in the middle.
 - **Outline bar**: no bar background, buttons with a border line.
 
-You cannot rename or delete these. To change one, copy it and change the copy.
+You cannot rename or delete these or the default bar. To change one, copy it and change the copy.
 
 ## Length
 
