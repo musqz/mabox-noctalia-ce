@@ -284,7 +284,7 @@ printf '[widget.screenrec.actions]\nleft = "exec mb-screenshot screenshot-region
 migrate; echo 50 > "$tmp/state/mabox-noctalia-ce/config-version"; migrate
 [[ $(count 'mb-show-menu places') == 1 && $(count 'command="mine"') == 2 && $(count 'menu="status-menu"') == 1 && $(count 'menu="wallpaper-menu"') == 0 ]] || { echo "FAIL migrate_51: keys"; exit 1; }
 valid || { echo "FAIL migrate_51: rc.xml is no longer valid"; exit 1; }
-[[ $(<"$conf/noctalia/config.toml") == $'[widget.screenrec.actions]\nleft = "exec mb-show-menu screenshot"\nmiddle = "exec mb-screenshot screenshot-region"\nright = "exec mb-show-menu capture"\n[widget.mine.actions]\nleft = "exec mb-screenshot screenshot-region"\nmiddle = "none"' ]] || { echo "FAIL migrate_51: bar buttons"; exit 1; }
+[[ $(<"$conf/noctalia/config.toml") == $'[widget.screenrec.actions]\nleft = "exec mb-show-menu screenshot"\nmiddle = "exec mb-screenshot screenshot-region"\nright = "exec mb-show-menu capture"\n[widget.mine.actions]\nleft = "exec mb-screenshot screenshot-region"\nmiddle = "none"\n\n[widget.clock_side]\ntype = "clock"\nvertical_format = "{:%a\\n%d %b\\n%H:%M}"\ntooltip_format = "{:+%A %B %d}"\ncolor = "on_surface"\n\n[widget.clock_side.actions]\nright = "exec jumpapp -m rencal"' ]] || { echo "FAIL migrate_51/54: bar buttons"; exit 1; }
 python3 - "$m" <<'PY' || { echo "FAIL migrate_51: menu.xml"; exit 1; }
 import sys, xml.dom.minidom as dom
 d = dom.parse(sys.argv[1])

@@ -746,6 +746,23 @@ migrate_53() {
     labwc --reconfigure >/dev/null 2>&1 || true
 }
 
+# The Side bar uses a vertical clock widget.
+migrate_54() {
+    local f=${files[0]}
+    [[ -f $f ]] && ! grep -q '^\[widget\.clock_side\]' "$f" || return 0
+    cat >> "$f" <<'TOML'
+
+[widget.clock_side]
+type = "clock"
+vertical_format = "{:%a\n%d %b\n%H:%M}"
+tooltip_format = "{:+%A %B %d}"
+color = "on_surface"
+
+[widget.clock_side.actions]
+right = "exec jumpapp -m rencal"
+TOML
+}
+
 applied=$(cat "$stamp" 2>/dev/null || echo 0)
 last=$(compgen -A function migrate_ | wc -l)
 for ((n = applied + 1; n <= last; n++)); do "migrate_$n"; done
