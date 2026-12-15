@@ -2,17 +2,17 @@
 -- Panels card: where the Mabox panels open (mb-panels writes the Noctalia state file).
 local M = {}
 
--- id, button text, tooltip; short texts so seven fit in the pinned panel
+-- id, icon, tooltip; icons because text does not fit seven buttons in the pinned panel
 local CHOICES = {
-  { "bar", "Bar", "On the bar" },
-  { "top", "↑", "Top, in the middle" },
-  { "top-left", "↖", "Top left" },
-  { "top-right", "↗", "Top right" },
-  { "left", "←", "Left edge, in the middle" },
-  { "right", "→", "Right edge, in the middle" },
-  { "bottom", "↓", "Bottom, in the middle" },
+  { "bar", "layout-navbar", "On the bar" },
+  { "top", "arrow-up", "Top, in the middle" },
+  { "top-left", "arrow-up-left", "Top left" },
+  { "top-right", "arrow-up-right", "Top right" },
+  { "left", "arrow-left", "Left edge, in the middle" },
+  { "right", "arrow-right", "Right edge, in the middle" },
+  { "bottom", "arrow-down", "Bottom, in the middle" },
 }
-local ALL = { { "center", "Default" }, { "left", "Left" }, { "right", "Right" } }
+local DEFAULT = "default"
 
 M.panels = nil
 M.mode = ""
@@ -60,7 +60,7 @@ local function panelRow(p, render)
     local on = p.choice == c[1]
     table.insert(btns, ui.button({
       key = "pp-" .. p.plugin .. "-" .. p.panel .. "-" .. c[1] .. (on and "1" or "0"),
-      text = c[2],
+      glyph = c[2],
       variant = on and "primary" or "outline",
       controlSize = "sm",
       flexGrow = 1,
@@ -85,25 +85,37 @@ function M.rows(render)
     return { ui.label({ text = "Looking for panels…", color = "on_surface_variant", fontSize = 12 }) }
   end
   local btns = {}
-  for _, a in ipairs(ALL) do
-    local on = M.mode == a[1]
+  for _, c in ipairs(CHOICES) do
+    local on = M.mode == c[1]
     table.insert(btns, ui.button({
-      key = "pp-all-" .. a[1] .. (on and "1" or "0"),
-      text = a[2],
+      key = "pp-all-" .. c[1] .. (on and "1" or "0"),
+      glyph = c[2],
       variant = on and "primary" or "outline",
       controlSize = "sm",
       flexGrow = 1,
-      tooltip = a[1] == "center" and "Floating panels at the top, the others on the bar" or "Every Mabox panel floats at the " .. a[1] .. " edge",
+      tooltip = "Every Mabox panel: " .. string.lower(string.sub(c[3], 1, 1)) .. string.sub(c[3], 2),
       onClick = function()
         if not on then
-          run({ "mb-panels", "set", a[1] }, render)
+          run({ "mb-panels", "set", c[1] }, render)
         end
       end,
     }))
   end
   local out = {
-    ui.label({ text = "Where the Mabox panels open", color = "on_surface_variant", fontSize = 12 }),
-    ui.row({ gap = 6 }, btns),
+    ui.label({ text = "All panels", color = "on_surface_variant", fontSize = 12 }),
+    ui.row({ gap = 4 }, btns),
+    ui.button({
+      key = "pp-all-default" .. (M.mode == DEFAULT and "1" or "0"),
+      text = "Default",
+      variant = M.mode == DEFAULT and "primary" or "outline",
+      controlSize = "sm",
+      tooltip = "Floating panels at the top, the others on the bar",
+      onClick = function()
+        if M.mode ~= DEFAULT then
+          run({ "mb-panels", "set", DEFAULT }, render)
+        end
+      end,
+    }),
   }
   for _, p in ipairs(M.panels) do
     table.insert(out, panelRow(p, render))

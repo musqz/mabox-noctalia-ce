@@ -14,7 +14,7 @@ printf '[shell]\nx = 1\n\n[plugin_settings."mabox/a"]\nmain_layer = "overlay"\n\
 mp=$root/bin/mb-panels
 fail() { echo "FAIL $1"; exit 1; }
 
-[[ $("$mp" get) == center ]] || fail "start: $("$mp" get)"
+[[ $("$mp" get) == default ]] || fail "start: $("$mp" get)"
 [[ $("$mp" list) == $'mabox/a|main|Alpha|bar\nmabox/b|wide|Beta · wide|top' ]] || fail "list: $("$mp" list)"
 
 "$mp" set left
@@ -25,8 +25,8 @@ grep -q '^\[other\]' "$f" || fail "other table lost"
 [[ $(grep -c 'center_left' "$f") == 3 ]] || fail "keep copy: $(grep -c center_left "$f")"
 "$mp" set right
 [[ $("$mp" get) == right ]] || fail "right"
-"$mp" set center
-[[ $("$mp" get) == center ]] || fail "back to center"
+"$mp" set default
+[[ $("$mp" get) == default ]] || fail "back to default"
 
 "$mp" set-one mabox/b wide bottom
 [[ $("$mp" list | tail -1) == 'mabox/b|wide|Beta · wide|bottom' ]] || fail "set-one"

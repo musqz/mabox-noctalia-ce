@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Where the Mabox panels open.
-  mb-panels get             left, center, right or mixed
-  mb-panels set left        every Mabox panel floats at the left edge, vertically centered
-  mb-panels set right       the same at the right edge
-  mb-panels set center      the shipped placement: floating panels top center, the others on the bar
+  mb-panels get             default, a choice (see list) when every panel has it, or mixed
+  mb-panels set CHOICE      every Mabox panel at once, with the choices of list; left and right are vertically centered
+  mb-panels set default     the shipped placement: floating panels top center, the others on the bar
   mb-panels list            plugin|panel|label|choice per panel; choice is bar, left, right, top, top-left, top-right or bottom
   mb-panels set-one PLUGIN PANEL CHOICE   one panel, with the same choices as list
 The values go in [plugin_settings."mabox/<plugin>"] of the Noctalia state file, in one write and one reload.
@@ -21,7 +20,6 @@ SETTINGS = STATE + "/settings.toml"
 HERE = os.path.dirname(os.path.realpath(__file__))
 PLUGINS = os.environ.get("MB_PLUGINS") or next(
     (p for p in (HERE + "/../configs/mabox-noctalia-ce/plugins", "/usr/share/mabox-noctalia-ce/plugins") if os.path.isdir(p)), "")
-SIDES = {"left": "center_left", "right": "center_right"}
 # choice -> (placement, position)
 CHOICES = {"bar": ("attached", "auto"), "left": ("floating", "center_left"), "right": ("floating", "center_right"),
            "top": ("floating", "top_center"), "top-left": ("floating", "top_left"), "top-right": ("floating", "top_right"),
@@ -62,9 +60,7 @@ def read():
 
 
 def wanted(mode, shipped):
-    if mode == "center":
-        return shipped
-    return ("floating", SIDES[mode])
+    return shipped if mode == "default" else CHOICES[mode]
 
 
 def current():
@@ -80,7 +76,7 @@ def current():
 
 def cmd_get():
     mf, state = current()
-    for mode in ("center", "left", "right"):
+    for mode in ("default", *CHOICES):
         if all(state[(pid, panel)] == wanted(mode, ship) for pid, panels in mf.items() for panel, ship in panels.items()):
             print(mode)
             return
@@ -121,8 +117,8 @@ def set_keys(text, pid, keys):
 
 
 def cmd_set(mode):
-    if mode not in ("left", "right", "center"):
-        die("set: left, right or center")
+    if mode != "default" and mode not in CHOICES:
+        die("set: default, " + ", ".join(CHOICES))
     mf, state = current()
     todo = {}
     for pid, panels in mf.items():
