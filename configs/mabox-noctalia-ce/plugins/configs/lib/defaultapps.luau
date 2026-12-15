@@ -4,6 +4,7 @@ local M = {}
 
 M.kinds = nil
 M.open = nil
+M.info = false
 local busy = false
 
 function M.probe(render)
@@ -122,7 +123,20 @@ function M.rows(render)
   for _, k in ipairs(M.kinds) do
     table.insert(out, kindRow(k, render))
   end
-  table.insert(out, ui.label({ text = "Every other type: Tools → default apps (mimeapps.list).", color = "on_surface_variant", fontSize = 12 }))
+  table.insert(out, ui.button({
+    key = "da-info",
+    text = "Other file types",
+    glyph = M.info and "chevron-up" or "chevron-down",
+    variant = "ghost",
+    controlSize = "sm",
+    onClick = function()
+      M.info = not M.info
+      render()
+    end,
+  }))
+  if M.info then
+    table.insert(out, ui.label({ text = "Types not listed here: open Tools → default apps further down in this panel and edit mimeapps.list.", color = "on_surface_variant", fontSize = 12 }))
+  end
   return out
 end
 
