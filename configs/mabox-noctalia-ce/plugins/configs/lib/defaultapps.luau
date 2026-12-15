@@ -3,6 +3,7 @@
 local M = {}
 
 M.kinds = nil
+M.open = nil
 local busy = false
 
 function M.probe(render)
@@ -15,7 +16,7 @@ function M.probe(render)
     local kinds = {}
     for l in string.gmatch(r.stdout or "", "[^\n]+") do
       local id, label, cur, opts = string.match(l, "^([^|]*)|([^|]*)|([^|]*)|(.*)$")
-      if id then
+      if id and id ~= "*" then
         local apps = {}
         for a in string.gmatch(opts, "[^;]+") do
           local app, name = string.match(a, "^([^=]+)=(.*)$")
@@ -41,46 +42,75 @@ local function set(k, app, render)
   end)
 end
 
+-- setsid: runAsync ends a long command, which closed the file dialog; poll until the dialog is gone.
+local function waitPick(render)
+  noctalia.runAsync({ "sh", "-c", "sleep 2; pgrep -f 'Choose an app' >/dev/null && echo busy" }, function(r)
+    if string.find(r.stdout or "", "busy", 1, true) then
+      waitPick(render)
+    else
+      M.probe(render)
+    end
+  end)
+end
+
+local function pick(k, render)
+  noctalia.runAsync({ "setsid", "-f", "sh", "-c", 'mb-default-apps pick "$1" || notify-send -a Configs "Default apps" "Could not set the app"', "sh", k.id })
+  waitPick(render)
+end
+
 local function kindRow(k, render)
-  -- a default that is missing or not set comes first, as a choice that changes nothing
-  local names, ids = {}, {}
-  local missing = string.match(k.cur, "^!(.+)%.desktop$")
-  if missing then
-    table.insert(names, missing .. " (not installed)")
-    table.insert(ids, false)
-  elseif k.cur == "" then
-    table.insert(names, "Not set")
-    table.insert(ids, false)
-  end
-  local sel = 0
+  local curName = "Not set"
   for _, a in ipairs(k.apps) do
-    table.insert(names, a.name)
-    table.insert(ids, a.id)
     if a.id == k.cur then
-      sel = #names - 1
+      curName = a.name
     end
   end
-  local control
-  if #k.apps == 0 then
-    control = ui.label({ text = missing and (missing .. " (not installed)") or "No app installed", color = missing and "error" or "on_surface_variant" })
-  else
-    control = ui.select({
-      key = "da-" .. k.id .. "-" .. k.cur .. "-" .. #names,
-      width = 230,
-      options = names,
-      selectedIndex = sel,
-      onChange = function(idx)
-        local app = ids[(tonumber(idx) or 0) + 1]
-        if app and app ~= k.cur then
-          set(k, app, render)
-        end
+  local items = { ui.label({ text = k.label, fontSize = 12 }) }
+  local open = M.open == k.id
+  table.insert(items, ui.button({
+    key = "da-" .. k.id,
+    text = curName,
+    glyph = open and "chevron-up" or "chevron-down",
+    variant = "outline",
+    controlSize = "sm",
+    onClick = function()
+      M.open = M.open ~= k.id and k.id or nil
+      render()
+    end,
+  }))
+  if open then
+    for _, a in ipairs(k.apps) do
+      table.insert(items, ui.button({
+        key = "da-" .. k.id .. "-" .. a.id,
+        text = a.name,
+        glyph = a.id == k.cur and "check" or nil,
+        variant = "ghost",
+        controlSize = "sm",
+        onClick = function()
+          M.open = nil
+          if a.id ~= k.cur then
+            set(k, a.id, render)
+          else
+            render()
+          end
+        end,
+      }))
+    end
+    if #k.apps == 0 then
+      table.insert(items, ui.label({ text = "No app lists this type.", color = "on_surface_variant", fontSize = 12 }))
+    end
+    table.insert(items, ui.button({
+      key = "da-" .. k.id .. "-browse",
+      text = "Browse…",
+      variant = "ghost",
+      controlSize = "sm",
+      onClick = function()
+        M.open = nil
+        pick(k, render)
       end,
-    })
+    }))
   end
-  return ui.row({ gap = 8, align = "center" }, {
-    ui.label({ text = k.label, flexGrow = 1, color = missing and "error" or nil, tooltip = missing and "The default app is not installed: the system picks one" or nil }),
-    control,
-  })
+  return ui.column({ gap = 2 }, items)
 end
 
 function M.rows(render)
