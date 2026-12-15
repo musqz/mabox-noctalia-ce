@@ -16,6 +16,7 @@ What the Noctalia CE session adds on top of Mabox, and how to use it. Hotkeys: [
 - *Power*, *Lockscreen*, *Text size*: screen off and lock times, lock screen look, size of text and widgets (see below).
 - *Bar buttons*: edit the buttons in the bar (see [Change a bar button](#change-a-bar-button)).
 - *Default apps*: the app that opens web links, mail, folders, images, video, music, PDF, text, office files, archives and torrents; a default that is no longer installed shows in red. `mb-default-apps list` and `mb-default-apps set KIND APP.desktop` do the same in a terminal; every other type is in *Tools* → *default apps* (`~/.config/mimeapps.list`).
+- *Panel position*: open every Mabox panel at the left or right edge, or back at the default (floating panels at the top, the others on the bar); *Per panel* sets one panel: on the bar, top, top left, top right, left, right or bottom. `mb-panels list` and `mb-panels set-one PLUGIN PANEL CHOICE` do the same in a terminal. The bars and the Noctalia panels stay as they are.
 - *labwc*, *Noctalia*, *Terminals*, *Tools*: the config files; the folder icon opens the folder, the pencil opens the file in your editor.
 - *Custom*: add your own files to the list (see below).
 
