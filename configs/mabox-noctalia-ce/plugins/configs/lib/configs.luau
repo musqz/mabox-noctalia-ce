@@ -10,6 +10,7 @@ local lockscreen = require("./lockscreen.luau")
 local uiscale = require("./uiscale.luau")
 local solidpanels = require("./solidpanels.luau")
 local postits = require("./postits.luau")
+local defaultapps = require("./defaultapps.luau")
 local tiling = require("./tiling.luau")
 local umbriel = require("./umbriel.luau")
 local greeter = require("./greeter.luau")
@@ -485,6 +486,7 @@ refresh = function()
       render()
     end)
     umbriel.probe(render)
+    defaultapps.probe(render)
     greeter.probe(render)
     noctalia.runAsync({ "sh", "-c", "command -v fittsmon-wl" }, function(result)
       hasFitts = (result.stdout or "") ~= ""
@@ -1429,6 +1431,29 @@ render = function()
     end
   end
   table.insert(cards, card(postRows, sync))
+
+  local appsOpen = expanded["Default apps"]
+  row += 1
+  stop("h-apps", 1, function() toggle("Default apps") end)
+  local appsRows = {
+    ui.button({
+      key = "h-apps",
+      selected = kbd.sel("h-apps"),
+      text = "Default apps",
+      glyph = appsOpen and "chevron-down" or "chevron-right",
+      variant = "outline",
+      controlSize = "sm",
+      contentAlign = "start",
+      tooltip = "The app that opens images, video, music, PDF, links and more",
+      onClick = function() toggle("Default apps") end,
+    }),
+  }
+  if appsOpen then
+    for _, w in ipairs(defaultapps.rows(render)) do
+      table.insert(appsRows, w)
+    end
+  end
+  table.insert(cards, card(appsRows, sync))
 
   if not umbriel.active then
     local tileOpen = expanded["Tiling"]
