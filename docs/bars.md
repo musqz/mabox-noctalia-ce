@@ -27,7 +27,7 @@ Five bars come with the session, all off. They have your buttons with another sh
 - **Floating island**: a solid rounded bar, shorter than the screen.
 - **Full width**: a solid flat bar over the whole edge.
 - **Transparent round**: no bar background, round buttons.
-- **Transparent plain**: no bar background, no buttons, only icons.
+- **Side bar**: vertical bar on the left, running apps in the middle.
 - **Transparent outline**: no bar background, buttons with a border line.
 
 You cannot rename or delete these. To change one, copy it and change the copy.
