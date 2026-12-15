@@ -17,6 +17,8 @@ local DEFAULT = "default"
 
 M.panels = nil
 M.mode = ""
+M.bars = {}
+M.anchor = ""
 local busy = false
 
 function M.probe(render)
@@ -36,7 +38,21 @@ function M.probe(render)
         end
       end
       M.panels = panels
-      render()
+      noctalia.runAsync({ "mb-panels", "bars" }, function(b)
+        local lines = {}
+        for l in string.gmatch(b.stdout or "", "[^\n]+") do
+          table.insert(lines, l)
+        end
+        M.anchor = table.remove(lines) or ""
+        M.bars = {}
+        for _, l in ipairs(lines) do
+          local name, edge = string.match(l, "^([^|]*)|(.*)$")
+          if name then
+            table.insert(M.bars, { name = name, edge = edge })
+          end
+        end
+        render()
+      end)
     end)
   end)
 end
@@ -102,7 +118,30 @@ function M.rows(render)
       end,
     }))
   end
-  local out = {
+  local out = {}
+  if #M.bars > 1 then
+    local bb = {}
+    for _, b in ipairs(M.bars) do
+      local on = M.anchor == b.name
+      table.insert(bb, ui.button({
+        key = "pp-bar-" .. b.name .. (on and "1" or "0"),
+        text = b.name,
+        variant = on and "primary" or "outline",
+        controlSize = "sm",
+        flexGrow = 1,
+        tooltip = "Panels on the bar open at the " .. b.edge .. " bar",
+        onClick = function()
+          if not on then
+            M.anchor = b.name
+            run({ "mb-panels", "set-bar", b.name }, render)
+          end
+        end,
+      }))
+    end
+    table.insert(out, ui.label({ text = "Panels on the bar attach to", color = "on_surface_variant", fontSize = 12 }))
+    table.insert(out, ui.row({ gap = 4 }, bb))
+  end
+  for _, w in ipairs({
     ui.label({ text = "All panels", color = "on_surface_variant", fontSize = 12 }),
     ui.row({ gap = 4 }, btns),
     ui.button({
@@ -117,7 +156,9 @@ function M.rows(render)
         end
       end,
     }),
-  }
+  }) do
+    table.insert(out, w)
+  end
   for _, p in ipairs(M.panels) do
     table.insert(out, panelRow(p, render))
   end

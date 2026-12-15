@@ -5,6 +5,8 @@
   mb-panels set default     the shipped placement: floating panels top center, the others on the bar
   mb-panels list            plugin|panel|label|choice per panel; choice is bar, left, right, top, top-right, bottom-left, bottom or bottom-right
   mb-panels set-one PLUGIN PANEL CHOICE   one panel, with the same choices as list
+  mb-panels bars            bar|edge for every enabled bar, then the bar the panels on the bar attach to
+  mb-panels set-bar NAME    the bar the panels on the bar attach to (all of them; Noctalia has one setting)
 The values go in [plugin_settings."mabox/<plugin>"] of the Noctalia state file, in one write and one reload.
 Bars and the Noctalia panels (launcher, control center...) are not touched."""
 import glob
@@ -191,8 +193,32 @@ def apply(todo):
         time.sleep(0.1)
 
 
+def noctalia(*args):
+    r = subprocess.run(["noctalia", "msg", *args], capture_output=True, text=True)
+    if r.returncode != 0:
+        die((r.stderr or r.stdout).strip() or "noctalia msg " + args[0] + " failed")
+    return r.stdout
+
+
+def cmd_bars():
+    for name, b in tomllib.loads(noctalia("config-get", "bar")).items():
+        if isinstance(b, dict) and b.get("enabled"):
+            print(f"{name}|{b.get('position', 'top')}")
+    print(noctalia("config-get", "shell.panel_anchor_bar").strip().strip("'"))
+
+
+def cmd_set_bar(name):
+    if not re.fullmatch(r"[\w-]+", name):
+        die("set-bar: not a bar name")
+    noctalia("config-set", "shell.panel_anchor_bar", f'"{name}"')
+
+
 def main(argv):
-    if argv == ["get"]:
+    if argv == ["bars"]:
+        cmd_bars()
+    elif len(argv) == 2 and argv[0] == "set-bar":
+        cmd_set_bar(argv[1])
+    elif argv == ["get"]:
         cmd_get()
     elif argv == ["list"]:
         cmd_list()
