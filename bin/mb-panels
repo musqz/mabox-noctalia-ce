@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""Where the Mabox panels open.
+  mb-panels get             default, a choice (see list) when every panel has it, or mixed
+  mb-panels set CHOICE      every Mabox panel at once, with the choices of list; left and right are vertically centered
+  mb-panels set default     the shipped placement: floating panels top center, the others on the bar
+  mb-panels list            plugin|panel|label|choice per panel; choice is bar, left, right, top, top-right, bottom-left, bottom or bottom-right
+  mb-panels set-one PLUGIN PANEL CHOICE   one panel, with the same choices as list
+  mb-panels bars            bar|edge for every enabled bar, then the bar the panels on the bar attach to
+  mb-panels set-bar NAME    the bar the panels on the bar attach to (all of them; Noctalia has one setting)
+The values go in [plugin_settings."mabox/<plugin>"] of the Noctalia state file, in one write and one reload.
+Bars and the Noctalia panels (launcher, control center...) are not touched."""
+import glob
+import os
+import re
+import subprocess
+import sys
+import time
+import tomllib
+
+STATE = os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")) + "/noctalia"
+SETTINGS = STATE + "/settings.toml"
+HERE = os.path.dirname(os.path.realpath(__file__))
+PLUGINS = os.environ.get("MB_PLUGINS") or next(
+    (p for p in (HERE + "/../configs/mabox-noctalia-ce/plugins", "/usr/share/mabox-noctalia-ce/plugins") if os.path.isdir(p)), "")
+# choice -> (placement, position)
+CHOICES = {"bar": ("attached", "auto"), "left": ("floating", "center_left"), "right": ("floating", "center_right"),
+           "top": ("floating", "top_center"), "top-right": ("floating", "top_right"),
+           "bottom-left": ("floating", "bottom_left"), "bottom": ("floating", "bottom_center"), "bottom-right": ("floating", "bottom_right")}
+# Noctalia ignores top_left for plugin panels and keeps the old position
+HEADER = re.compile(r'^\s*\[([^\[\]]+)\]\s*(#.*)?$')
+
+
+def die(msg):
+    print("mb-panels: " + msg, file=sys.stderr)
+    sys.exit(1)
+
+
+NAMES = {}
+
+
+def manifest():
+    """{plugin id: {panel id: (placement, position)}} as the plugins ship them."""
+    out = {}
+    for f in sorted(glob.glob(PLUGINS + "/*/plugin.toml")):
+        with open(f, "rb") as fh:
+            d = tomllib.load(fh)
+        if not d.get("id", "").startswith("mabox/"):
+            continue
+        NAMES[d["id"]] = d.get("name", d["id"])
+        for p in d.get("panel", []):
+            out.setdefault(d["id"], {})[p["id"]] = (p.get("placement", "floating"), p.get("position", "auto"))
+    if not out:
+        die("no Mabox plugins found in " + PLUGINS)
+    return out
+
+
+def read():
+    try:
+        with open(SETTINGS) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def wanted(mode, shipped):
+    return shipped if mode == "default" else CHOICES[mode]
+
+
+def current():
+    ps = tomllib.loads(read()).get("plugin_settings", {})
+    mf = manifest()
+    state = {}
+    for pid, panels in mf.items():
+        for panel, ship in panels.items():
+            have = ps.get(pid, {})
+            state[(pid, panel)] = (have.get(panel + "_placement", ship[0]), have.get(panel + "_position", ship[1]))
+    return mf, state
+
+
+def cmd_get():
+    mf, state = current()
+    for mode in ("default", *CHOICES):
+        if all(state[(pid, panel)] == wanted(mode, ship) for pid, panels in mf.items() for panel, ship in panels.items()):
+            print(mode)
+            return
+    print("mixed")
+
+
+def set_keys(text, pid, keys):
+    """Set keys in the [plugin_settings."pid"] table, adding the table when it is missing."""
+    lines = text.splitlines(keepends=True)
+    start = end = None
+    for i, line in enumerate(lines):
+        m = HEADER.match(line)
+        if not m:
+            continue
+        if start is not None:
+            end = i
+            break
+        if m.group(1).strip() == f'plugin_settings."{pid}"':
+            start = i
+    if start is None:
+        sep = "" if not text or text.endswith("\n\n") else ("\n" if text.endswith("\n") else "\n\n")
+        return text + sep + f'[plugin_settings."{pid}"]\n' + "".join(f'{k} = "{v}"\n' for k, v in keys.items())
+    if end is None:
+        end = len(lines)
+    body = lines[start + 1:end]
+    for k, v in keys.items():
+        for i, line in enumerate(body):
+            if re.match(r"\s*" + re.escape(k) + r"\s*=", line):
+                body[i] = f'{k} = "{v}"\n'
+                break
+        else:
+            # keep a blank line that separates the table from the next one at the end
+            at = len(body)
+            while at and not body[at - 1].strip():
+                at -= 1
+            body.insert(at, f'{k} = "{v}"\n')
+    return "".join(lines[:start + 1] + body + lines[end:])
+
+
+def cmd_set(mode):
+    if mode != "default" and mode not in CHOICES:
+        die("set: default, " + ", ".join(CHOICES))
+    mf, state = current()
+    todo = {}
+    for pid, panels in mf.items():
+        for panel, ship in panels.items():
+            change(todo, state, pid, panel, wanted(mode, ship))
+    apply(todo)
+
+
+def change(todo, state, pid, panel, want):
+    if state[(pid, panel)] != want:
+        todo.setdefault(pid, {})[panel + "_placement"] = want[0]
+        todo[pid][panel + "_position"] = want[1]
+
+
+def choice_of(state):
+    placement, position = state
+    if placement == "attached":
+        return "bar"
+    return next((c for c, v in CHOICES.items() if v == ("floating", position)), position)
+
+
+def cmd_list():
+    mf, state = current()
+    for pid, panels in mf.items():
+        for panel in panels:
+            if panel.endswith("-keep"):
+                continue
+            label = NAMES[pid] if panel in ("main", pid.split("/")[1]) else f"{NAMES[pid]} · {panel}"
+            print(f"{pid}|{panel}|{label}|{choice_of(state[(pid, panel)])}")
+
+
+def cmd_set_one(pid, panel, choice):
+    mf, state = current()
+    if choice not in CHOICES:
+        die("set-one: " + ", ".join(CHOICES))
+    if panel not in mf.get(pid, {}) or panel.endswith("-keep"):
+        die(f"no such panel: {pid} {panel}")
+    todo = {}
+    # the kept copy of a panel opens in the same place
+    for name in (panel, panel + "-keep"):
+        if (pid, name) in state:
+            change(todo, state, pid, name, CHOICES[choice])
+    apply(todo)
+
+
+def apply(todo):
+    if not todo:
+        return
+    text = read()
+    for pid, keys in todo.items():
+        text = set_keys(text, pid, keys)
+    try:
+        tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
+        die("the new settings would not be valid TOML: " + str(e))
+    target = os.path.realpath(SETTINGS)
+    tmp = target + ".mb-panels.tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, target)
+    subprocess.run(["noctalia", "msg", "config-reload"], check=False, stdout=subprocess.DEVNULL)
+    # config-reload answers before Noctalia has the values; a config-set in that gap would save the old ones over the file
+    pid = next(iter(todo))
+    key, value = next(iter(todo[pid].items()))
+    for _ in range(30):
+        r = subprocess.run(["noctalia", "msg", "config-get", f'plugin_settings.{pid}.{key}'], capture_output=True, text=True)
+        if r.returncode != 0 or r.stdout.strip().strip("'") == value:
+            return
+        time.sleep(0.1)
+
+
+def noctalia(*args):
+    r = subprocess.run(["noctalia", "msg", *args], capture_output=True, text=True)
+    if r.returncode != 0:
+        die((r.stderr or r.stdout).strip() or "noctalia msg " + args[0] + " failed")
+    return r.stdout
+
+
+def cmd_bars():
+    for name, b in tomllib.loads(noctalia("config-get", "bar")).items():
+        if isinstance(b, dict) and b.get("enabled"):
+            print(f"{name}|{b.get('position', 'top')}")
+    print(noctalia("config-get", "shell.panel_anchor_bar").strip().strip("'"))
+
+
+def cmd_set_bar(name):
+    if not re.fullmatch(r"[\w-]+", name):
+        die("set-bar: not a bar name")
+    noctalia("config-set", "shell.panel_anchor_bar", f'"{name}"')
+
+
+def main(argv):
+    if argv == ["bars"]:
+        cmd_bars()
+    elif len(argv) == 2 and argv[0] == "set-bar":
+        cmd_set_bar(argv[1])
+    elif argv == ["get"]:
+        cmd_get()
+    elif argv == ["list"]:
+        cmd_list()
+    elif len(argv) == 2 and argv[0] == "set":
+        cmd_set(argv[1])
+    elif len(argv) == 4 and argv[0] == "set-one":
+        cmd_set_one(*argv[1:])
+    else:
+        print(__doc__, file=sys.stderr)
+        sys.exit(2)
+
+
+main(sys.argv[1:])

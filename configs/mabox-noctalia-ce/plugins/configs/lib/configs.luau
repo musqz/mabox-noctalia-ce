@@ -11,6 +11,7 @@ local uiscale = require("./uiscale.luau")
 local solidpanels = require("./solidpanels.luau")
 local postits = require("./postits.luau")
 local defaultapps = require("./defaultapps.luau")
+local panelplace = require("./panelplace.luau")
 local tiling = require("./tiling.luau")
 local umbriel = require("./umbriel.luau")
 local greeter = require("./greeter.luau")
@@ -487,6 +488,7 @@ refresh = function()
     end)
     umbriel.probe(render)
     defaultapps.probe(render)
+    panelplace.probe(render)
     greeter.probe(render)
     noctalia.runAsync({ "sh", "-c", "command -v fittsmon-wl" }, function(result)
       hasFitts = (result.stdout or "") ~= ""
@@ -1454,6 +1456,29 @@ render = function()
     end
   end
   table.insert(cards, card(appsRows, sync))
+
+  local ppOpen = expanded["Panels"]
+  row += 1
+  stop("h-pp", 1, function() toggle("Panels") end)
+  local ppRows = {
+    ui.button({
+      key = "h-pp",
+      selected = kbd.sel("h-pp"),
+      text = "Panels",
+      glyph = ppOpen and "chevron-down" or "chevron-right",
+      variant = "outline",
+      controlSize = "sm",
+      contentAlign = "start",
+      tooltip = "Where each Mabox panel opens: all at once above, or one by one",
+      onClick = function() toggle("Panels") end,
+    }),
+  }
+  if ppOpen then
+    for _, w in ipairs(panelplace.rows(render)) do
+      table.insert(ppRows, w)
+    end
+  end
+  table.insert(cards, card(ppRows, sync))
 
   if not umbriel.active then
     local tileOpen = expanded["Tiling"]
