@@ -23,6 +23,7 @@ pkgbase = mabox-noctalia-ce
 	depends = grim
 	depends = slurp
 	depends = yad
+	depends = fzf
 	depends = geany
 	depends = libnotify
 	depends = ddcutil

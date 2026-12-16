@@ -154,6 +154,10 @@
       <action name="Execute" command="mb-wallgen --panel" />
     </item>
     <separator />
+    <item label="Setup and repair" icon="applications-system">
+      <action name="Execute" command="exo-open --launch TerminalEmulator mb-setup" />
+    </item>
+    <separator />
     <menu id="status-menu" label="Status" icon="utilities-system-monitor" execute="mb-status-menu" />
     <item label="Status pinned" icon="utilities-system-monitor">
       <action name="Execute" command="mb-pinned status" />

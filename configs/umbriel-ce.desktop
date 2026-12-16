@@ -2,5 +2,6 @@
 Name=Umbriel CE
 Comment=Umbriel with the Mabox Noctalia CE setup
 Exec=mabox-umbriel-ce
+TryExec=start-umbriel
 Type=Application
 DesktopNames=Umbriel
