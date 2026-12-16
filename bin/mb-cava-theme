@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Write the cava theme "noctalia" with colors taken from the wallpaper picture.
-# Noctalia runs this as the hook of templates/cava-palette, so on every wallpaper change.
+# Noctalia runs this on the wallpaper_changed hook and as the hook of templates/cava-palette;
+# the template hook alone is skipped when the palette stays the same.
 # --force builds the theme even when the cava config does not use it yet.
 set -euo pipefail
 # awk prints a decimal point; sort has to read it as one in every locale.
@@ -18,6 +19,10 @@ die() { echo "mb-cava-theme: $1" >&2; exit 1; }
 opts=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/cava-follow
 style=$(sed -n 's/^style=//p' "$opts" 2>/dev/null | tail -1)
 flip=$(sed -n 's/^flip=//p' "$opts" 2>/dev/null | tail -1)
+
+# Both hooks can fire at once; the last run must see the last wallpaper.
+exec 9<"$0"
+flock 9
 
 wallpaper=$(noctalia msg wallpaper-get) || die "no wallpaper from noctalia"
 # A solid color wallpaper is "color:#rrggbb".
