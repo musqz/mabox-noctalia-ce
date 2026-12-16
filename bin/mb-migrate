@@ -772,6 +772,13 @@ migrate_55() {
     labwc --reconfigure >/dev/null 2>&1 || true
 }
 
+# cava follows every wallpaper: the template hook is skipped when the palette stays the same.
+migrate_56() {
+    local f=${files[0]}
+    [[ -f $f ]] && ! grep -qE '^[[:space:]]*"?wallpaper_changed"?[[:space:]]*=' "$f" && grep -q '^\[hooks\]' "$f" || return 0
+    sed -i --follow-symlinks '/^\[hooks\]/a wallpaper_changed = "mb-cava-theme"' "$f"
+}
+
 applied=$(cat "$stamp" 2>/dev/null || echo 0)
 last=$(compgen -A function migrate_ | wc -l)
 for ((n = applied + 1; n <= last; n++)); do "migrate_$n"; done
