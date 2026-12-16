@@ -763,6 +763,14 @@ right = "exec jumpapp -m rencal"
 TOML
 }
 
+# Tools menu: Setup and repair (mb-setup).
+migrate_55() {
+    local m=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/menu.xml
+    [[ -f $m ]] && ! grep -q 'mb-setup' "$m" && grep -q '<menu id="status-menu"' "$m" || return 0
+    sed -i '/<menu id="status-menu"/i\    <item label="Setup and repair" icon="applications-system">\n      <action name="Execute" command="exo-open --launch TerminalEmulator mb-setup" />\n    </item>\n    <separator />' "$m"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
 applied=$(cat "$stamp" 2>/dev/null || echo 0)
 last=$(compgen -A function migrate_ | wc -l)
 for ((n = applied + 1; n <= last; n++)); do "migrate_$n"; done
