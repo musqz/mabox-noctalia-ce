@@ -1,6 +1,10 @@
 [hooks]
 colors_changed = "labwc -r"
 
+# external monitors have no sysfs backlight, only DDC/CI
+[brightness]
+enable_ddcutil = true
+
 [theme]
 mode = "dark"
 source = "wallpaper"
