@@ -215,15 +215,18 @@ pick_monitor() {
 
 # The state file holds the previous login manager and, for greetd, the config it replaced.
 restore() {
-  local now prev=${1:-} old=''
+  local now prev=${1:-} old='' saved='' backup=''
   prev=${prev%.service}
   now=$(login_manager)
-  if [[ -z $prev && -f $state ]]; then
-    { read -r prev; read -r old || true; } < "$state"
+  if [[ -f $state ]]; then
+    { read -r saved && read -r backup; } < "$state" || true
   fi
+  [[ -n $prev ]] || prev=$saved
+  [[ $prev != "$saved" ]] || old=$backup
   [[ -n $prev ]] || { systemctl cat lightdm.service >/dev/null 2>&1 && prev=lightdm; } || true
   [[ -n $prev ]] || { echo "No previous login manager known: mb-greeter restore <name>" >&2; exit 1; }
-  [[ $prev == greetd && -f $old ]] || old=
+  # once the config is no longer ours, the backup is older than what is in use
+  [[ $prev == greetd && -f $old ]] && grep -q noctalia-greeter-session "$greetd_conf" 2>/dev/null || old=
   [[ -n $old || $prev != "${now:-none}" ]] || { echo "$prev is already the login manager."; return; }
   [[ $prev == none ]] || systemctl cat "$prev.service" >/dev/null 2>&1 \
     || { echo "$prev is not installed." >&2; exit 1; }
@@ -267,15 +270,16 @@ switch() {
   printf '%s\n' "${now:-none}" "$old" > "$state"
   # without GREETER_USER it takes the user of the old config
   sudo env GREETER_USER=greeter "$greeter_setup" >/dev/null
-  if [[ -n $monitor ]]; then
-    sudo "$(readlink -f "$0")" --root <<<"output.name = \"$monitor\""
-    # the Greeter card applies the whole of greeter.conf
-    local conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/greeter.conf
-    if [[ -f $conf ]]; then
-      sed -i --follow-symlinks '/^output\.name *=/d' "$conf"
-      [[ -z $(tail -c 1 "$conf") ]] || echo >> "$conf"
-      echo "output.name = \"$monitor\"" >> "$conf"
-    fi
+  # with one monitor, a name from an earlier switch may be unplugged
+  local line="output.name = unset"
+  [[ -z $monitor ]] || line="output.name = \"$monitor\""
+  sudo "$(readlink -f "$0")" --root <<<"$line"
+  # the Greeter card applies the whole of greeter.conf
+  local conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/greeter.conf
+  if [[ -f $conf ]]; then
+    sed -i --follow-symlinks '/^output\.name *=/d' "$conf"
+    [[ -z $(tail -c 1 "$conf") ]] || echo >> "$conf"
+    echo "$line" >> "$conf"
   fi
   sudo tee "$greetd_conf" >/dev/null <<EOF
 [terminal]
