@@ -20,6 +20,11 @@ case ${1:-} in
   -h|--help) echo "usage: mb-setup    menu for login screen, extra setup and repair commands"; exit ;;
   *) echo "usage: mb-setup" >&2; exit 2 ;;
 esac
+if ! command -v start-umbriel >/dev/null; then
+  for n in "${!items[@]}"; do
+    [[ ${items[n]} != *"|mb-umbriel-config|"* ]] || unset 'items[n]'
+  done
+fi
 command -v fzf >/dev/null || { echo "mb-setup needs fzf." >&2; exit 1; }
 
 while :; do
