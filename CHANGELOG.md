@@ -4,6 +4,8 @@
 - Add `mb-greeter switch` to switch the login screen to the Noctalia greeter, and `mb-greeter restore` to go back.
 - Add *Setup and repair* to the *Tools* menu (`mb-setup`): login screen, calendar, Openbox import, resets and the system report in one menu.
 - Hide the Umbriel session and its setup item when Umbriel is not installed.
+- Enable brightness control for external monitors (ddcutil) by default.
+- Fix cava keeping its colors when the new wallpaper gives the same palette.
 
 ## 0.18.0
 - Add *Default apps* to *Configs*: pick the app for web links, mail, folders, images, video, music, PDF, text, office files, archives and torrents.
