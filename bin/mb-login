@@ -65,6 +65,7 @@ pick_monitor() {
 # The state file holds the previous login manager and, for greetd, the config it replaced.
 restore() {
   local now prev=${1:-} old=''
+  prev=${prev%.service}
   now=$(login_manager)
   if [[ -z $prev && -f $state ]]; then
     { read -r prev; read -r old || true; } < "$state"
@@ -96,6 +97,8 @@ switch() {
   echo "This will install greetd and noctalia-greeter if missing, back up and write"
   echo "$greetd_conf, and enable greetd instead of ${now:-no login manager}."
   echo "Autologin set up in ${now:-another login manager} does not carry over."
+  ! pacman -Qq gnome-keyring >/dev/null 2>&1 \
+    || echo "greetd does not unlock the keyring: apps may ask for its password."
   confirm "Continue?" || return 0
   monitor=$(pick_monitor)
   if ! pacman -Qq noctalia-greeter >/dev/null 2>&1 && ! pacman -Qq noctalia-greeter-git >/dev/null 2>&1; then
@@ -105,7 +108,7 @@ switch() {
   [[ -x $greeter_setup ]] && command -v noctalia-greeter-session >/dev/null \
     || { echo "noctalia-greeter is incomplete; the login manager is unchanged." >&2; return 1; }
   if [[ -f $greetd_conf ]]; then
-    old=$greetd_conf.bak-$(date +%Y%m%d-%H%M%S)
+    old=$greetd_conf.bak-$(date +%Y-%m-%d-%H%M%S)
     sudo cp -a "$greetd_conf" "$old"
   fi
   # saved before any change, so restore works if a later step fails
@@ -115,6 +118,13 @@ switch() {
   sudo env GREETER_USER=greeter "$greeter_setup" >/dev/null
   if [[ -n $monitor ]]; then
     sudo "$(dirname "$(readlink -f "$0")")/mb-greeter" --root <<<"output.name = \"$monitor\""
+    # the Greeter card applies the whole of greeter.conf
+    local conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/greeter.conf
+    if [[ -f $conf ]]; then
+      sed -i --follow-symlinks '/^output\.name *=/d' "$conf"
+      [[ -z $(tail -c 1 "$conf") ]] || echo >> "$conf"
+      echo "output.name = \"$monitor\"" >> "$conf"
+    fi
   fi
   sudo tee "$greetd_conf" >/dev/null <<EOF
 [terminal]
@@ -124,10 +134,10 @@ vt = 1
 command = "$(command -v noctalia-greeter-session) -- --session noctalia-ce"
 user = "greeter"
 EOF
-  sudo systemctl enable --force greetd.service
   if [[ $(systemctl get-default) != graphical.target ]]; then
     sudo systemctl set-default graphical.target
   fi
+  sudo systemctl enable --force greetd.service
   echo "Done. Reboot to use it; logging out is not enough."
   echo "Way back: mb-login restore"
 }
