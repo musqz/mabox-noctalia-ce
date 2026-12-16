@@ -225,7 +225,8 @@ restore() {
   [[ $prev != "$saved" ]] || old=$backup
   [[ -n $prev ]] || { systemctl cat lightdm.service >/dev/null 2>&1 && prev=lightdm; } || true
   [[ -n $prev ]] || { echo "No previous login manager known: mb-greeter restore <name>" >&2; exit 1; }
-  [[ $prev == greetd && -f $old ]] || old=
+  # once the config is no longer ours, the backup is older than what is in use
+  [[ $prev == greetd && -f $old ]] && grep -q noctalia-greeter-session "$greetd_conf" 2>/dev/null || old=
   [[ -n $old || $prev != "${now:-none}" ]] || { echo "$prev is already the login manager."; return; }
   [[ $prev == none ]] || systemctl cat "$prev.service" >/dev/null 2>&1 \
     || { echo "$prev is not installed." >&2; exit 1; }
