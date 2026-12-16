@@ -767,7 +767,8 @@ TOML
 migrate_55() {
     local m=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/menu.xml
     [[ -f $m ]] && ! grep -q 'mb-setup' "$m" && grep -q '<menu id="status-menu"' "$m" || return 0
-    sed -i '/<menu id="status-menu"/i\    <item label="Setup and repair" icon="applications-system">\n      <action name="Execute" command="exo-open --launch TerminalEmulator mb-setup" />\n    </item>\n    <separator />' "$m"
+    # migrate_51 can leave status-menu as a top-level definition, where an item is never shown
+    sed -i --follow-symlinks -e '/<menu id="tools-menu"/,/^  <\/menu>/{/<menu id="status-menu"/i\    <item label="Setup and repair" icon="applications-system">\n      <action name="Execute" command="exo-open --launch TerminalEmulator mb-setup" />\n    </item>\n    <separator />' -e '}' "$m"
     labwc --reconfigure >/dev/null 2>&1 || true
 }
 

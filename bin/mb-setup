@@ -12,7 +12,7 @@ items=(
   "Extra|Umbriel session config|y|mb-umbriel-config|Write the config for the Umbriel CE session from your labwc keybinds. Needs umbriel."
   "Repair|Reset session configs|y|mb-reset-wl all|Put keybinds, menu, autostart, environment and theme back to the defaults. Each changed file gets a backup."
   "Repair|Reset Noctalia|y|mb-reset-wl noctalia|Put bar, dock, widgets and theme back to the defaults. The old files get a backup."
-  "Repair|System report||mb-sysreport report --save|Save system info and logs without personal data to your Documents folder, to attach to a bug report."
+  "Repair|System report||mb-sysreport report --save|Save system info and logs to your Documents folder, with personal data filtered. Read it before you attach it to a bug report."
 )
 
 case ${1:-} in
@@ -33,7 +33,12 @@ while :; do
     printf '%-13s %-34s %s\t%s\t%s\n' "$group" "$label" "$cmd" "$ask" "$desc"
   done | fzf --delimiter='\t' --with-nth=1 --layout=reverse --no-sort \
     --header='Enter: run    Esc: quit' \
-    --preview='printf "%s\n" {3}' --preview-window=down,4,wrap) || exit 0
+    --preview='printf "%s\n" {3}' --preview-window=down,4,wrap) || {
+    rc=$?
+    [[ $rc == 1 || $rc == 130 ]] && exit 0
+    read -rp "fzf failed (exit $rc). Press Enter to close."
+    exit "$rc"
+  }
   row=${line%%$'\t'*}
   for i in "${items[@]}"; do
     IFS='|' read -r group label ask cmd _ <<<"$i"
