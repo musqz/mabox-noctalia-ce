@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Add `mb-login` to switch the login screen to the Noctalia greeter, and `mb-login restore` to go back.
 
 ## 0.18.0
 - Add *Default apps* to *Configs*: pick the app for web links, mail, folders, images, video, music, PDF, text, office files, archives and torrents.
