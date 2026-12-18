@@ -37,6 +37,7 @@ pkgbase = mabox-noctalia-ce
 	depends = python-pywayland
 	depends = xdg-desktop-portal-wlr
 	depends = xdg-desktop-portal-gtk
+	depends = xorg-xhost
 	optdepends = umbriel-git: the Umbriel CE session (Mabox repo)
 	optdepends = mabox-colorizer: cavactl for the Cava panel
 	optdepends = cava: audio visualizer (mb-cava); the C-A-v key also needs jumpapp-ng
