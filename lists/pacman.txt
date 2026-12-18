@@ -39,3 +39,4 @@ labwc-menu-generator-git
 luciole-git
 umbriel-git
 pix
+xorg-xhost

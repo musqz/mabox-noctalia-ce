@@ -787,6 +787,13 @@ migrate_57() {
     printf '\n[widget.control-center.actions]\nright = "exec noctalia msg panel-toggle mabox/tools:widgets"\n' >> "$f"
 }
 
+# Root X11 apps (GParted) can open a window: labwc runs xinitrc each time Xwayland starts.
+migrate_58() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/xinitrc
+    [[ -e $f || ! -f /etc/skel/.config/mabox-noctalia-ce/xinitrc ]] && return 0
+    cp /etc/skel/.config/mabox-noctalia-ce/xinitrc "$f"
+}
+
 applied=$(cat "$stamp" 2>/dev/null || echo 0)
 last=$(compgen -A function migrate_ | wc -l)
 for ((n = applied + 1; n <= last; n++)); do "migrate_$n"; done
