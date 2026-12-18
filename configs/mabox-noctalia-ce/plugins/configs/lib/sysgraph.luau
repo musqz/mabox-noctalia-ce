@@ -354,10 +354,16 @@ local function versionsFile()
   return base .. "/mabox-noctalia-ce/sys-info-graph.versions"
 end
 
+-- the same list the widget writes on its first run
+local DEFAULT_VERSIONS = "labwc\nwlroots0.20\numbriel-git\nskippy-wl\nluciole-git\nnoctalia\nxorg-xwayland\npipewire\nkitty\nmpv\npix\n"
+
 local function readVersions()
-  local list = {}
-  for name in string.gmatch(noctalia.readFile(versionsFile()) or "", "[^\n]+") do
-    table.insert(list, name)
+  local list, seen = {}, {}
+  for name in string.gmatch(noctalia.readFile(versionsFile()) or DEFAULT_VERSIONS, "[^\n]+") do
+    if string.match(name, "^%w[%w@._+-]*$") and not seen[name] then
+      seen[name] = true
+      table.insert(list, name)
+    end
   end
   return list
 end
@@ -387,10 +393,12 @@ local function addPackage(render)
     end
   end
   noctalia.runAsync({ "pacman", "-Q", "--", name }, function(r)
-    if r.exitCode ~= nil and r.exitCode ~= 0 then
+    if r.exitCode ~= 0 then
       note = name .. " is not installed"
       return render()
     end
+    -- the list may have changed while pacman ran
+    list = readVersions()
     table.insert(list, name)
     newPackage = ""
     generation += 1
@@ -412,7 +420,7 @@ local function versionRows(card, render)
   end
   table.insert(card, ui.row({ key = "sg-vadd", gap = 6, align = "center" }, {
     ui.input({ key = "sg-vi" .. generation, value = newPackage, placeholder = "Package name", controlSize = "sm", frameVisible = true, flexGrow = 1,
-      onChange = function(t) newPackage = t end, onSubmit = function(t) newPackage = t; addPackage(render) end }),
+      onChange = function(t) newPackage = t; note = nil end, onSubmit = function(t) newPackage = t; addPackage(render) end }),
     ui.button({ key = "sg-vplus", glyph = "plus", text = "Add", variant = "outline", controlSize = "sm", onClick = function() addPackage(render) end }),
   }))
 end

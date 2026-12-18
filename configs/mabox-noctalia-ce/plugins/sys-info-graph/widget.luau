@@ -23,7 +23,7 @@ local function width()
 end
 
 local sys, pkg, mem = {}, {}, {}
-local versions = {}
+local versions, versionsText = {}, nil
 local updates = { list = {}, unchecked = false }
 local ram = nil
 local ticks = 0
@@ -219,6 +219,7 @@ local function loadVersions()
     noctalia.writeFile(file, DEFAULT_VERSIONS)
     text = DEFAULT_VERSIONS
   end
+  versionsText = text
   local cmd = { "sh", "-c", 'pacman -Q -- "$@" 2>/dev/null', "sh" }
   for name in string.gmatch(text, "[^\n]+") do
     if string.match(name, "^%w[%w@._+-]*$") then
@@ -672,14 +673,14 @@ local function information(body)
     local half = math.floor((width() - 2 * PAD) * 0.5)
     local function cell(v, w)
       return ui.row({ gap = 4, width = w }, {
-        ui.row({ width = fs(88) }, { label(v.name, "on_surface_variant", { maxLines = 1 }) }),
+        ui.row({ width = fs(96) }, { label(v.name, "on_surface_variant", { maxLines = 1 }) }),
         label(v.version, "on_surface", { flexGrow = 1, maxLines = 1 }),
       })
     end
     for i = 1, #versions, 2 do
-      local cells = { label(i + 1 >= #versions and "└" or "├", "outline"), cell(versions[i], half - fs(8)) }
+      local cells = { label(i + 1 >= #versions and "└" or "├", "outline"), cell(versions[i], half - fs(14)) }
       if versions[i + 1] then
-        table.insert(cells, cell(versions[i + 1], half))
+        table.insert(cells, cell(versions[i + 1], half - fs(6)))
       end
       table.insert(body, ui.row({ gap = 4 }, cells))
     end
@@ -1203,7 +1204,8 @@ local function load(now)
   if (now or ticks % 30 == 0) and on("packages") then
     loadPackages()
   end
-  if (now or ticks % 30 == 0) and on("versions") then
+  -- the Configs panel edits the file, so a change shows within a tick
+  if on("versions") and (now or ticks % 30 == 0 or noctalia.readFile(versionsFile()) ~= versionsText) then
     loadVersions()
   end
   if (now or ticks % 30 == 0) and (on("filesystem") or on("diskio")) then
