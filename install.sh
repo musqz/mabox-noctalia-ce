@@ -24,6 +24,15 @@ backup_config() {
         cp -a "$conf/$d" "$conf/$d.$tag-$ts" || { rm -rf "$conf/$d.$tag-$ts"; echo "Backup of $conf/$d failed; nothing changed." >&2; exit 1; }
         echo "Backup: $conf/$d.$tag-$ts"
     done
+    [[ -f $stamp && -d $conf/mabox-noctalia-ce.$tag-$ts ]] && cp "$stamp" "$conf/mabox-noctalia-ce.$tag-$ts/.config-version" || true
+}
+
+stamp="${XDG_STATE_HOME:-$HOME/.local/state}/mabox-noctalia-ce/config-version"
+
+# a restored or reset config is as old as its source: $1 is the migration number it has, none = all of them
+remigrate() {
+    if [[ -n ${1-} ]]; then echo "$1" > "$stamp"; else rm -f "$stamp"; fi
+    "$dir/bin/mb-migrate" || echo "mb-migrate failed; it runs again at the next login." >&2
 }
 
 case ${1:-} in
@@ -61,6 +70,9 @@ case ${1:-} in
             rm -rf "$conf/${d:?}"
             cp -a "$conf/$d.$tag-$pick" "$conf/$d"
         done
+        had=$(cat "$conf/mabox-noctalia-ce/.config-version" 2>/dev/null || true)
+        rm -f "$conf/mabox-noctalia-ce/.config-version"
+        remigrate "$had"
         labwc --reconfigure >/dev/null 2>&1 || true
         echo "Config restored from $tag-$pick. Log out and back in to apply it all."
         exit 0 ;;
@@ -81,6 +93,7 @@ case ${1:-} in
         rm -rf "$conf/mabox-noctalia-ce/plugins"
         chmod 755 "$conf/mabox-noctalia-ce/autostart"
         cp -rf "$dir/configs/noctalia/." "$conf/noctalia/"
+        remigrate
         labwc --reconfigure >/dev/null 2>&1 || true
         echo "Config reset from $dir/configs. Log out and back in to apply it all."
         exit 0 ;;
