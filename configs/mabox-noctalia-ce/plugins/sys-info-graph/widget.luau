@@ -23,6 +23,7 @@ local function width()
 end
 
 local sys, pkg, mem = {}, {}, {}
+local versions = {}
 local updates = { list = {}, unchecked = false }
 local ram = nil
 local ticks = 0
@@ -197,6 +198,46 @@ local function loadPackages()
       table.insert(u.list, { name = name, n = tonumber(n) or 0 })
     end
     updates = u
+  end)
+end
+
+local function versionsFile()
+  local base = noctalia.getenv("XDG_CONFIG_HOME")
+  if not base or base == "" then
+    base = (noctalia.getenv("HOME") or "") .. "/.config"
+  end
+  return base .. "/mabox-noctalia-ce/sys-info-graph.versions"
+end
+
+local DEFAULT_VERSIONS = "labwc\nwlroots0.20\numbriel-git\nskippy-wl\nluciole-git\nnoctalia\nxorg-xwayland\npipewire\nkitty\nmpv\npix\n"
+
+-- One package per line; pacman -Q prints the installed ones, so a package that is gone drops out.
+local function loadVersions()
+  local file = versionsFile()
+  local text = noctalia.readFile(file)
+  if text == nil then
+    noctalia.writeFile(file, DEFAULT_VERSIONS)
+    text = DEFAULT_VERSIONS
+  end
+  local cmd = { "sh", "-c", 'pacman -Q -- "$@" 2>/dev/null', "sh" }
+  for name in string.gmatch(text, "[^\n]+") do
+    if string.match(name, "^%w[%w@._+-]*$") then
+      table.insert(cmd, name)
+    end
+  end
+  if #cmd == 4 then
+    versions = {}
+    return
+  end
+  noctalia.runAsync(cmd, function(r)
+    local out = {}
+    for name, v in string.gmatch(r.stdout or "", "(%S+) (%S+)") do
+      v = string.gsub(v, "^%d+:", "")
+      v = string.gsub(v, "%.r(%d+)%..*$", " r%1")
+      v = string.gsub(v, "%-[^-]+$", "")
+      table.insert(out, { name = (string.gsub(name, "%-git$", "")), version = v })
+    end
+    versions = out
   end)
 end
 
@@ -603,7 +644,7 @@ local function updatesText()
 end
 
 local function information(body)
-  if not (on("system") or on("packages") or on("time")) then
+  if not (on("system") or on("packages") or on("versions") or on("time")) then
     return
   end
   if header(body, "info-circle", "SYSTEM INFORMATION") then
@@ -626,6 +667,22 @@ local function information(body)
       label(utext, ucolor, { flexGrow = 1 }),
     }))
     table.insert(body, line("└", "Reboot:", pkg.reboot, "Upgraded:", pkg.upgraded))
+  end
+  if on("versions") and #versions > 0 and not subheader(body, "VERSIONS") then
+    local half = math.floor((width() - 2 * PAD) * 0.5)
+    local function cell(v, w)
+      return ui.row({ gap = 4, width = w }, {
+        ui.row({ width = fs(88) }, { label(v.name, "on_surface_variant", { maxLines = 1 }) }),
+        label(v.version, "on_surface", { flexGrow = 1, maxLines = 1 }),
+      })
+    end
+    for i = 1, #versions, 2 do
+      local cells = { label(i + 1 >= #versions and "└" or "├", "outline"), cell(versions[i], half - fs(8)) }
+      if versions[i + 1] then
+        table.insert(cells, cell(versions[i + 1], half))
+      end
+      table.insert(body, ui.row({ gap = 4 }, cells))
+    end
   end
   if on("time") and not subheader(body, "TIME") then
     table.insert(body, line("└", "Uptime:", uptime(), "Start:", sys.boot))
@@ -1145,6 +1202,9 @@ local function load(now)
   end
   if (now or ticks % 30 == 0) and on("packages") then
     loadPackages()
+  end
+  if (now or ticks % 30 == 0) and on("versions") then
+    loadVersions()
   end
   if (now or ticks % 30 == 0) and (on("filesystem") or on("diskio")) then
     loadDisks()

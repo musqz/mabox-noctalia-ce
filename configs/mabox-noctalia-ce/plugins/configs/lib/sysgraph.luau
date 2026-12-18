@@ -4,7 +4,7 @@ local M = {}
 
 -- Each group lists its rows of chips.
 local GROUPS = {
-  { "System", { { { "system", "System" }, { "packages", "Packages" } }, { { "time", "Time" }, { "media", "Media" } } } },
+  { "System", { { { "system", "System" }, { "packages", "Packages" } }, { { "time", "Time" }, { "media", "Media" } }, { { "versions", "Versions" } } } },
   { "Hardware", { { { "processor", "Processor" }, { "gpu", "GPU" } }, { { "memory", "Memory" }, { "processes", "Processes" } } } },
   { "Network & disks", { { { "network", "Network" }, { "diskio", "Disk I/O" } }, { { "filesystem", "Filesystem" } } } },
 }
@@ -346,6 +346,77 @@ commandRows = function(card, render)
   end
 end
 
+local function versionsFile()
+  local base = noctalia.getenv("XDG_CONFIG_HOME")
+  if not base or base == "" then
+    base = (noctalia.getenv("HOME") or "") .. "/.config"
+  end
+  return base .. "/mabox-noctalia-ce/sys-info-graph.versions"
+end
+
+local function readVersions()
+  local list = {}
+  for name in string.gmatch(noctalia.readFile(versionsFile()) or "", "[^\n]+") do
+    table.insert(list, name)
+  end
+  return list
+end
+
+local function saveVersions(list, render)
+  if not noctalia.writeFile(versionsFile(), table.concat(list, "\n") .. (#list > 0 and "\n" or "")) then
+    note = "Could not save the list"
+  else
+    note = nil
+  end
+  render()
+end
+
+local newPackage = ""
+
+local function addPackage(render)
+  local name = string.match(newPackage, "^%s*(.-)%s*$")
+  if not string.match(name, "^%w[%w@._+-]*$") then
+    note = "Type a package name"
+    return render()
+  end
+  local list = readVersions()
+  for _, have in ipairs(list) do
+    if have == name then
+      note = name .. " is in the list"
+      return render()
+    end
+  end
+  noctalia.runAsync({ "pacman", "-Q", "--", name }, function(r)
+    if r.exitCode ~= nil and r.exitCode ~= 0 then
+      note = name .. " is not installed"
+      return render()
+    end
+    table.insert(list, name)
+    newPackage = ""
+    generation += 1
+    saveVersions(list, render)
+  end)
+end
+
+local function versionRows(card, render)
+  local list = readVersions()
+  for i = 1, #list, 3 do
+    local chips = {}
+    for j = i, math.min(i + 2, #list) do
+      table.insert(chips, ui.button({ key = "sg-v-" .. list[j], text = list[j], glyph = "x", variant = "outline", controlSize = "sm", flexGrow = 1, tooltip = "Remove from the list", onClick = function()
+        table.remove(list, j)
+        saveVersions(list, render)
+      end }))
+    end
+    table.insert(card, ui.row({ key = "sg-vr" .. i, gap = 6 }, chips))
+  end
+  table.insert(card, ui.row({ key = "sg-vadd", gap = 6, align = "center" }, {
+    ui.input({ key = "sg-vi" .. generation, value = newPackage, placeholder = "Package name", controlSize = "sm", frameVisible = true, flexGrow = 1,
+      onChange = function(t) newPackage = t end, onSubmit = function(t) newPackage = t; addPackage(render) end }),
+    ui.button({ key = "sg-vplus", glyph = "plus", text = "Add", variant = "outline", controlSize = "sm", onClick = function() addPackage(render) end }),
+  }))
+end
+
 function M.rows(kind, render, pinned)
   local rows = { ui.button({ key = "sg-fold", text = "Sys-info-graph", glyph = open and "chevron-down" or "chevron-right", variant = "outline", controlSize = "sm", contentAlign = "start", tooltip = "Font, parts and views of the widget", onClick = function()
     open = not open
@@ -377,6 +448,9 @@ function M.rows(kind, render, pinned)
   table.insert(card, heading("Custom commands"))
   table.insert(card, ui.row({ key = "sg-custom", gap = 6 }, { partSwitch(kind, hidden, { "custom", "Custom" }, render) }))
   commandRows(card, render)
+  table.insert(card, ui.separator({ color = "outline_variant" }))
+  table.insert(card, heading("Versions"))
+  versionRows(card, render)
   table.insert(card, ui.separator({ color = "outline_variant" }))
   table.insert(card, heading("View"))
   table.insert(card, ui.row({ key = "sg-view", gap = 6 }, {
