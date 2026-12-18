@@ -28,7 +28,16 @@ Needs Mabox Linux and `noctalia` 5.5 or newer (repo `[maboxlinux]`).
 ```sh
 sudo pacman -S mabox-noctalia-ce
 ```
-- Git is the latest. Use git for latest features and fixes.
+- The package installs the core only. Panels and keybinds that need an optional app do nothing until it is installed.
+- Install the full set:
+
+```sh
+sudo pacman -S --needed pipewire wireplumber python-pillow gifski wl-clipboard \
+  mabox-snapshot mabox-persistence-usb fittsmon fittsmon-wl-gui skippy-wl tabdock jumpapp-ng \
+  pcmanfm-qt kimageformats wl-screenrec labwc-menu-generator-git luciole-git umbriel-git pix
+```
+
+- Git is the latest. Use git for latest features and fixes. `./install.sh` installs the full set itself.
 
 From git:
 

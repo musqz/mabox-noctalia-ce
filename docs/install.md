@@ -11,3 +11,16 @@ Open the panel with `W-i`, the root menu or a right-click on the launcher button
 Notes:
 - Pacman repos only. No AUR, Flatpak or Snap.
 - Edit the list in `/usr/share/mabox-noctalia-ce/install.csv`: `category,package,name,description`.
+
+## Full package set
+
+`pacman -S mabox-noctalia-ce` installs the core only. Install the optional apps once:
+
+```sh
+sudo pacman -S --needed pipewire wireplumber python-pillow gifski wl-clipboard \
+  mabox-snapshot mabox-persistence-usb fittsmon fittsmon-wl-gui skippy-wl tabdock jumpapp-ng \
+  pcmanfm-qt kimageformats wl-screenrec labwc-menu-generator-git luciole-git umbriel-git pix
+```
+
+- `./install.sh` from git installs the same set.
+- The panel above lists general apps only, not these.
