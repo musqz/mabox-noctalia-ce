@@ -8,6 +8,7 @@
 - Fix cava keeping its colors when the new wallpaper gives the same palette.
 - Fix `install.sh --recover-profile` and `--reset-config` leaving old bar click actions: they now run the config migrations again.
 - Fix the hide-cursor watcher crashing when the session ends.
+- Fix root X11 apps such as GParted not opening from a launcher: `xhost` now allows root each time Xwayland starts.
 
 ## 0.18.0
 - Add *Default apps* to *Configs*: pick the app for web links, mail, folders, images, video, music, PDF, text, office files, archives and torrents.
