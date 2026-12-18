@@ -62,7 +62,7 @@ enabled = true
 
 [widget.sysmon-ram]
 type = "sysmon"
-stat = "ram"
+stat = "ram_pct"
 
 [widget.screenrec]
 type = "custom_button"
