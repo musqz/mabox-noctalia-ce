@@ -143,6 +143,9 @@ right = "exec jumpapp -m rencal"
 
 [widget.control-center]
 
+[widget.control-center.actions]
+right = "exec noctalia msg panel-toggle mabox/tools:widgets"
+
 [widget.cpu]
 label_show_units = false
 show_value = false
